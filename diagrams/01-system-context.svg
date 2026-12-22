@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 01 / 18</text>
+<text x="48" y="88" class="ttl">System context</text>
+<text x="48" y="112" class="sty">Who talks to the platform — and what it must never touch</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="40" y="180" width="230" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="40" y="180" width="6" height="96" rx="3" fill="#B0B3FC"/>
+<text x="58" y="204" class="bt" font-size="14.5">Student</text>
+<text x="58" y="226" class="bl">Browser · Lab guide</text>
+<text x="58" y="243" class="bl">Terminal + Puku editor</text>
+<text x="58" y="260" class="bl">Check my work · AI help</text>
+</g>
+<g class="pop"><rect x="40" y="430" width="230" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="40" y="430" width="6" height="96" rx="3" fill="#E8B187"/>
+<text x="58" y="454" class="bt" font-size="14.5">Lab author</text>
+<text x="58" y="476" class="bl">Git content/ (YAML specs)</text>
+<text x="58" y="493" class="bl">Exhibits (JSON + SVG)</text>
+<text x="58" y="510" class="bl">Preview, then publish</text>
+</g>
+<rect x="320" y="140" width="540" height="430" rx="14" fill="#B0B3FC" fill-opacity="0.10" stroke="#B0B3FC" stroke-width="2.2" stroke-dasharray="9 6"/><text x="334" y="164" font-size="13.5" font-weight="700" fill="#B0B3FC">Puku Interactive Learning Hub</text>
+<g class="pop"><rect x="348" y="190" width="238" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="348" y="190" width="6" height="110" rx="3" fill="#94C7A0"/>
+<text x="366" y="214" class="bt" font-size="14.5">Frontend</text>
+<text x="366" y="236" class="bl">React + Vite + TS</text>
+<text x="366" y="253" class="bl">Module grid · Workspace</text>
+<text x="366" y="270" class="bl">BlockRenderer (§4)</text>
+</g>
+<g class="pop"><rect x="606" y="190" width="238" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="606" y="190" width="6" height="110" rx="3" fill="#94C7A0"/>
+<text x="624" y="214" class="bt" font-size="14.5">Backend API</text>
+<text x="624" y="236" class="bl">FastAPI · auth · REST</text>
+<text x="624" y="253" class="bl">Sessions · Reports</text>
+<text x="624" y="270" class="bl">Rate limits</text>
+</g>
+<g class="pop"><rect x="348" y="420" width="238" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="348" y="420" width="6" height="110" rx="3" fill="#E8B187"/>
+<text x="366" y="444" class="bt" font-size="14.5">Execution + Verification</text>
+<text x="366" y="466" class="bl">Restricted containers</text>
+<text x="366" y="483" class="bl">Allow-listed checks</text>
+</g>
+<g class="pop"><rect x="606" y="420" width="238" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="606" y="420" width="6" height="110" rx="3" fill="#E8B187"/>
+<text x="624" y="444" class="bt" font-size="14.5">Spec Store + DB</text>
+<text x="624" y="466" class="bl">Versioned YAML (git)</text>
+<text x="624" y="483" class="bl">SQLite MVP → PostgreSQL</text>
+</g>
+<g class="pop"><rect x="920" y="170" width="240" height="100" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="920" y="170" width="6" height="100" rx="3" fill="#EEEFE5"/>
+<text x="938" y="194" class="bt" font-size="14.5">AI provider</text>
+<text x="938" y="216" class="bl">Gemini / OpenRouter / Groq</text>
+<text x="938" y="233" class="bl">Adapter only — backend key</text>
+<text x="938" y="250" class="bl">Never runs shell commands</text>
+</g>
+<rect x="920" y="320" width="240" height="210" rx="14" fill="#9DA193" fill-opacity="0.10" stroke="#9DA193" stroke-width="2.2" stroke-dasharray="9 6"/><text x="934" y="344" font-size="13.5" font-weight="700" fill="#9DA193">Existing VPS host</text>
+<g class="pop"><rect x="944" y="360" width="192" height="70" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="944" y="360" width="6" height="70" rx="3" fill="#EEEFE5"/>
+<text x="962" y="384" class="bt" font-size="14.5">Docker Engine</text>
+<text x="962" y="406" class="bl">puku-net lab containers</text>
+<text x="962" y="423" class="bl">existing services untouched</text>
+</g>
+<line x1="270" y1="228" x2="348" y2="238" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<text x="309" y="205" text-anchor="middle" class="al" >HTTPS + WebSocket</text>
+<line x1="270" y1="478" x2="348" y2="470" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<text x="309" y="455" text-anchor="middle" class="al" >publish</text>
+<line x1="844" y1="245" x2="920" y2="225" stroke="#EEEFE5" stroke-width="2" class="dashanim" marker-end="url(#arr)"/>
+<text x="882" y="212" text-anchor="middle" class="al" >AI API (adapter)</text>
+<line x1="844" y1="475" x2="944" y2="400" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<text x="900" y="455" text-anchor="middle" class="al" >Docker API · gateway only</text>
+<g><rect x="940" y="560" width="220" height="24" rx="12" fill="#22231F" stroke="#FF9198" stroke-width="1.3"/><text x="1050.0" y="576" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FF9198">Fuel · Bus Tracker = DO NOT TOUCH</text></g>
+<text x="590" y="620" text-anchor="middle" class="cap" >Everything inside the dashed platform zone is proposed. The host already runs other services — this platform is additive only (§12.1).</text>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · boundaries simplified; see §6.1 module table</text>
+</svg>

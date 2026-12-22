@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 02 / 18</text>
+<text x="48" y="88" class="ttl">High-level architecture</text>
+<text x="48" y="112" class="sty">Frontend · Backend · Execution — and the seams between them</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<rect x="40" y="140" width="330" height="470" rx="14" fill="#94C7A0" fill-opacity="0.10" stroke="#94C7A0" stroke-width="2.2" stroke-dasharray="9 6"/><text x="54" y="164" font-size="13.5" font-weight="700" fill="#94C7A0">Frontend — React + Vite</text>
+<g class="pop"><rect x="64" y="185" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="64" y="185" width="6" height="84" rx="3" fill="#94C7A0"/>
+<text x="82" y="209" class="bt" font-size="14.5">Module grid page</text>
+<text x="82" y="231" class="bl">Lab groups · search · cards</text>
+<text x="82" y="248" class="bl">Grid / Canvas switch (§2.4)</text>
+</g>
+<g class="pop"><rect x="64" y="290" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="64" y="290" width="6" height="84" rx="3" fill="#94C7A0"/>
+<text x="82" y="314" class="bt" font-size="14.5">Lab workspace</text>
+<text x="82" y="336" class="bl">Guide pane · teach blocks</text>
+<text x="82" y="353" class="bl">Terminal / editor tabs</text>
+</g>
+<g class="pop"><rect x="64" y="395" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="64" y="395" width="6" height="84" rx="3" fill="#94C7A0"/>
+<text x="82" y="419" class="bt" font-size="14.5">AI panel + Check card</text>
+<text x="82" y="441" class="bl">Explain · Hint · Debug</text>
+<text x="82" y="458" class="bl">PASS/FAIL + evidence</text>
+</g>
+<rect x="410" y="140" width="380" height="470" rx="14" fill="#B0B3FC" fill-opacity="0.10" stroke="#B0B3FC" stroke-width="2.2" stroke-dasharray="9 6"/><text x="424" y="164" font-size="13.5" font-weight="700" fill="#B0B3FC">Backend — FastAPI</text>
+<g class="pop"><rect x="434" y="185" width="332" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="434" y="185" width="6" height="84" rx="3" fill="#B0B3FC"/>
+<text x="452" y="209" class="bt" font-size="14.5">RE ST API + auth + rate limits</text>
+<text x="452" y="231" class="bl">labs · sessions · checks · ai</text>
+<text x="452" y="248" class="bl">owner-scoped (404 cross-user)</text>
+</g>
+<g class="pop"><rect x="434" y="290" width="332" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="434" y="290" width="6" height="84" rx="3" fill="#E8B187"/>
+<text x="452" y="314" class="bt" font-size="14.5">Session Manager</text>
+<text x="452" y="336" class="bl">lifecycle · timer · reaper</text>
+<text x="452" y="353" class="bl">1 concurrent session</text>
+</g>
+<g class="pop"><rect x="434" y="395" width="332" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="434" y="395" width="6" height="84" rx="3" fill="#E8B187"/>
+<text x="452" y="419" class="bt" font-size="14.5">Verification + Reports</text>
+<text x="452" y="441" class="bl">Registry checks (§9.1)</text>
+<text x="452" y="458" class="bl">Progress · concept check</text>
+</g>
+<rect x="830" y="140" width="330" height="470" rx="14" fill="#E8B187" fill-opacity="0.10" stroke="#E8B187" stroke-width="2.2" stroke-dasharray="9 6"/><text x="844" y="164" font-size="13.5" font-weight="700" fill="#E8B187">Execution + storage</text>
+<g class="pop"><rect x="854" y="185" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="854" y="185" width="6" height="84" rx="3" fill="#EEEFE5"/>
+<text x="872" y="209" class="bt" font-size="14.5">Terminal WS gateway</text>
+<text x="872" y="231" class="bl">ticketed WebSocket → PTY</text>
+<text x="872" y="248" class="bl">resize · backpressure</text>
+</g>
+<g class="pop"><rect x="854" y="290" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="854" y="290" width="6" height="84" rx="3" fill="#EEEFE5"/>
+<text x="872" y="314" class="bt" font-size="14.5">Lab container (per session)</text>
+<text x="872" y="336" class="bl">Ubuntu / K8s profile</text>
+<text x="872" y="353" class="bl">caps · ro rootfs · no socket</text>
+</g>
+<g class="pop"><rect x="854" y="395" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="854" y="395" width="6" height="84" rx="3" fill="#EEEFE5"/>
+<text x="872" y="419" class="bt" font-size="14.5">Spec Store + DB</text>
+<text x="872" y="441" class="bl">versioned YAML files</text>
+<text x="872" y="458" class="bl">SQLite → PostgreSQL</text>
+</g>
+<line x1="370" y1="227" x2="434" y2="227" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<text x="402" y="205" text-anchor="middle" class="al" >REST</text>
+<line x1="370" y1="332" x2="854" y2="227" stroke="#B0B3FC" stroke-width="2" class="dashanim" marker-end="url(#arrA)"/>
+<text x="612" y="315" text-anchor="middle" class="al" >WS (ticket)</text>
+<line x1="766" y1="332" x2="854" y2="332" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<line x1="766" y1="437" x2="854" y2="332" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<text x="810" y="428" text-anchor="middle" class="al" >inspect only</text>
+<g><rect x="430" y="650" width="340" height="24" rx="12" fill="#22231F" stroke="#B0B3FC" stroke-width="1.3"/><text x="600.0" y="666" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B0B3FC">AI provider via adapter only (§8)</text></g>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · one concurrent lab session in MVP</text>
+</svg>

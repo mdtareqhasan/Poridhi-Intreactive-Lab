@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 04 / 18</text>
+<text x="48" y="88" class="ttl">Frontend component architecture</text>
+<text x="48" y="112" class="sty">AppShell → grid pages + lab workspace (§3.2 tree)</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="440" y="132" width="320" height="72" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="440" y="132" width="6" height="72" rx="3" fill="#B0B3FC"/>
+<text x="458" y="156" class="bt" font-size="14.5">AppShell</text>
+<text x="458" y="178" class="bl">56px header · nav · theme</text>
+<text x="458" y="195" class="bl">Poridhi tokens §2.2</text>
+</g>
+<g class="pop"><rect x="70" y="270" width="260" height="80" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="70" y="270" width="6" height="80" rx="3" fill="#94C7A0"/>
+<text x="88" y="294" class="bt" font-size="14.5">Lab groups page</text>
+<text x="88" y="316" class="bl">group cards · progress</text>
+</g>
+<g class="pop"><rect x="385" y="270" width="260" height="80" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="385" y="270" width="6" height="80" rx="3" fill="#94C7A0"/>
+<text x="403" y="294" class="bt" font-size="14.5">Module grid page</text>
+<text x="403" y="316" class="bl">search · Grid/Canvas</text>
+<text x="403" y="333" class="bl">LabCard × N (§2.4)</text>
+</g>
+<g class="pop"><rect x="700" y="270" width="260" height="80" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="700" y="270" width="6" height="80" rx="3" fill="#94C7A0"/>
+<text x="718" y="294" class="bt" font-size="14.5">Lab details page</text>
+<text x="718" y="316" class="bl">objectives · machine profile</text>
+<text x="718" y="333" class="bl">Start lab</text>
+</g>
+<g class="pop"><rect x="1010" y="270" width="150" height="80" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="1010" y="270" width="6" height="80" rx="3" fill="#E8B187"/>
+<text x="1028" y="294" class="bt" font-size="14.5">Report page</text>
+<text x="1028" y="316" class="bl">per-step report</text>
+<text x="1028" y="333" class="bl">concept check</text>
+</g>
+<line x1="600" y1="204" x2="200" y2="270" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="600" y1="204" x2="515" y2="270" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="600" y1="204" x2="830" y2="270" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<line x1="600" y1="204" x2="1085" y2="270" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="40" y="400" width="1120" height="290" rx="14" fill="#B0B3FC" fill-opacity="0.10" stroke="#B0B3FC" stroke-width="2.2" stroke-dasharray="9 6"/><text x="54" y="424" font-size="13.5" font-weight="700" fill="#B0B3FC">LabWorkspace — five regions (S4 screenshot)</text>
+<g class="pop"><rect x="64" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="64" y="455" width="6" height="110" rx="3" fill="#B0B3FC"/>
+<text x="82" y="479" class="bt" font-size="14.5">Header 44px</text>
+<text x="82" y="501" class="bl">logo · breadcrumb</text>
+<text x="82" y="518" class="bl">TimerPill · theme</text>
+</g>
+<g class="pop"><rect x="288" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="288" y="455" width="6" height="110" rx="3" fill="#EEEFE5"/>
+<text x="306" y="479" class="bt" font-size="14.5">Tool rail 52px</text>
+<text x="306" y="501" class="bl">guide · terminal</text>
+<text x="306" y="518" class="bl">editor · end session</text>
+</g>
+<g class="pop"><rect x="512" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="512" y="455" width="6" height="110" rx="3" fill="#94C7A0"/>
+<text x="530" y="479" class="bt" font-size="14.5">Guide pane</text>
+<text x="530" y="501" class="bl">BlockRenderer</text>
+<text x="530" y="518" class="bl">Exhibit · CodeBlock · Quiz</text>
+</g>
+<g class="pop"><rect x="736" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="736" y="455" width="6" height="110" rx="3" fill="#E8B187"/>
+<text x="754" y="479" class="bt" font-size="14.5">Terminal pane</text>
+<text x="754" y="501" class="bl">tabs · xterm.js</text>
+<text x="754" y="518" class="bl">VM status footer</text>
+</g>
+<g class="pop"><rect x="960" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="960" y="455" width="6" height="110" rx="3" fill="#E8B187"/>
+<text x="978" y="479" class="bt" font-size="14.5">AI + Check cards</text>
+<text x="978" y="501" class="bl">Explain/Hint/Debug</text>
+<text x="978" y="518" class="bl">evidence · Debug loop</text>
+</g>
+<line x1="515" y1="350" x2="600" y2="400" stroke="#B0B3FC" stroke-width="2" class="dashanim" marker-end="url(#arrA)"/>
+<text x="640" y="378" text-anchor="middle" class="al" >Start lab → /lab/:id?state=</text>
+<text x="600" y="660" text-anchor="middle" class="cap" >Below lg: guide/terminal become tabs; tool rail hides (§2.5).</text>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · sizes in §2.3–§2.5</text>
+</svg>

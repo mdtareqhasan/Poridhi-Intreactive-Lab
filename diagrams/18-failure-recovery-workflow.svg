@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 18 / 18</text>
+<text x="48" y="88" class="ttl">Failure handling &amp; recovery</text>
+<text x="48" y="112" class="sty">Every failure has a named recovery — no silent passes (§11 Diagram 18)</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="48" y="140" width="330" height="52" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="48" y="140" width="6" height="52" rx="3" fill="#FF9198"/>
+<text x="66" y="164" class="bt" font-size="14.5">Failure</text>
+</g>
+<g class="pop"><rect x="410" y="140" width="330" height="52" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="410" y="140" width="6" height="52" rx="3" fill="#E8B187"/>
+<text x="428" y="164" class="bt" font-size="14.5">Immediate handling</text>
+</g>
+<g class="pop"><rect x="772" y="140" width="380" height="52" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="772" y="140" width="6" height="52" rx="3" fill="#94C7A0"/>
+<text x="790" y="164" class="bt" font-size="14.5">Recovery outcome</text>
+</g>
+<g class="pop"><rect x="48" y="212" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="48" y="212" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="66" y="236" class="bt" font-size="14.5">Container create fails</text>
+</g>
+<g class="pop"><rect x="410" y="212" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="410" y="212" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="428" y="236" class="bt" font-size="14.5">session=error</text>
+</g>
+<g class="pop"><rect x="772" y="212" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="772" y="212" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="790" y="236" class="bt" font-size="14.5">retry once → surface + log</text>
+</g>
+<line x1="378" y1="242" x2="410" y2="242" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<line x1="740" y1="242" x2="772" y2="242" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<g class="pop"><rect x="48" y="288" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="48" y="288" width="6" height="60" rx="3" fill="#B0B3FC"/>
+<text x="66" y="312" class="bt" font-size="14.5">WebSocket drop</text>
+</g>
+<g class="pop"><rect x="410" y="288" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="410" y="288" width="6" height="60" rx="3" fill="#B0B3FC"/>
+<text x="428" y="312" class="bt" font-size="14.5">state=reconnecting</text>
+</g>
+<g class="pop"><rect x="772" y="288" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="772" y="288" width="6" height="60" rx="3" fill="#B0B3FC"/>
+<text x="790" y="312" class="bt" font-size="14.5">new ticket, PTY persists</text>
+</g>
+<line x1="378" y1="318" x2="410" y2="318" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<line x1="740" y1="318" x2="772" y2="318" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<g class="pop"><rect x="48" y="364" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="48" y="364" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="66" y="388" class="bt" font-size="14.5">Check timeout / exec error</text>
+</g>
+<g class="pop"><rect x="410" y="364" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="410" y="364" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="428" y="388" class="bt" font-size="14.5">FAIL + evidence</text>
+</g>
+<g class="pop"><rect x="772" y="364" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="772" y="364" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="790" y="388" class="bt" font-size="14.5">never a silent pass</text>
+</g>
+<line x1="378" y1="394" x2="410" y2="394" stroke="#FF9198" stroke-width="2" marker-end="url(#arrR)"/>
+<line x1="740" y1="394" x2="772" y2="394" stroke="#FF9198" stroke-width="2" marker-end="url(#arrR)"/>
+<g class="pop"><rect x="48" y="440" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="48" y="440" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="66" y="464" class="bt" font-size="14.5">AI provider down</text>
+</g>
+<g class="pop"><rect x="410" y="440" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="410" y="440" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="428" y="464" class="bt" font-size="14.5">503 to UI only</text>
+</g>
+<g class="pop"><rect x="772" y="440" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="772" y="440" width="6" height="60" rx="3" fill="#E8B187"/>
+<text x="790" y="464" class="bt" font-size="14.5">checks keep working</text>
+</g>
+<line x1="378" y1="470" x2="410" y2="470" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<line x1="740" y1="470" x2="772" y2="470" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<g class="pop"><rect x="48" y="516" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="48" y="516" width="6" height="60" rx="3" fill="#94C7A0"/>
+<text x="66" y="540" class="bt" font-size="14.5">Backend restart</text>
+</g>
+<g class="pop"><rect x="410" y="516" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="410" y="516" width="6" height="60" rx="3" fill="#94C7A0"/>
+<text x="428" y="540" class="bt" font-size="14.5">reconcile puku-net</text>
+</g>
+<g class="pop"><rect x="772" y="516" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="772" y="516" width="6" height="60" rx="3" fill="#94C7A0"/>
+<text x="790" y="540" class="bt" font-size="14.5">reattach or expire sessions</text>
+</g>
+<line x1="378" y1="546" x2="410" y2="546" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<line x1="740" y1="546" x2="772" y2="546" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<g class="pop"><rect x="48" y="592" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="48" y="592" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="66" y="616" class="bt" font-size="14.5">Session expiry</text>
+</g>
+<g class="pop"><rect x="410" y="592" width="330" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="410" y="592" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="428" y="616" class="bt" font-size="14.5">reaper fires</text>
+</g>
+<g class="pop"><rect x="772" y="592" width="380" height="60" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="772" y="592" width="6" height="60" rx="3" fill="#FF9198"/>
+<text x="790" y="616" class="bt" font-size="14.5">stop + remove + prune</text>
+</g>
+<line x1="378" y1="622" x2="410" y2="622" stroke="#FF9198" stroke-width="2" marker-end="url(#arrR)"/>
+<line x1="740" y1="622" x2="772" y2="622" stroke="#FF9198" stroke-width="2" marker-end="url(#arrR)"/>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · rehearse rollback in Phase 7</text>
+</svg>

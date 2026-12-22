@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 14 / 18</text>
+<text x="48" y="88" class="ttl">Database ERD</text>
+<text x="48" y="112" class="sty">Users · Labs · Sessions · Checks · AI · Reports (§10.2)</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="48" y="150" width="250" height="95" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="48" y="150" width="6" height="95" rx="3" fill="#B0B3FC"/>
+<text x="66" y="174" class="bt" font-size="14.5">users</text>
+<text x="66" y="196" class="bl">• id PK · email</text>
+<text x="66" y="213" class="bl">• password_hash</text>
+<text x="66" y="230" class="bl">• role · created_at</text>
+</g>
+<g class="pop"><rect x="48" y="320" width="250" height="78" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="48" y="320" width="6" height="78" rx="3" fill="#94C7A0"/>
+<text x="66" y="344" class="bt" font-size="14.5">labs</text>
+<text x="66" y="366" class="bl">• id PK · slug · title</text>
+<text x="66" y="383" class="bl">• level · duration_min</text>
+</g>
+<g class="pop"><rect x="48" y="470" width="250" height="95" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="48" y="470" width="6" height="95" rx="3" fill="#94C7A0"/>
+<text x="66" y="494" class="bt" font-size="14.5">lab_versions</text>
+<text x="66" y="516" class="bl">• id PK · lab_id FK</text>
+<text x="66" y="533" class="bl">• version · spec_path</text>
+<text x="66" y="550" class="bl">• sha256 · published_at</text>
+</g>
+<g class="pop"><rect x="475" y="290" width="290" height="112" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="475" y="290" width="6" height="112" rx="3" fill="#E8B187"/>
+<text x="493" y="314" class="bt" font-size="14.5">sessions</text>
+<text x="493" y="336" class="bl">• id PK · user_id FK</text>
+<text x="493" y="353" class="bl">• lab_id · version_id FK</text>
+<text x="493" y="370" class="bl">• state · container_ref</text>
+<text x="493" y="387" class="bl">• ends_at · ended_at</text>
+</g>
+<g class="pop"><rect x="920" y="150" width="250" height="78" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="920" y="150" width="6" height="78" rx="3" fill="#EEEFE5"/>
+<text x="938" y="174" class="bt" font-size="14.5">step_progress</text>
+<text x="938" y="196" class="bl">• session_id · step_id PK</text>
+<text x="938" y="213" class="bl">• status · attempts</text>
+</g>
+<g class="pop"><rect x="920" y="310" width="250" height="95" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#FF9198" stroke-width="1.8"/>
+<rect x="920" y="310" width="6" height="95" rx="3" fill="#FF9198"/>
+<text x="938" y="334" class="bt" font-size="14.5">check_results</text>
+<text x="938" y="356" class="bl">• id PK · session_id FK</text>
+<text x="938" y="373" class="bl">• check_id · status</text>
+<text x="938" y="390" class="bl">• evidence_json · attempt</text>
+</g>
+<g class="pop"><rect x="920" y="490" width="250" height="95" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="920" y="490" width="6" height="95" rx="3" fill="#E8B187"/>
+<text x="938" y="514" class="bt" font-size="14.5">ai_messages</text>
+<text x="938" y="536" class="bl">• id PK · session_id FK</text>
+<text x="938" y="553" class="bl">• mode · role · content</text>
+<text x="938" y="570" class="bl">• tokens_in/out</text>
+</g>
+<g class="pop"><rect x="350" y="520" width="250" height="78" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="350" y="520" width="6" height="78" rx="3" fill="#EEEFE5"/>
+<text x="368" y="544" class="bt" font-size="14.5">quiz_attempts</text>
+<text x="368" y="566" class="bl">• session_id · block_id</text>
+<text x="368" y="583" class="bl">• answers_json · score</text>
+</g>
+<g class="pop"><rect x="650" y="520" width="250" height="95" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="650" y="520" width="6" height="95" rx="3" fill="#94C7A0"/>
+<text x="668" y="544" class="bt" font-size="14.5">reports</text>
+<text x="668" y="566" class="bl">• session_id PK</text>
+<text x="668" y="583" class="bl">• summary_json</text>
+<text x="668" y="600" class="bl">• concept_score</text>
+</g>
+<line x1="298" y1="180" x2="475" y2="320" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<text x="380" y="300" text-anchor="middle" class="al" >owns 1—*</text>
+<line x1="298" y1="380" x2="475" y2="350" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<text x="380" y="355" text-anchor="middle" class="al" >runs 1—*</text>
+<line x1="298" y1="520" x2="620" y2="410" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<text x="450" y="500" text-anchor="middle" class="al" >pinned</text>
+<line x1="765" y1="330" x2="920" y2="190" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<text x="850" y="250" text-anchor="middle" class="al" >tracks</text>
+<line x1="765" y1="360" x2="920" y2="350" stroke="#FF9198" stroke-width="2" marker-end="url(#arrR)"/>
+<text x="850" y="345" text-anchor="middle" class="al" >produces</text>
+<line x1="765" y1="390" x2="920" y2="530" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<text x="855" y="480" text-anchor="middle" class="al" >exchanges</text>
+<line x1="700" y1="460" x2="560" y2="520" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<text x="620" y="500" text-anchor="middle" class="al" >answers</text>
+<line x1="740" y1="470" x2="760" y2="520" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<text x="775" y="500" text-anchor="middle" class="al" >summarised</text>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · SQLite MVP → PostgreSQL (same models)</text>
+</svg>

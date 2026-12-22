@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 16 / 18</text>
+<text x="48" y="88" class="ttl">Nginx reverse-proxy &amp; routing</text>
+<text x="48" y="112" class="sty">One new server block; path routing to this project only (§12.2)</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="48" y="300" width="220" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="48" y="300" width="6" height="110" rx="3" fill="#EEEFE5"/>
+<text x="66" y="324" class="bt" font-size="14.5">Browser</text>
+<text x="66" y="346" class="bl">https://</text>
+<text x="66" y="363" class="bl">labs.kubijatra.com</text>
+</g>
+<g class="pop"><rect x="330" y="300" width="240" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="330" y="300" width="6" height="110" rx="3" fill="#E8B187"/>
+<text x="348" y="324" class="bt" font-size="14.5">Nginx (new block)</text>
+<text x="348" y="346" class="bl">TLS via Certbot</text>
+<text x="348" y="363" class="bl">this name only</text>
+</g>
+<line x1="268" y1="355" x2="330" y2="355" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<text x="299" y="335" text-anchor="middle" class="al" >443</text>
+<g class="pop"><rect x="660" y="170" width="200" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="660" y="170" width="6" height="92" rx="3" fill="#94C7A0"/>
+<text x="678" y="194" class="bt" font-size="14.5">/</text>
+<text x="678" y="216" class="bl">Frontend static</text>
+</g>
+<g class="pop"><rect x="940" y="170" width="220" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="940" y="170" width="6" height="92" rx="3" fill="#94C7A0"/>
+<text x="958" y="194" class="bt" font-size="14.5">127.0.0.1:15174</text>
+<text x="958" y="216" class="bl">no change</text>
+</g>
+<line x1="570" y1="355" x2="660" y2="216" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<line x1="860" y1="216" x2="940" y2="216" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<g class="pop"><rect x="660" y="295" width="200" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="660" y="295" width="6" height="92" rx="3" fill="#B0B3FC"/>
+<text x="678" y="319" class="bt" font-size="14.5">/api/</text>
+<text x="678" y="341" class="bl">Backend REST</text>
+</g>
+<g class="pop"><rect x="940" y="295" width="220" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="940" y="295" width="6" height="92" rx="3" fill="#B0B3FC"/>
+<text x="958" y="319" class="bt" font-size="14.5">127.0.0.1:18081</text>
+<text x="958" y="341" class="bl">no change</text>
+</g>
+<line x1="570" y1="355" x2="660" y2="341" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<line x1="860" y1="341" x2="940" y2="341" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<g class="pop"><rect x="660" y="420" width="200" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="660" y="420" width="6" height="92" rx="3" fill="#E8B187"/>
+<text x="678" y="444" class="bt" font-size="14.5">/ws/</text>
+<text x="678" y="466" class="bl">Terminal WebSocket</text>
+</g>
+<g class="pop"><rect x="940" y="420" width="220" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="940" y="420" width="6" height="92" rx="3" fill="#E8B187"/>
+<text x="958" y="444" class="bt" font-size="14.5">127.0.0.1:18081</text>
+<text x="958" y="466" class="bl">upgrade</text>
+</g>
+<line x1="570" y1="355" x2="660" y2="466" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<line x1="860" y1="466" x2="940" y2="466" stroke="#E8B187" stroke-width="2" marker-end="url(#arrW)"/>
+<g class="pop"><rect x="660" y="545" width="200" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#9DA193" stroke-width="1.8"/>
+<rect x="660" y="545" width="6" height="92" rx="3" fill="#9DA193"/>
+<text x="678" y="569" class="bt" font-size="14.5">other names</text>
+<text x="678" y="591" class="bl">existing sites</text>
+</g>
+<g class="pop"><rect x="940" y="545" width="220" height="92" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#9DA193" stroke-width="1.8"/>
+<rect x="940" y="545" width="6" height="92" rx="3" fill="#9DA193"/>
+<text x="958" y="569" class="bt" font-size="14.5">unchanged blocks</text>
+<text x="958" y="591" class="bl">no change</text>
+</g>
+<line x1="570" y1="355" x2="660" y2="591" stroke="#9DA193" stroke-width="2" class="dashanim" marker-end="url(#arr)"/>
+<line x1="860" y1="591" x2="940" y2="591" stroke="#9DA193" stroke-width="2" class="dashanim" marker-end="url(#arr)"/>
+<g><rect x="330" y="540" width="240" height="24" rx="12" fill="#22231F" stroke="#FF9198" stroke-width="1.3"/><text x="450.0" y="556" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FF9198">✗ no edit to existing blocks</text></g>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · ports chosen to avoid every existing bind</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img">
+<style>
+ text{font-family:Inter,Inter Tight,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:27px;font-weight:600;fill:#EEEFE5;letter-spacing:-.02em}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ .bt{font-size:14.5px;font-weight:700;fill:#EEEFE5}
+ .bl{font-size:11.5px;font-weight:500;fill:#C8CBBE}
+ .bm{font-size:11px;font-weight:600;fill:#9DA193}
+ .al{font-size:11.5px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#EEEFE5"/></marker>
+<marker id="arrA" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#B0B3FC"/></marker>
+<marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
+<marker id="arrW" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#E8B187"/></marker>
+<marker id="arrR" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#FF9198"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="760" fill="url(#hatch)"/>
+<text x="48" y="52" class="mono" font-size="12" font-weight="700" fill="#E8B187">DIAGRAM 03 / 18</text>
+<text x="48" y="88" class="ttl">Detailed backend architecture</text>
+<text x="48" y="112" class="sty">Routers · Services · Registries — no arbitrary execution anywhere</text>
+<text x="1152" y="52" text-anchor="end" class="mono" font-size="11" fill="#9DA193">PUKU LEARNING HUB</text>
+<g class="pop"><rect x="420" y="140" width="360" height="80" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="420" y="140" width="6" height="80" rx="3" fill="#B0B3FC"/>
+<text x="438" y="164" class="bt" font-size="14.5">Routers</text>
+<text x="438" y="186" class="bl">auth · labs · sessions</text>
+<text x="438" y="203" class="bl">checks · ai · content · reports</text>
+</g>
+<g class="pop"><rect x="48" y="300" width="262" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="48" y="300" width="6" height="96" rx="3" fill="#E8B187"/>
+<text x="66" y="324" class="bt" font-size="14.5">Session Manager</text>
+<text x="66" y="346" class="bl">lifecycle state machine</text>
+<text x="66" y="363" class="bl">timer · cleanup reaper</text>
+</g>
+<line x1="179" y1="300" x2="600" y2="222" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g class="pop"><rect x="338" y="300" width="262" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="338" y="300" width="6" height="96" rx="3" fill="#E8B187"/>
+<text x="356" y="324" class="bt" font-size="14.5">Terminal Gateway</text>
+<text x="356" y="346" class="bl">WS tickets · PTY attach</text>
+<text x="356" y="363" class="bl">frame caps · audit log</text>
+</g>
+<line x1="469" y1="300" x2="600" y2="222" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g class="pop"><rect x="628" y="300" width="262" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="628" y="300" width="6" height="96" rx="3" fill="#94C7A0"/>
+<text x="646" y="324" class="bt" font-size="14.5">Verification</text>
+<text x="646" y="346" class="bl">registry lookup by id</text>
+<text x="646" y="363" class="bl">fixed argv · evidence</text>
+</g>
+<line x1="759" y1="300" x2="600" y2="222" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g class="pop"><rect x="918" y="300" width="262" height="96" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="918" y="300" width="6" height="96" rx="3" fill="#94C7A0"/>
+<text x="936" y="324" class="bt" font-size="14.5">AI Orchestrator</text>
+<text x="936" y="346" class="bl">context builder (§8)</text>
+<text x="936" y="363" class="bl">provider adapter</text>
+</g>
+<line x1="1049" y1="300" x2="600" y2="222" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g class="pop"><rect x="48" y="490" width="262" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#94C7A0" stroke-width="1.8"/>
+<rect x="48" y="490" width="6" height="84" rx="3" fill="#94C7A0"/>
+<text x="66" y="514" class="bt" font-size="14.5">Check registry</text>
+<text x="66" y="536" class="bl">command_exit0 · output_contains</text>
+<text x="66" y="553" class="bl">jsonpath_equals · file_contains…</text>
+</g>
+<g class="pop"><rect x="338" y="490" width="262" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#B0B3FC" stroke-width="1.8"/>
+<rect x="338" y="490" width="6" height="84" rx="3" fill="#B0B3FC"/>
+<text x="356" y="514" class="bt" font-size="14.5">AI provider adapter</text>
+<text x="356" y="536" class="bl">Gemini / OpenRouter / Groq</text>
+<text x="356" y="553" class="bl">structured response schema</text>
+</g>
+<g class="pop"><rect x="628" y="490" width="262" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="628" y="490" width="6" height="84" rx="3" fill="#EEEFE5"/>
+<text x="646" y="514" class="bt" font-size="14.5">Repository layer</text>
+<text x="646" y="536" class="bl">SQLAlchemy models</text>
+<text x="646" y="553" class="bl">portable SQLite → PG</text>
+</g>
+<g class="pop"><rect x="918" y="490" width="234" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
+<rect x="918" y="490" width="6" height="84" rx="3" fill="#E8B187"/>
+<text x="936" y="514" class="bt" font-size="14.5">Content importer</text>
+<text x="936" y="536" class="bl">README → lab.yaml</text>
+<text x="936" y="553" class="bl">schema + CI validate</text>
+</g>
+<line x1="177" y1="396" x2="177" y2="490" stroke="#94C7A0" stroke-width="2" marker-end="url(#arrG)"/>
+<line x1="880" y1="396" x2="480" y2="490" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
+<line x1="745" y1="396" x2="745" y2="490" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g class="pop"><rect x="420" y="630" width="360" height="64" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="420" y="630" width="6" height="64" rx="3" fill="#EEEFE5"/>
+<text x="438" y="654" class="bt" font-size="14.5">Database</text>
+<text x="438" y="676" class="bl">users · sessions · checks · ai · reports</text>
+</g>
+<line x1="745" y1="574" x2="720" y2="630" stroke="#EEEFE5" stroke-width="2" marker-end="url(#arr)"/>
+<g><rect x="380" y="430" width="440" height="24" rx="12" fill="#22231F" stroke="#FF9198" stroke-width="1.3"/><text x="600.0" y="446" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FF9198">✗  no shell / python from lab content</text></g>
+<text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · module duties in §6.1</text>
+</svg>
