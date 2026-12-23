@@ -86,7 +86,7 @@
 <rect x="736" y="455" width="6" height="110" rx="3" fill="#E8B187"/>
 <text x="754" y="479" class="bt" font-size="14.5">Terminal pane</text>
 <text x="754" y="501" class="bl">tabs · xterm.js</text>
-<text x="754" y="518" class="bl">VM status footer</text>
+<text x="754" y="518" class="bl">environment status footer</text>
 </g>
 <g class="pop"><rect x="960" y="455" width="200" height="110" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#E8B187" stroke-width="1.8"/>
 <rect x="960" y="455" width="6" height="110" rx="3" fill="#E8B187"/>

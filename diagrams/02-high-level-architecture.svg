@@ -78,7 +78,7 @@
 <g class="pop"><rect x="854" y="290" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
 <rect x="854" y="290" width="6" height="84" rx="3" fill="#EEEFE5"/>
 <text x="872" y="314" class="bt" font-size="14.5">Lab container (per session)</text>
-<text x="872" y="336" class="bl">Ubuntu / K8s profile</text>
+<text x="872" y="336" class="bl">lab-declared environment profile</text>
 <text x="872" y="353" class="bl">caps · ro rootfs · no socket</text>
 </g>
 <g class="pop"><rect x="854" y="395" width="282" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>

@@ -151,7 +151,7 @@ def d02():
     s.box(434, 395, 332, 84, "Verification + Reports", ["Registry checks (§9.1)", "Progress · concept check"], WARNING)
     s.zone(830, 140, 330, 470, "Execution + storage", WARNING)
     s.box(854, 185, 282, 84, "Terminal WS gateway", ["ticketed WebSocket → PTY", "resize · backpressure"], INK)
-    s.box(854, 290, 282, 84, "Lab container (per session)", ["Ubuntu / K8s profile", "caps · ro rootfs · no socket"], INK)
+    s.box(854, 290, 282, 84, "Lab container (per session)", ["lab-declared environment profile", "caps · ro rootfs · no socket"], INK)
     s.box(854, 395, 282, 84, "Spec Store + DB", ["versioned YAML files", "SQLite → PostgreSQL"], INK)
     s.arrow(370, 227, 434, 227, "REST", ACCENT, lx=402, ly=205)
     s.arrow(370, 332, 854, 227, "WS (ticket)", ACCENT, dash=True, lx=612, ly=315)
@@ -198,7 +198,7 @@ def d04():
     regs = [("Header 44px", ["logo · breadcrumb", "TimerPill · theme"], ACCENT),
             ("Tool rail 52px", ["guide · terminal", "editor · end session"], INK),
             ("Guide pane", ["BlockRenderer", "Exhibit · CodeBlock · Quiz"], SUCCESS),
-            ("Terminal pane", ["tabs · xterm.js", "VM status footer"], WARNING),
+            ("Terminal pane", ["tabs · xterm.js", "environment status footer"], WARNING),
             ("AI + Check cards", ["Explain/Hint/Debug", "evidence · Debug loop"], WARNING)]
     for i, (t, ls, c) in enumerate(regs):
         s.box(64 + i * 224, 455, 200, 110, t, ls, c)
@@ -272,7 +272,7 @@ def d08():
     s.box(40, 220, 210, 100, "Student UI", ["xterm.js", "guide + Check button"], SUCCESS)
     s.box(300, 220, 230, 100, "Backend", ["Session Manager", "WS gateway (tickets)"], ACCENT)
     s.box(580, 220, 230, 100, "Docker gateway", ["Engine API only here", "create / exec / remove"], WARNING)
-    s.box(860, 220, 300, 100, "Lab container", ["profile: linux-basic / k8s-*", "caps · mem/cpu/pids capped"], INK)
+    s.box(860, 220, 300, 100, "Lab container", ["profile: <lab-declared id> (§7.2)", "caps · mem/cpu/pids capped"], INK)
     s.arrow(250, 270, 300, 270, "REST", ACCENT, lx=275, ly=250)
     s.arrow(530, 270, 580, 270, "WS attach", ACCENT, dash=True, lx=555, ly=250)
     s.arrow(810, 270, 860, 270, "docker exec", WARNING, lx=835, ly=250)
@@ -281,7 +281,7 @@ def d08():
     s.box(300, 390, 350, 84, "Cleanup reaper", ["on end / expiry / error", "stop + remove + prune volume"], DANGER)
     s.arrow(650, 320, 900, 390, "", DANGER, dash=True)
     s.chip(400, 540, 400, "1 concurrent session · no published ports", WARNING)
-    s.txt(600, 610, "Profile feasibility on the shared VPS is gated by the Phase 0 spike (ADR-001, §7.4).", "cap", anchor="middle")
+    s.txt(600, 610, "MVP profile linux-basic validated in Phase 0; future profiles need their own gate (§7.4).", "cap", anchor="middle")
     s.done("08-lab-execution-architecture.svg")
 
 

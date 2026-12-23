@@ -51,7 +51,7 @@
 <g class="pop"><rect x="860" y="220" width="300" height="100" rx="10" fill="#1C1D1A" fill-opacity="0.96" stroke="#EEEFE5" stroke-width="1.8"/>
 <rect x="860" y="220" width="6" height="100" rx="3" fill="#EEEFE5"/>
 <text x="878" y="244" class="bt" font-size="14.5">Lab container</text>
-<text x="878" y="266" class="bl">profile: linux-basic / k8s-*</text>
+<text x="878" y="266" class="bl">profile: &lt;lab-declared id&gt; (§7.2)</text>
 <text x="878" y="283" class="bl">caps · mem/cpu/pids capped</text>
 </g>
 <line x1="250" y1="270" x2="300" y2="270" stroke="#B0B3FC" stroke-width="2" marker-end="url(#arrA)"/>
@@ -76,6 +76,6 @@
 </g>
 <line x1="650" y1="320" x2="900" y2="390" stroke="#FF9198" stroke-width="2" class="dashanim" marker-end="url(#arrR)"/>
 <g><rect x="400" y="540" width="400" height="24" rx="12" fill="#22231F" stroke="#E8B187" stroke-width="1.3"/><text x="600.0" y="556" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E8B187">1 concurrent session · no published ports</text></g>
-<text x="600" y="610" text-anchor="middle" class="cap" >Profile feasibility on the shared VPS is gated by the Phase 0 spike (ADR-001, §7.4).</text>
+<text x="600" y="610" text-anchor="middle" class="cap" >MVP profile linux-basic validated in Phase 0; future profiles need their own gate (§7.4).</text>
 <text x="48" y="732" class="bm mono" font-size="10.5">SIMPLIFIED MODEL · hardening baseline §7.3</text>
 </svg>

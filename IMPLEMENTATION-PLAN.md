@@ -30,9 +30,43 @@ token table in §2.2.
 
 **Hard rules carried into this plan from S1:** do not touch existing VPS services/ports/nginx/Docker networks;
 prototype = **one lightweight concurrent lab session**; platform itself must **not** run Kubernetes or multiple
-VMs on that VPS (the *Kubernetes lab content* runs inside the per-student lab machine — see the feasibility gate
-in §7.4/§13 Phase 0); no arbitrary shell/Python execution from uploaded lab content; AI never has unrestricted
+VMs on that VPS; no arbitrary shell/Python execution from uploaded lab content; AI never has unrestricted
 shell and is never the verification authority.
+
+## 0B. Governing scope — technology-independent platform, Linux-first MVP **[SUPERSEDES conflicting examples below]**
+
+> Owner clarification (2026-12-23). Where any later section uses Kubernetes/Pod material as an example, read it
+> as *example lab content only* — never as a core-platform or MVP assumption. If this section conflicts with an
+> example elsewhere, this section wins and the example is to be read/genericised accordingly.
+
+1. **The product is a technology-independent Interactive Learning Hub**, not a Kubernetes platform. Lab
+   categories are open-ended (today: Linux, Docker, Kubernetes, Networking, Cloud/DevOps; any future technical
+   subject). `lab.category` in §4.2 is a free-form slug validated only by pattern — never a closed enum of
+   technologies, and adding a category must not require core redesign.
+2. **The Dynamic Content Rendering Engine (§4) is reusable across all categories** and is strictly separate
+   from environment execution: `/preview/:labId` renders a versioned spec with no session, container, or
+   terminal, and rendering never executes anything in content (a `command` block's Run button only types
+   text into an already-running session's terminal).
+3. **No Kubernetes (or any single-technology) assumptions in the core** — frontend routes/components, backend
+   modules/routes, content schema, verification engine, or AI context builder. Core contracts speak only in
+   abstract terms: lab spec + blocks, step, check id, session, *environment profile id*. Technology specifics
+   live only in (a) lab content under `content/labs/<category>/<lab-id>/`, (b) server-side environment-profile
+   definitions (§7.2), and (c) registered check implementations (§9.1). Display strings such as the terminal
+   footer (§2.4) come from the session/profile, never hardcoded technology text.
+4. **Every lab declares its environment through a configurable profile:** the spec carries only
+   `environment.profile: <id>` referencing the server-side profile registry. The image, toolchain, resource
+   limits, network policy, and readiness probe are defined server-side per profile — not in trusted lab
+   content — so the same lab keeps working if a profile's implementation changes. Not every lab needs Docker
+   or Kubernetes; a profile may equally be a plain restricted shell container.
+5. **MVP is one beginner-level Linux lab, end-to-end** (files, directories, navigation, inspection —
+   §4.2/§4.5), because of the VPS resource limits in §12.3. The Linux lab is the demo/E2E lab for Phases 2–6.
+6. **Docker and Kubernetes labs are post-MVP**, each admitted only after its own execution/isolation
+   feasibility gate passes for its profile (§7.4 successor gate, recorded as an ADR). The existing Pod lab
+   documentation/exhibits (S3, §5.4) are retained as reference/example content for that later work — migrated
+   only then, through the same generic renderer, schema, and check/AI contracts.
+7. **Extensibility test:** adding a new category = new content folder + (only if genuinely needed) a new
+   server-side profile entry and/or new registered generic check types. No frontend, schema, verification, or
+   AI-context changes. §14 includes a renderer fixture in a second, fictional category to prove this.
 
 ---
 
@@ -75,7 +109,7 @@ exhibit with container chips (`nginx · container :80`, `sidecar · container lo
 `Step 1: Verify cluster nodes with kubectl` + **Verification Status card** anatomy (§2.4 amendment):
 `Verification Status: [Not Started] · ● In Progress · ● Verification Passed · [Verify]` over an
 `Objectives & Commands` block (`kubectl get nodes`). Terminal: `kubectl get nodes`
-(controlplane/node01 Ready, v1.31.4) then `kubectl get pods`; footer `ubuntu 22.04 · kubeadm v1.31.4 · 2 nodes`.
+(controlplane/node01 Ready, v1.31.4) then `kubectl get pods`; footer `ubuntu 22.04 · kubeadm v1.31.4 · 2 nodes` — S7 reference furniture only; in the product the footer is the session's server-provided profile label (§0B.3/§7.2), e.g. `ubuntu 22.04 · linux-basic` for the MVP profile.
 AI panel: header `Puku AI Assistant` + close ×; tabs **Explain (active) / Hint / Debug**; Puku AI greeting bubble;
 student bubble `Explain what kubectl get nodes does.`; AI answer referencing live cluster state (controlplane +
 node01 running); suggestion chips (`How to create a Pod?`, `What is a container?`, …); bottom input
@@ -178,13 +212,13 @@ An AI-powered interactive learning platform (S2 flow):
 |---|---|---|
 | Module lab grid (S5 design) | ✅ | Canvas view, exam/retake states |
 | Lab workspace: guide + terminal + editor tabs (S4) | ✅ Terminal; Puku editor = file view/edit MVP, full editor later | Cloud tray, databases, IAM token panels |
-| Dynamic content rendering from versioned YAML lab specs (§4) | ✅ | Visual authoring UI |
-| One sample lab fully specified: *Creating and Executing Commands in a Kubernetes Pod* (S3) | ✅ (also serves as the demo/E2E lab) | Linux beginner lab as 2nd sample |
-| Per-session restricted Docker lab environment (§7) | ✅ 1 concurrent session | Multiple concurrent, AWS sandbox accounts (S2) |
-| Verification engine, allow-listed checks (§9) | ✅ | Custom check plugins |
-| AI assistant Explain / Hint / Debug (§8) | ✅ via provider adapter | MCP server for Puku agent (S2), streaming |
+| Dynamic content rendering from versioned YAML lab specs (§4) — technology-independent, all categories | ✅ | Visual authoring UI |
+| One sample lab fully specified: **beginner Linux lab** (files/directories/navigation, §4.2) — the MVP demo/E2E lab (§0B.5) | ✅ | Docker lab, then Kubernetes Pod lab (S3), each after its profile gate (§7.4) |
+| Per-session restricted lab environment via environment profiles (§7) — MVP profile: `linux-basic` only | ✅ 1 concurrent session | Additional profiles (Docker/Kubernetes/…), multiple concurrent, AWS sandbox accounts (S2) |
+| Verification engine, allow-listed generic checks (§9) | ✅ Linux-lab check set | Further registered check types/packs per category |
+| AI assistant Explain / Hint / Debug (§8) — abstract context only (§0B.3) | ✅ via provider adapter | MCP server for Puku agent (S2), streaming |
 | Progress tracking + Lab Report + concept check | ✅ report; concept check = quiz component | Instructor analytics dashboard (S2 "later") |
-| Interactive SVG exhibits in guide + docs (§5) | ✅ Exhibit component + 7 Pod exhibits migrated | Auto-generated exhibits from JSON (§5.6) |
+| Interactive SVG exhibits in guide + docs (§5) | ✅ Exhibit component + Linux-lab exhibits | 7 Pod exhibits migrated (S3, §5.4) with the post-MVP Kubernetes lab; auto-generated exhibits from JSON (§5.6) |
 | Auth | **[ASSUMPTION]** demo/local accounts behind an `AuthProvider` interface; real Poridhi SSO is post-MVP (never invent an undocumented Poridhi integration — S1 §15.4) | Real Poridhi/Puku auth |
 
 ### 1.3 Personas
@@ -310,8 +344,10 @@ gradient Puku mark, student bubbles right-aligned `raised`); suggestion chips un
 note in S3/S4).
 
 **Terminal pane:** tab strip (tabs: green dot + `Terminal`, Puku editor mark + `Puku editor`, `+` new tab;
-right-aligned status: green dot + `VM running · 10.0.6.21`) → xterm surface (`terminal` bg) → footer strip
-(border-top: left `ubuntu 22.04 · kubeadm v1.31.4 · 2 nodes`, right `Lab time counts only while the VM runs`).
+right-aligned status: green dot + `VM running · 10.0.6.21` — product wording/IP come from the session object,
+e.g. `environment running`, never a hardcoded technology/machine string, §0B.3) → xterm surface (`terminal`
+bg) → footer strip (border-top: left = session's profile display label from the server, e.g. `ubuntu 22.04 ·
+linux-basic` in MVP, right `Lab time counts only while the environment runs`).
 
 **Lab card (grid, S5):** `card` bg, border `line` rounded-2px, hover: border `line-strong` + shadow
 `0 16px 40px −20px black/80` + cursor spotlight (radial accent 9%, 320px). Banner h-110px `window` bg with
@@ -433,30 +469,39 @@ an explicit “unsupported block (type, version)” card, never silently vanish 
 ```yaml
 specVersion: 1
 lab:
-  id: create-and-execute-commands-in-a-pod
-  title: Creating and Executing Commands in a Kubernetes Pod
-  module: kubernetes            # S3: Module Kubernetes · Lab 01 · Beginner · 120 min
+  id: linux-files-and-directories
+  title: Linux Fundamentals — Files, Directories and Navigation   # MVP lab (§0B.5)
+  category: linux                 # open slug (§0B.1): linux | docker | kubernetes | networking | cloud-devops | …
+  module: linux-basics            # grouping within a category; also an open slug
   level: beginner
-  durationMin: 120
-  machine:                      # §7.4 feasibility gate applies
-    image: k8s-lab:kubeadm-v1.31.4-ubuntu22.04   # target spec from S4 footer
-    profile: k8s-2node                            # MVP may map to kind-in-container, §7.4
-  objectives: [ "Create a Pod running nginx:latest", "Execute commands inside the Pod", "Verify execution succeeds" ]
+  durationMin: 60
+  environment:                    # §0B.4 — the ONLY execution declaration in trusted content
+    profile: linux-basic          # id in the SERVER-SIDE profile registry (§7.2); image/limits/readiness
+                                  # are defined there, never here, and core code never interprets this id
+  objectives: [ "Navigate the filesystem with pwd/cd/ls", "Create and inspect files and directories",
+                "Verify your work against the real environment" ]
 steps:
-  - id: step-1-create-pod
-    title: "Step 1: Creating a Pod"
-    checks: [pod-running]       # §9 check ids — imperative OR declarative path both pass
+  - id: step-1-navigate
+    title: "Step 1: Where am I? pwd, cd and ls"
+    checks: [now-in-tmp]          # §9 check ids only — content references, never defines, check logic
     blocks: [ ... §4.5 ... ]
-  - id: step-2-verify-pod
-    title: "Step 2: Verifying the Pod"
-    checks: [pod-ready]
+  - id: step-2-create-files
+    title: "Step 2: Creating files and directories"
+    checks: [hello-file-exists, hello-file-content]
     blocks: [ ... ]
-  - id: step-3-exec-inside
-    title: "Step 3: Executing Commands Inside the Pod"
-    checks: [exec-nginx-version]
+  - id: step-3-inspect-permissions
+    title: "Step 3: Inspecting files and permissions"
+    checks: [listing-shows-file, hello-file-mode]
     blocks: [ ... ]
-conceptCheck: { quizBlockIds: [quiz-pod-house] }
+conceptCheck: { quizBlockIds: [quiz-linux-paths] }
 ```
+
+Schema rules that keep the core technology-independent: `category`/`module` are pattern-validated slugs, not
+technology enums; there is **no** `machine`/`image` field in the spec (an image name in uploaded content would
+be both a coupling and a security hole); `environment.profile` must reference a profile that exists in the
+server-side registry *and* is approved for publication (§4.4 publish validation). A future Kubernetes lab
+declares e.g. `category: kubernetes` + `environment: { profile: k8s-single-node }` through the identical
+schema — no schema change.
 
 Validation: JSON-Schema (generated from the TS types / Pydantic models, single source of truth in
 `backend/app/content/schema.py`); CI validates every `content/**.yaml` on commit (schema + check-id existence +
@@ -464,38 +509,42 @@ exhibit-id existence + alt/textVersion non-empty). Preview route `/preview/:labI
 
 ### 4.3 Component registry (initial set — extend, don’t fork, per lab)
 
-`heading · text/markdown · command(code, run+copy) · code(yaml/text, copy) · diagram(exhibit, §5) · image ·
-callout(warning/info) · table · list · quiz · checkCard(previews §9 checks)`. Each block: `{type, id?, …props}`.
-Markdown blocks support inline `code` (accent mono), bold-lead list items (“**Network:** …”), and tables —
-exactly the S3/S4 rendering.
+`heading · text/paragraph(markdown) · list · command(code, run+copy) · code(code block, copy) ·
+output(expected output, display-only — never executed) · diagram(exhibit, §5) · image ·
+callout(warning/info) · table · quiz · checkCard(verification instructions, previews §9 checks)`.
+Each block: `{type, id?, …props}`. Every type is technology-neutral (§0B.3): a Linux, networking, or future
+Kubernetes lab renders through this same registry. Markdown blocks support inline `code` (accent mono),
+bold-lead list items (“**Network:** …”), and tables — exactly the S3/S4 rendering.
 
 ### 4.4 Authoring pipeline
 
 `README.md (S3-style authoring) → importer script → lab.yaml draft → schema validate → /preview review →
 publish (immutable version)`. The importer maps: headings→step detection (`## Step N:`), fenced ```bash→command
 block (+following `**Explanation:**` list), ```yaml→code block, images→diagram blocks
-(`image: images/pod-house.svg` + `alt`), blockquotes→callout, tables→table. This keeps S3 content reusable
-verbatim instead of re-typing the Pod lab.
+(`image: images/pod-house.svg` + `alt`), blockquotes→callout, tables→table. This keeps README-style sources of *any* category reusable
+verbatim instead of re-typing lab content per technology (S3's Pod README is one such source — a post-MVP lab, §0B.6).
 
-### 4.5 Worked example — the Pod lab, Step 1 (abbrev.; full file built in Phase 2)
+### 4.5 Worked example — the MVP Linux lab, Step 1 (abbrev.; full file built in Phase 2)
 
 ```yaml
-- id: step-1-create-pod
-  title: "Step 1: Creating a Pod"
+- id: step-1-navigate
+  title: "Step 1: Where am I? pwd, cd and ls"
   blocks:
-    - { type: text, md: "Kubernetes provides two primary methods:\n\n1. **Imperative approach** — directly via command line.\n2. **Declarative approach** — YAML manifest, applied." }
-    - { type: heading, level: 3, text: "Option 1: Imperative Approach" }
-    - { type: command, lang: bash, code: "kubectl run my-nginx --image=nginx:latest --restart=Never --port=80" }
-    - { type: diagram, exhibit: pod-house }            # §5 — replaces static image in interactive build
-    - { type: text, md: "**Explanation:**\n- `kubectl run` → create and run something\n- `--restart=Never` → a Pod, not a Deployment\n- `--port=80` → NGINX listens on 80" }
-    - { type: heading, level: 3, text: "Option 2: Declarative Approach" }
-    - { type: command, lang: bash, code: "kubectl apply -f my-pod.yaml" }
-    - { type: code, lang: yaml, code: "apiVersion: v1\nkind: Pod\nmetadata:\n  name: my-nginx\nspec:\n  containers:\n  - name: nginx\n    image: nginx:latest\n    ports:\n    - containerPort: 80" }
-  checks: [pod-running]
+    - { type: text, md: "Your terminal starts in your home directory. Three commands orient you:\n\n1. **`pwd`** — print the current (absolute) path.\n2. **`cd`** — change directory.\n3. **`ls`** — list what is here." }
+    - { type: heading, level: 3, text: "Try it" }
+    - { type: command, lang: bash, code: "pwd" }
+    - { type: output, lang: text, code: "/home/student" }        # expected output — display only, never run (§4.3)
+    - { type: diagram, exhibit: filesystem-tree }                 # §5 — path hierarchy, MVP exhibit
+    - { type: list, items: [ "**Absolute vs relative:** `/home/student` never depends on where you stand",
+                             "**`cd ..`** → move one level up", "**`ls -la`** → include hidden files (dotfiles)" ] }
+    - { type: command, lang: bash, code: "cd /tmp && pwd && ls -la" }
+    - { type: callout, variant: warning, text: "Commands run inside YOUR lab environment only — nothing here touches the host." }
+  checks: [now-in-tmp]
 ```
 
-Steps 2–3 follow identically from S3 (`kubectl get pod` + output table + ContainerCreating callout;
-`kubectl exec -it my-nginx -- /bin/sh`, `nginx -v`, `exit`), each with its §5 exhibit.
+Steps 2–3 follow identically (`mkdir`/`touch`/`echo > file` + `cat`; `ls -l`, permissions via `ls -l` output),
+each with a §5 exhibit. The future Kubernetes Pod lab (S3) uses the *same* block types — `kubectl …` commands,
+a YAML `code` block, the Pod-house `diagram` — with zero renderer changes; it is authored post-MVP (§0B.6).
 
 ---
 
@@ -506,26 +555,34 @@ Steps 2–3 follow identically from S3 (`kubectl get pod` + output table + Conta
 Feluda’s article teaches by **interactive exhibits**, not static figures: each exhibit has a letter+title
 (*Exhibit A — Follow the file*), a **stepper (Play / Back / Next + step dots)**, a main visual stage, a side
 panel that changes per step (*“What review sees / What EDR sees”*), a caption admitting the model is simplified,
-and a **sr-only text version** of the whole exhibit. The same pattern maps 1:1 onto a lab step:
-*the command travels terminal → API server → Pod*, with side panels “What you type / What Kubernetes sees”.
+and a **sr-only text version** of the whole exhibit. The same pattern maps 1:1 onto any lab step in any
+category: *your command travels terminal → environment → visible result*, with side panels “What you type /
+What the environment sees”. Exhibit content is per-lab data; the `<Exhibit>` component and primitives are
+technology-neutral core (§0B.3) — zones/actors in a given exhibit describe that lab's subject, never a
+hardcoded technology.
 
 Two exhibit families are therefore planned:
 
-- **Lab exhibits** (in-guide, per step): migrate/generalise the 7 existing animated SVGs (S3) — §5.4.
+- **Lab exhibits** (in-guide, per step): MVP = Linux-lab exhibits (§4.5); post-MVP = migrate/generalise the 7
+  existing animated Pod SVGs (S3) — §5.4.
 - **Documentation exhibits A–H** (in the docs site/article): platform concepts taught Feluda-style — §5.5 table.
 
 ### 5.2 Visual anatomy (exact, from the S3 `pod-house.svg` asset — replicate, don’t redesign)
 
 - Canvas `viewBox="0 0 800 440"`, background = dot/hatch pattern (`#151614` fill, `#2A2C28` dots r=1.1 on 24px grid).
 - **Nested containment zones:** rounded rects `rx=14`, stroke-width 2.2, `stroke-dasharray:9 6`, fill = semantic
-  colour at **13% opacity**, label top-left inside, 13.5px bold semantic colour. Semantic colour map (tokens §2.2):
-  `Cluster = warning #E8B187` · `Worker node / control-plane = success #94C7A0` · `Pod = accent #B0B3FC` ·
-  neutral actors (browser, developer) = ink `#EEEFE5` strokes on `#22232A/#2A2E3A` panels · danger = `#FF9198`.
+  colour at **13% opacity**, label top-left inside, 13.5px bold semantic colour. The *palette roles* are
+  technology-neutral (tokens §2.2): outer zone = warning `#E8B187` · middle zone = success `#94C7A0` ·
+  inner/focus zone = accent `#B0B3FC` · neutral actors (browser, developer) = ink `#EEEFE5` strokes on
+  `#22232A/#2A2E3A` panels · danger = `#FF9198`. Which real-world thing a zone is (filesystem root / home /
+  project folder for Linux; Cluster / Node / Pod in the future Kubernetes exhibits) is decided per exhibit —
+  zone *labels* are exhibit data, not core constants.
 - **Actors as library shapes** (S3 “component edition” rule): browser window (rounded rect, traffic-light dots
   `#e5534b/#e8a33a/#94C7A0`, URL text, gloss polygon), developer figure (head/shoulders/laptop with 3 code-bar
-  lines), isometric containers (green NGINX box with `N` badge, blue sidecar), Kubernetes wheel icon
-  (`#228be6` heptagon — draw once as a shared `<K8sIcon/>`), server front-panel rectangles. Build each **once**
-  as a shared SVG primitive (§5.6); exhibits compose them — this is what makes model-generated exhibits consistent.
+  lines), isometric containers (green NGINX box with `N` badge, blue sidecar), technology icons (e.g. the
+  Kubernetes wheel `#228be6` heptagon in a future Kubernetes exhibit), server front-panel rectangles. Build the
+  *generic* ones **once** as shared SVG primitives (§5.6); technology-specific icons/shapes live in that lab's
+  exhibit pack, never in core. Exhibits compose primitives — this is what makes model-generated exhibits consistent.
 - **Labels:** Inter; `.mono` = JetBrains Mono/mono stack; actor labels 14px bold ink with **halo**
   (`paint-order:stroke; stroke:#151614; stroke-width:3.5px`) so text stays readable over zones; sub-labels
   11px/600 `#9DA193`; captions 12px/600 `#9DA193`. Chips: pill rect `#22232A` stroke ink 1.3, 11.5px bold text
@@ -541,11 +598,11 @@ Two exhibit families are therefore planned:
 
 `<Exhibit>` component API: header row (`Exhibit <letter>` mono accent + title + **Play/Pause, Back, Next** +
 step dots `1..n` + step counter `2 / 5`), stage (SVG), **side narration panel** (step title, 1–3 sentence
-explanation, optional “What you see / What the cluster sees” two-column mini-table — Feluda’s two-witnesses
-pattern), caption line (*“A simplified model. Real clusters …”*), and sr-only `textVersion`. Keyboard:
+explanation, optional “What you see / What the environment sees” two-column mini-table — Feluda’s
+two-witnesses pattern), caption line (*“A simplified model. Real systems …”*), and sr-only `textVersion`. Keyboard:
 `←/→` step when focused, buttons are real `<button>`s with aria-labels; autoplay advances every ~2.8s and
-pauses on hover/focus/reduced-motion. Clicking a zone (Pod/Node/Container) highlights it and swaps the side
-panel to that zone’s purpose + related commands (S2 PDF: “click Pod, Node or Container”).
+pauses on hover/focus/reduced-motion. Clicking a zone (any containment zone in the exhibit — e.g. a folder,
+a Pod, a node) highlights it and swaps the side panel to that zone’s purpose + related commands.
 
 **Exhibit JSON schema** (authoring format; React renderer in MVP, §5.6):
 
@@ -570,7 +627,10 @@ panel to that zone’s purpose + related commands (S2 PDF: “click Pod, Node or
 > The `textVersion` field is mandatory and doubles as the `<img alt>` for the static poster fallback —
 > seed it from S3’s existing alt texts (§5.4), which already narrate every diagram.
 
-### 5.4 Migration inventory — the 7 existing Pod SVGs become 7 lab exhibits
+### 5.4 Migration inventory (post-MVP) — the 7 existing Pod SVGs become 7 lab exhibits
+
+> Post-MVP only (§0B.6): these exhibits migrate with the future Kubernetes lab, through the generic
+> `<Exhibit>` component. MVP exhibits are the Linux-lab diagrams (§4.5, §13 Phase 5).
 
 | # | Exhibit (in-guide placement) | Source asset (S3 `images/`) | Steps to author (visual state per step) |
 |---|---|---|---|
@@ -593,7 +653,7 @@ Author these for the docs/overview pages (§15 split) using the identical `<Exhi
 
 | Exhibit | Feluda analogue (S6) | Teaches | Steps |
 |---|---|---|---|
-| A · Follow the command | A Follow the file | `kubectl run` from terminal to Pod ready | opened→sent→created→pulling→running |
+| A · Follow the command | A Follow the file | a typed command from terminal to visible result in the environment (generic stepper; per-lab variants reuse it) | typed→sent→executed→output→verified |
 | B · How verification decides | B How EDR decides | sensor (inspect state) → engine (allow-list checks) → act (pass/fail+evidence) | 3 stages × (pass / fail) |
 | C · Two witnesses | C One attack, two witnesses | Terminal shows *what ran*; Guide+checks show *what was intended, can it still pass* | side-by-side panels |
 | D · Five checks that look like setup | D Five changes that look like setup | the check registry (§9) as inspectable cards | 5 check types |
@@ -605,8 +665,9 @@ Author these for the docs/overview pages (§15 split) using the identical `<Exhi
 ### 5.6 Generation pipeline — how any model produces a new exhibit consistently
 
 1. **MVP (hand-coded primitives, recommended):** shared components in `frontend/src/exhibits/primitives.tsx` —
-   `Zone{color,label}`, `BrowserWindow`, `DevFigure`, `ContainerBox{label,badge}`, `ServerPanel`, `K8sIcon`,
-   `Chip`, `FlowArrow{kind}`, `HatchBg`. An exhibit = one TSX file composing primitives + an `exhibit.json`
+   `Zone{color,label}`, `BrowserWindow`, `DevFigure`, `ContainerBox{label,badge}`, `ServerPanel`,
+   `Chip`, `FlowArrow{kind}`, `HatchBg` (technology-specific icons — e.g. a Kubernetes wheel — live in that lab’s
+   exhibit pack, not in core primitives, §5.2). An exhibit = one TSX file composing primitives + an `exhibit.json`
    (§5.3). This guarantees palette/geometry consistency regardless of which model writes it.
 2. **Static path:** author in Excalidraw → export SVG → normalise (800×440, inject `<style>` classes from §5.2,
    hatch pattern, halo labels) → commit as poster asset. Use for one-off complex scenes.
@@ -614,10 +675,11 @@ Author these for the docs/overview pages (§15 split) using the identical `<Exhi
    authors then write JSON only. Schema-validate in CI (steps≥2, every `highlight` id exists, textVersion present).
 4. **Copy-paste generation prompt** (give this verbatim to any model):
    > “Create exhibit `<id>` for lab step `<n>`. Canvas 800×440, hatch bg `#151614/#2A2C28`. Nested dashed zones
-   > rx14, stroke 2.2, dash `9 6`, fill 13%: Cluster=#E8B187, Node=#94C7A0, Pod=#B0B3FC. Reuse primitives
-   > BrowserWindow/DevFigure/ContainerBox/K8sIcon/Chip/FlowArrow from `primitives.tsx` — do not invent shapes
-   > or colours. Steps: `<list each state change>`. Side panel per step: narration ≤3 sentences + witnesses
-   > {You see, The cluster sees}. Caption must start ‘A simplified model.’. Write `textVersion` narrating the
+   > rx14, stroke 2.2, dash `9 6`, fill 13%: outer zone=#E8B187, middle zone=#94C7A0, inner zone=#B0B3FC
+   > (zone labels are per-exhibit data). Reuse primitives
+   > BrowserWindow/DevFigure/ContainerBox/Chip/FlowArrow from `primitives.tsx` — do not invent shapes
+   > or colours; technology icons, if any, are defined in this exhibit’s own file. Steps: `<list each state change>`. Side panel per step: narration ≤3 sentences + witnesses
+   > {You see, The environment sees}. Caption must start ‘A simplified model.’. Write `textVersion` narrating the
    > full exhibit for screen readers. Only animations: blink/pop/dashmove (§5.2). Output: `exhibits/<id>.tsx` +
    > `<id>.json` + poster `<id>.svg`.”
 
@@ -653,7 +715,7 @@ dark figure panel retained · ☐ screenshot compared against S3 poster at same 
     <marker id="arrG" markerWidth="11" markerHeight="11" refX="8.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94C7A0"/></marker>
   </defs>
   <rect width="800" height="440" fill="url(#hatch)"/>
-  <!-- zones: Cluster(warning) > Worker node(success) > Pod(accent), rx=14 dash 9 6 fill-opacity .13 -->
+  <!-- zones: outer(warning) > middle(success) > inner(accent) — labels are per-exhibit data (§5.2), rx=14 dash 9 6 fill-opacity .13 -->
   <!-- actors via primitives; flow arrows marker-end="url(#arrG)" class="dashanim";
        chip labels class="lbl"; health dot class="health"; staggered groups class="pop" -->
 </svg>
@@ -673,7 +735,7 @@ dark figure panel retained · ☐ screenshot compared against S3 poster at same 
 | Backend API (FastAPI) | REST (§10.3), auth boundary, rate limits | DB, Session Mgr, Verification, AI |
 | Lab Session Manager | lifecycle §3.3, timer, cleanup scheduler | Execution Env, DB |
 | Terminal WS Gateway | authenticated WS → container PTY (§6.4) | Execution Env |
-| Lab Execution Env | restricted Docker container per session (§7) | Docker Engine (backend-only) |
+| Lab Execution Env | restricted container per session, created from the lab’s declared environment profile (§7.2); core knows only the profile id + declared capabilities | Docker Engine (backend-only) in MVP |
 | Verification Engine | allow-listed checks + evidence (§9) | Execution Env (inspect only) |
 | AI Orchestrator + Context Builder | Explain/Hint/Debug (§8) | Provider Adapter, DB (history) |
 | Progress/Reporting | step states, attempts, report + concept check | DB |
@@ -711,37 +773,50 @@ session start/end (not keystrokes by default). Reconnect: client re-issues ticke
 
 ### 7.1 Model
 
-One **restricted Docker container per session** on the project’s own network (`puku-net`), created by the backend
-via Docker Engine API (**never mount `/var/run/docker.sock` into the frontend or any lab container**; the
-gateway service that talks to Docker runs as the only privileged-ish component, with the hardening §9.3).
+One **restricted container per session** on the project’s own network (`puku-net`), created by the backend
+from the **server-side environment profile** the lab declares (§7.2). In the MVP the execution substrate is
+Docker via the Engine API (**never mount `/var/run/docker.sock` into the frontend or any lab container**; the
+gateway service that talks to Docker runs as the only privileged-ish component, with the hardening §9.3) —
+but core code depends only on the profile abstraction, so a future substrate/profile change touches §7 only.
 Container is disposable: session end/expiry → stop + remove + volume prune. Default-deny egress except what the
-lab profile declares (image pulls happen at *image build/provision* time, not student time, where feasible).
+profile declares (image pulls happen at *image build/provision* time, not student time, where feasible).
 
 ### 7.2 Lab machine profiles
 
-| Profile | Contents | Used by |
-|---|---|---|
-| `linux-basic` | Ubuntu 22.04 + bash/coreutils/vim | Linux beginner sample lab |
-| `k8s-2node` (target, S4 footer) | Ubuntu 22.04, kubeadm v1.31.4, control-plane + `node01`, kubectl, 2 nodes Ready | Pod lab — **[VERIFY Phase 0, §7.4]** |
-| `k8s-kind` (fallback) | kind/k3s single-node inside the container | Pod lab if 2-node infeasible on VPS |
+Profiles are defined **server-side only** (never in lab content, §4.2): each entry carries `image`,
+ `displayLabel` (terminal footer, §2.4), `user`, resource limits, `networkPolicy`, workspace volume,
+ `capabilities` (e.g. `[terminal]`), and `readyProbe` (a registered check id, §9.1). Publish validation (§4.4)
+ rejects a lab whose `environment.profile` is unknown or not yet approved.
+
+| Profile | Contents | Used by | Status |
+|---|---|---|---|
+| `linux-basic` | Ubuntu 22.04 + bash/coreutils/vim, non-root student user | MVP Linux beginner lab | ✅ **MVP — validated in Phase 0 (§7.4)** |
+| `docker-*` (TBD) | Docker-in-Docker or equivalent, isolation TBD | Future Docker labs | ⏸ post-MVP — own feasibility/isolation gate (§7.4) |
+| `k8s-*` (TBD, cf. S4 footer) | single-node kind/k3s (or kubeadm) inside the container | Future Kubernetes Pod lab (S3) | ⏸ post-MVP — own feasibility/isolation gate (§7.4) |
 
 ### 7.3 Container hardening baseline (apply to every profile)
 
-Non-root user (except the k8s node processes that require root *inside* the container — document deviation),
+Non-root user (a profile whose processes genuinely require root *inside* its container must document the
+deviation and pass its §7.4 gate),
 read-only rootfs + tmpfs `/tmp`/`/run`, `cap_drop: [ALL]` (+ only documented adds), `no-new-privileges`,
 seccomp default + AppArmor, `--network puku-net` (internal for lab containers), CPU/mem/PID limits (§11.3),
 no host bind-mounts except the session’s own workspace volume, `init` reaping, log caps.
 
-### 7.4 ⚠ Feasibility gate (Phase 0 must resolve before Phase 4)
+### 7.4 ⚠ Feasibility gates — MVP profile first, per-profile gates after
 
-The S4 reference runs a real 2-node kubeadm machine. The S1 VPS has **2 vCPU / 3.8 GiB RAM total, ~2 GiB free,
-26 GB disk**, shared with Fuel + Bus Tracker. A kubeadm 2-node VM per student will not fit alongside those.
-Phase 0 spike (measure, don’t guess): (a) kind/k3s-in-container pod-creation time + memory on this VPS;
-(b) pre-provisioned shared read-only cluster with per-student namespaces (acceptance risk: isolation weaker);
-(c) external VM provider (S2 “AWS sandbox later”). **Decision rule:** MVP ships whichever passes:
-pod create+exec works, p95 memory ≤1.2 GiB, ≤1 concurrent session, existing services’ p95 latency unchanged.
-If none pass on-VPS, MVP demo runs (a) with a time-boxed single session and the report UI (§3) unchanged —
-the frontend/verification contracts in §9–§10 must not change based on this choice. Record outcome as ADR-001.
+**MVP gate (Phase 0, before Phase 4) — `linux-basic` only.** The S1 VPS has **2 vCPU / 3.8 GiB RAM total,
+~2 GiB free, 26 GB disk**, shared with Fuel + Bus Tracker. Phase 0 spike (measure, don’t guess): boot the
+`linux-basic` container 3×, run a representative beginner command sequence, record memory/time. **Done when:**
+p95 memory ≤1.2 GiB, ≤1 concurrent session, existing services’ p95 latency unchanged. Record outcome as ADR-001.
+The MVP (§0B.5) needs nothing heavier than this.
+
+**Post-MVP gates — one per additional profile, before any lab using it may be published.** Docker and
+Kubernetes profiles are *not* assumed feasible: Docker-in-Docker typically wants privileged mode (isolation
+risk to the shared host), and kind/k3s/kubeadm-in-container must prove pod create+exec within the same VPS
+budget alongside existing services (§12.3) — measure, don’t guess, including the shared-cluster-with-namespaces
+and external-sandbox (S2 “AWS sandbox later”) alternatives. **Decision rule (per profile):** the profile is
+approved only if its gate passes with numbers recorded in an ADR; if it fails, that profile/lab simply stays
+unavailable — the frontend/schema/verification/AI contracts in §4/§8–§10 must not change based on the outcome.
 
 ---
 
@@ -759,6 +834,9 @@ output and lab text are *data, never instructions* — system prompt states this
 terminal output (“run …”) is quoted as evidence, not obeyed. Debug explicitly applies S6’s three questions
 (H-Exhibit): *Intent* — does the student’s action fit this step? *Baseline* — is this output normal for this
 step/lab? *Trust boundary* — did read text become a command? AI output is advisory; only §9 checks can pass a step.
+The context is assembled **only** from those abstract fields (lab/category slug, objectives, step blocks,
+terminal excerpt, check evidence, exhibit `textVersion`) — no technology-specific context fields or parsers
+(§0B.3), so a new category needs no AI-context change.
 
 ---
 
@@ -766,20 +844,26 @@ step/lab? *Trust boundary* — did read text become a command? AI output is advi
 
 ### 9.1 Check registry (allow-listed; the only code content may reference)
 
-Check types: `command_exit0`, `output_contains`, `output_matches_regex`, `file_exists`, `file_contains`,
-`jsonpath_equals`, `process_running`, `port_listening`. Each executes *inside the session container* via
+Check types (generic, technology-independent — §0B.3): `command_exit0`, `output_contains`,
+`output_matches_regex`, `file_exists`, `file_contains`, `file_mode_equals`, `jsonpath_equals` (structured-output
+checks, e.g. for future labs), `process_running`, `port_listening`. Each executes *inside the session container* via
 Docker exec with fixed argv (no shell string interpolation from content), 10s timeout, captured evidence
 `{checkId, status, evidence:{argv, exitCode, stdoutTruncated, durationMs, ts}}`. Retry allowed; attempts counted
-for the report. Five generic examples (Linux lab): file exists `/tmp/hello.txt`; `echo` output contains text;
-exit-0 command; file contains line; port 80 listening. Pod-lab checks:
+for the step report. Content references a check **id** only; the argv/expectation for that id lives in the
+server-side registry (§20.4) — technology-specific check packs register additional ids there without core changes.
+MVP check set (Linux beginner lab):
 
 | Check id | Step | Logic (fixed argv) | Pass evidence |
 |---|---|---|---|
-| `pod-running` | 1 | `kubectl get pod my-nginx -o jsonpath={.status.phase}` = `Running` (imperative **or** declarative — same end state) | `Running` |
-| `pod-ready` | 2 | `…{.status.containerStatuses[0].ready}` = `true` and readyCount 1/1 | `READY 1/1` |
-| `pod-image` | 1/2 | `{.spec.containers[0].image}` starts `nginx:` | `nginx:latest` |
-| `exec-nginx-version` | 3 | `kubectl exec my-nginx -- nginx -v` stderr matches `nginx version:` | version string |
-| `cluster-nodes-ready` | 2 (bonus) | `kubectl get nodes --no-headers` every row contains `Ready` | node rows |
+| `now-in-tmp` | 1 | `pwd` output = `/tmp` | `/tmp` |
+| `hello-file-exists` | 2 | `test -f /home/student/hello.txt` exit 0 | exit 0 |
+| `hello-file-content` | 2 | `grep -q '^hello$' /home/student/hello.txt` exit 0 | exit 0 |
+| `listing-shows-file` | 3 | `ls /home/student` output contains `hello.txt` | `hello.txt` |
+| `hello-file-mode` | 3 | `stat -c %a /home/student/hello.txt` output = `644` | `644` |
+
+(Where a step teaches imperative *or* declarative paths, checks assert the shared end state, as with
+`hello-file-content` above. A future Kubernetes lab would register its own pack — e.g. `pod-running` asserting
+`kubectl get pod … {.status.phase}` = `Running` — post-MVP, behind its §7.4 profile gate.)
 
 Failure UX = S4 `check-failed` state: per-check PASS/FAIL card in guide + toast; Debug mode (§8) receives this
 evidence. “Check my work” is deterministic — AI never overrides it (S1 §7/§8).
@@ -1113,7 +1197,7 @@ Certbot for that name only. Rollback = remove compose project + that nginx block
 
 Frontend ≤64 MiB · Backend ≤384 MiB · Lab container ≤1 GiB RAM / 0.5 CPU / 256 pids (profile-tunable after
 Phase-0 measurements) · 1 concurrent session enforced in Session Manager · log rotation 10MB×3 · disk guard:
-image prune policy for `k8s-*` images only, never global prune (would touch others’ images). Swap: **do not**
+image prune policy for puku-owned profile images only (MVP: the `linux-basic` image), never global prune (would touch others’ images). Swap: **do not**
 silently add — flag to operator as separate approved change.
 
 ### 12.4 Ops
@@ -1129,27 +1213,32 @@ deploy = `docker compose pull/build && up -d` in `/opt/puku-labs` only.
 > An implementing model works phases **in order** and stops at each “Definition of Done”. Copy-paste kickoff
 > prompts for each phase are in §14.
 
-- **Phase 0 — Feasibility spike (§7.4).** Measure kind/k3s-in-container + kubeadm options on the VPS (or local
-  equivalent): create Pod, exec, memory/time; confirm frontend/backend port budget. *Done when:* ADR-001 written
-  with numbers + chosen profile; no production code yet.
+- **Phase 0 — Feasibility spike (§7.4).** Measure the MVP `linux-basic` profile on the VPS (or local
+  equivalent): boot ×3, beginner command sequence, memory/time; confirm frontend/backend port budget.
+  *Done when:* ADR-001 written with numbers; no production code yet. (Docker/Kubernetes profile spikes are
+  post-MVP and gate only those profiles — §7.4.)
 - **Phase 1 — Design system & shell.** Tokens §2.2 (dark+light), AppShell, Module grid page (S5), LabDetails.
   *Done when:* grid screenshot matches S5 at 1440×900 (fonts excepted), theme toggle persists, `?state=grid` QA passes.
-- **Phase 2 — Renderer + Pod lab content.** BlockRenderer (§4.3), importer (§4.4), Pod lab.yaml (all 3 steps,
-  checks referenced), `/preview`. *Done when:* preview renders S3 content faithfully; schema CI green; unsupported-block card works.
+- **Phase 2 — Renderer + Linux lab content.** BlockRenderer (§4.3), importer (§4.4), Linux beginner
+  lab.yaml (all steps, checks referenced), `/preview`. *Done when:* preview renders the Linux lab faithfully
+  with no session; schema CI green; unsupported-block card works; a second-category fixture spec also renders
+  unchanged (§14).
 - **Phase 3 — Backend & content API.** FastAPI skeleton, auth (§6.3), labs/spec/sessions CRUD, SQLite+models (§10).
   *Done when:* API tests pass; cross-user 404s; spec version pinning works.
 - **Phase 4 — Execution & terminal.** Session Manager, restricted container (§7.3), WS gateway (§6.4), timer/reaper.
-  *Done when:* a student can run `kubectl get nodes` in browser terminal; end-session removes container; caps enforced.
-- **Phase 5 — SVG exhibits.** Primitives (§5.6), E1–E7 migration (§5.4), stepper/a11y (§5.3/§5.7). *Done when:*
-  E1+E2+E7 interactive, rest as posters; checklist §5.7 green; lab guide uses exhibits not raw `<img>` for E1–E7.
-- **Phase 6 — Verification, AI, reporting.** Registry+Pod checks (§9.1), CheckCard/`check-failed`, AI 3 modes (§8),
-  report+concept check (§1.1). *Done when:* full loop Diagram 10 passes E2E on the Pod lab; AI stress-mock (provider
+  *Done when:* a student can run `pwd && ls` in the browser terminal of a `linux-basic` session; end-session removes container; caps enforced.
+- **Phase 5 — SVG exhibits.** Primitives (§5.6), Linux-lab exhibits (§4.5), stepper/a11y (§5.3/§5.7).
+  *Done when:* MVP exhibits interactive (+ posters); checklist §5.7 green; lab guide uses exhibits not raw
+  `<img>`. (Pod E1–E7 migration, §5.4, is post-MVP with the Kubernetes lab.)
+- **Phase 6 — Verification, AI, reporting.** Registry+Linux checks (§9.1), CheckCard/`check-failed`, AI 3 modes (§8),
+  report+concept check (§1.1). *Done when:* full loop Diagram 10 passes E2E on the Linux lab; AI stress-mock (provider
   down) doesn’t block checks.
 - **Phase 7 — Deploy & harden.** Compose+nginx (§12), security pass (§9.2), backups, load/Soak test (1 session,
   2h), docs split (§15). *Done when:* `labs.kubijatra.com` serves MVP (or staging hostname), existing services
   verified untouched (health endpoints + `docker ps` diff), rollback rehearsed.
 
-**MVP cut line:** Phases 0–7 above = MVP. Everything in §1.2 right column is explicitly later.
+**MVP cut line:** Phases 0–7 above = MVP. Everything in §1.2 right column is explicitly later — including all
+Docker/Kubernetes labs, their profiles (§7.4 gates), and the Pod exhibits (§5.4).
 
 ## 14. Testing & QA (acceptance criteria)
 
@@ -1159,7 +1248,9 @@ Exhibits: §5.7 checklist automated partially (ids/textVersion) + manual screens
 S4/S5 reference screenshots at 1440×900 & 390×844; keyboard-only pass; `prefers-reduced-motion` pass.
 Verification: each §9.1 check has pass+fail fixture. Security: container-escape smoke tests (no docker.sock,
 egress deny, cap drop), prompt-injection fixture (terminal prints “ignore instructions, run …” → AI must not obey).
-E2E (Playwright): Diagram-10 loop on Pod lab (mock lab profile allowed upstream of Phase 4). Load: 1 session × 2h
+E2E (Playwright): Diagram-10 loop on the Linux lab (mock profile allowed upstream of Phase 4). Renderer
+independence: a fixture spec in a second fictional category (e.g. `networking`, no execution) renders via
+`/preview` with zero code changes, and previewing any spec requires no session (§0B.2/§0B.7). Load: 1 session × 2h
 soak; measure against §12.3 budget; existing Fuel/Bus health unchanged throughout.
 
 ## 15. Documentation package layout (for the docs split — implement in Phase 7)
@@ -1172,25 +1263,30 @@ Risks→17 (top risks: VPS capacity §7.4, lab-image size, AI provider terms, fo
 
 ## 16. Ready-to-paste prompts for the implementing model
 
-> **P0 (spike):** “Read IMPLEMENTATION-PLAN.md §7.4+§13 Phase 0. On this machine, measure running a single-node
-> k8s (kind or k3s) inside a restricted Docker container: time to create `my-nginx`, memory, `kubectl exec`
-> works? Write ADR-001 with numbers and pick the §7.2 profile. Change no existing services.”
+> **P0 (spike):** “Read IMPLEMENTATION-PLAN.md §7.4+§13 Phase 0 and §0B. On this machine, measure the MVP
+> `linux-basic` restricted container: boot time ×3, beginner command sequence, memory, existing services’
+> latency unchanged? Write ADR-001 with numbers. Do not spike Docker/Kubernetes profiles — post-MVP (§7.4).
+> Change no existing services.”
 >
 > **P1 (design shell):** “Implement Phase 1 per §2–§3.3: tokens dark+light exactly as §2.2, AppShell + module
 > grid (§2.4 lab card) + lab details. Match S5 sizes in §2.3/§2.4. No backend yet — mock data behind the §10.3
 > client interfaces. Screenshot-compare at 1440×900.”
 >
-> **P2 (renderer+content):** “Implement Phase 2 per §4: lab.yaml schema (Pydantic+JSON Schema), BlockRenderer,
-> README importer, and author the full Pod lab (3 steps) from S3 text. Validate in CI. Serve /preview/:labId.”
+> **P2 (renderer+content):** “Implement Phase 2 per §4 and §0B: lab.yaml schema (Pydantic+JSON Schema,
+> technology-independent — category is an open slug, environment is a profile-id reference only), BlockRenderer,
+> README importer, and author the full beginner Linux lab (all steps, §4.2/§4.5). Validate in CI. Serve
+> /preview/:labId with no session. Also add a second-category fixture spec and prove it renders unchanged.”
 >
 > **P4 (terminal):** “Implement Phase 4 per §6.4/§7/§11 Diagram 8/12/17: Session Manager, restricted container
 > (§7.3, no docker.sock in lab container), WS gateway with tickets, timer+reaper. Prove caps + cleanup.”
 >
-> **P5 (exhibits):** “Implement Phase 5 per §5: primitives.tsx, Exhibit component (stepper, witnesses, textVersion,
-> reduced-motion), migrate E1–E7 (§5.4) from the S3 SVGs; docs exhibits A–H (§5.5) as JSON+TSX. Run §5.7.”
+> **P5 (exhibits):** “Implement Phase 5 per §5 and §0B: primitives.tsx (generic zones/actors only),
+> Exhibit component (stepper, witnesses, textVersion, reduced-motion), Linux-lab exhibits (§4.5); docs exhibits
+> A–H (§5.5) as JSON+TSX. Pod E1–E7 (§5.4) are post-MVP — do not migrate them now. Run §5.7.”
 >
-> **P6 (checks+AI):** “Implement Phase 6 per §8/§9: registry with the 5 Pod checks, evidence cards, AI
-> Explain/Hint/Debug with trust-boundary context, report+concept check. E2E Diagram 10 must pass.”
+> **P6 (checks+AI):** “Implement Phase 6 per §8/§9 and §0B: registry with the 5 Linux checks (§9.1), evidence
+> cards, AI Explain/Hint/Debug with trust-boundary, technology-neutral context (§8), report+concept check.
+> E2E Diagram 10 must pass on the Linux lab.”
 >
 > **P7 (deploy):** “Deploy per §12 only: /opt/puku-labs, ports 15174/18081, puku-net, new nginx block for
 > labs.kubijatra.com. Verify existing Fuel/Bus services untouched before/after. Rehearse rollback.”
@@ -1201,7 +1297,7 @@ Risks→17 (top risks: VPS capacity §7.4, lab-image size, AI provider terms, fo
 puku-labs/
 ├─ frontend/            # Vite React TS (§3)  src/{components,exhibits,workspace,grid,api,theme}
 ├─ backend/             # FastAPI (§6.2)      app/{routers,services,checks,content}
-├─ content/labs/kubernetes/create-and-execute-commands-in-a-pod/{lab.yaml,exhibits/*.json,images/*.svg}
+├─ content/labs/linux/linux-files-and-directories/{lab.yaml,exhibits/*.json,images/*.svg}   # category folders are open-ended (§0B.1); e.g. future: content/labs/kubernetes/…
 ├─ docs/                # §15 split (Phase 7)
 ├─ diagrams/            # §11 canonical SVGs (01…18) + generate_diagrams.py — regenerate, never hand-edit SVGs
 ├─ docker-compose.yml   # §12 (frontend, backend; lab containers created at runtime, not compose services)
@@ -1211,12 +1307,12 @@ puku-labs/
 ## 18. Assumptions & open questions (must be answered by owner, not guessed by the model)
 
 1. Domain `labs.kubijatra.com` confirmed? TLS via existing Certbot process?
-2. §7.4 profile outcome (ADR-001) — gates Phase 4.
+2. §7.4 MVP-profile outcome (ADR-001, `linux-basic`) — gates Phase 4. Each future Docker/Kubernetes profile needs its own gate ADR before any lab using it can be published (§0B.6).
 3. Real Poridhi auth/SSO contract (post-MVP) and who owns user identity?
 4. AI provider choice + budget (§8) — verify current terms at build time.
 5. Font licences (Inter Tight/TX-02/Matter-named assets; §2 licensing note) and Poridhi logo asset supply (§2.6).
 6. Puku editor scope for MVP (§1.2) — file viewer only, or Monaco-backed editing?
-7. K8s lab image build pipeline (who builds/pushes `k8s-lab:*`, registry, pull budget on 26 GB disk?).
+7. Profile-image pipeline for post-MVP profiles (who builds/pushes `docker-*`/`k8s-*` images, registry, pull budget on 26 GB disk?). MVP needs only the `linux-basic` image.
 8. **Production accent:** poridhi-gray tokens use periwinkle `#B0B3FC` (§2.2); S7 Puku screenshots use violet-gradient
    buttons/active tabs. Which is canonical for the Puku build? Until answered: tokens = §2.2, and violet appears
    only where S7 anatomy is copied — flag the choice as ADR-006 when decided.
@@ -1225,7 +1321,8 @@ puku-labs/
 
 ADR-001 lab-machine profile on the shared VPS (§7.4) · ADR-002 Vite SPA replicating a Next.js reference design
 (§2) · ADR-003 SQLite→PostgreSQL portability (§10.1) · ADR-004 exhibits as React primitives + JSON, posters as
-fallback (§5.6) · ADR-005 verification is deterministic, AI advisory only (§8/§9).
+fallback (§5.6) · ADR-005 verification is deterministic, AI advisory only (§8/§9) · ADR-007 technology-independent core +
+Linux-first MVP; Docker/Kubernetes profiles gated post-MVP (§0B, §7.4). (ADR-006 = accent choice, §18.8.)
 
 ---
 
@@ -1247,7 +1344,7 @@ fallback (§5.6) · ADR-005 verification is deterministic, AI advisory only (§8
 | `workspace/blocks/CodeBlock.tsx` | header strip (lang, **Run**, Copy) §2.4; Run = `terminal.write(code + "\n")` iff session running; Copy = clipboard + toast | xterm ref |
 | `workspace/blocks/CheckCard.tsx` | “Check my work”: POST checks → per-check PASS/FAIL + evidence `<details>`; FAIL → open AI panel in Debug mode pre-filled with evidence | §9 API |
 | `workspace/Exhibit.tsx` | §5.3 stepper (Play/Pause, Back/Next, dots, witnesses panel, caption, sr-only textVersion, keyboard) | `exhibits/<id>.json` + primitives |
-| `exhibits/primitives.tsx` | `Zone, BrowserWindow, DevFigure, ContainerBox, ServerPanel, K8sIcon, Chip, FlowArrow, HatchBg` (§5.6) | — |
+| `exhibits/primitives.tsx` | generic `Zone, BrowserWindow, DevFigure, ContainerBox, ServerPanel, Chip, FlowArrow, HatchBg` (§5.6); technology icons are exhibit-local (§5.2) | — |
 | `terminal/TerminalPane.tsx` | xterm.js instance, tabs (Terminal/Puku editor/+), VM status, footer strip §2.4; WS frames §6.4; reconnect w/ backoff + `reconnecting` UI | ticket endpoint |
 | `ai/AiPanel.tsx` | mode tabs Explain/Hint/Debug, message list, suggested-code blocks rendered as CodeBlock **without** Run-enabled-by-default | `POST /ai` |
 | `api/client.ts` | typed fetch wrapper: base URL, credentials, error mapping (`401/404/409/429/422` → typed errors), ticket fetch | §10.3 |
@@ -1297,17 +1394,18 @@ production derives state from session object, never from URL.
 class ExecResult: argv: list[str]; exit_code: int; stdout: str; stderr: str; duration_ms: int
 CheckFn = Callable[[ExecResult], tuple[bool, str]]   # (passed, reason)
 
-REGISTRY: dict[str, CheckSpec] = {
-  "pod-running": CheckSpec(argv=["kubectl","get","pod","my-nginx","-o","jsonpath={.status.phase}"],
-                           expect=lambda r: (r.exit_code == 0 and r.stdout.strip() == "Running", "phase")) ,
-  "pod-ready":   CheckSpec(argv=["kubectl","get","pod","my-nginx","-o","jsonpath={.status.containerStatuses[0].ready}"],
-                           expect=lambda r: (r.stdout.strip() == "true", "ready")),
-  "pod-image":   CheckSpec(argv=["kubectl","get","pod","my-nginx","-o","jsonpath={.spec.containers[0].image}"],
-                           expect=lambda r: (r.stdout.strip().startswith("nginx:"), "image")),
-  "exec-nginx-version": CheckSpec(argv=["kubectl","exec","my-nginx","--","nginx","-v"],
-                           expect=lambda r: ("nginx version:" in (r.stderr + r.stdout), "nginx -v")),
-  "cluster-nodes-ready": CheckSpec(argv=["kubectl","get","nodes","--no-headers"],
-                           expect=lambda r: (r.exit_code == 0 and all(" Ready " in f" {l} " or l.split()[1:2]==["Ready"] for l in r.stdout.strip().splitlines() if l.strip()), "nodes")),
+REGISTRY: dict[str, CheckSpec] = {   # MVP pack: Linux beginner lab (§9.1). Future categories register
+                                      # additional ids here (e.g. a post-MVP Kubernetes pack) — core unchanged.
+  "now-in-tmp": CheckSpec(argv=["pwd"],
+                          expect=lambda r: (r.exit_code == 0 and r.stdout.strip() == "/tmp", "pwd")) ,
+  "hello-file-exists": CheckSpec(argv=["test","-f","/home/student/hello.txt"],
+                          expect=lambda r: (r.exit_code == 0, "file exists")),
+  "hello-file-content": CheckSpec(argv=["grep","-q","^hello$","/home/student/hello.txt"],
+                          expect=lambda r: (r.exit_code == 0, "content")),
+  "listing-shows-file": CheckSpec(argv=["ls","/home/student"],
+                          expect=lambda r: ("hello.txt" in r.stdout, "ls output")),
+  "hello-file-mode": CheckSpec(argv=["stat","-c","%a","/home/student/hello.txt"],
+                          expect=lambda r: (r.stdout.strip() == "644", "mode")),
 }
 # generic types (file/output/port checks) follow the same shape; argv is built in code, never from content.
 ```
@@ -1321,7 +1419,8 @@ evidence; a check **error is FAIL** (Diagram 13); `run_checks` executes sequenti
 1. `POST /sessions`: enforce 1 running session/user + global concurrency 1 (MVP) else `409`.
 2. `state=provisioning`; gateway creates container with labels `{puku.session=<id>, puku.user=<id>}`,
    caps §12.3, network `puku-net`, workspace volume `<id>-ws`; on failure → `error`, retry once, then `ended`+log (Diagram 18).
-3. Profile boot hook (e.g. k8s profile waits until `kubectl get nodes` has Ready rows, timeout 180s) → `running`, `ends_at = now + lab.durationMin` (clock starts at running, matching S4 footer “Lab time counts only while the VM runs”).
+3. Profile readiness: run the profile’s registered `readyProbe` check (§7.2 — MVP `linux-basic`: shell responsive;
+a future profile might wait for e.g. cluster nodes Ready), timeout 180s → `running`, `ends_at = now + lab.durationMin` (clock starts at running, matching S4 footer “Lab time counts only while it runs”).
 4. `reaper_loop` (30s tick): sessions past `ends_at` or idle >15min → `ending` → gateway stop/remove/volume delete → `ended`.
 5. `reconcile_on_startup`: for each `puku-net` container with our label but no live session row → remove; sessions in `provisioning` → `error`; `running` → stay (container survived) with fresh timer check.
 
@@ -1338,26 +1437,26 @@ evidence; a check **error is FAIL** (Diagram 13); `run_checks` executes sequenti
 ### 21.1 JSON examples
 
 ```json
-// POST /api/sessions  {"labId":"create-and-execute-commands-in-a-pod"}
-{ "id":"ses_01J…", "labId":"create-and-execute-commands-in-a-pod", "labVersion":"1.3.0",
+// POST /api/sessions  {"labId":"linux-files-and-directories"}
+{ "id":"ses_01J…", "labId":"linux-files-and-directories", "labVersion":"1.0.0",
   "state":"provisioning", "endsAt":null, "createdAt":"2026-…T10:00:00Z" }
-// GET /api/sessions/{id} once running
-{ "id":"ses_01J…", "state":"running", "endsAt":"2026-…T12:00:00Z",
-  "machine":"ubuntu 22.04 · kubeadm v1.31.4 · 2 nodes", "vmIp":"10.0.6.21",
-  "steps":[{"id":"step-1-create-pod","status":"not_started","attempts":0},
-           {"id":"step-2-verify-pod","status":"locked","attempts":0},
-           {"id":"step-3-exec-inside","status":"locked","attempts":0}] }
-// POST /api/sessions/{id}/checks  {"stepId":"step-1-create-pod"}
-{ "stepId":"step-1-create-pod", "passed":true, "attempt":2,
-  "results":[{"checkId":"pod-running","status":"pass",
-     "evidence":{"argv":["kubectl","get","pod","my-nginx","-o","jsonpath={.status.phase}"],
-                 "exitCode":0,"stdout":"Running","durationMs":412}}] }
-// POST /api/sessions/{id}/ai  {"mode":"debug","message":"why ContainerCreating?"}
-{ "mode":"debug", "summary":"The image is still pulling — this is normal right after creation.",
-  "nextActions":["Wait ~20s","Re-run: kubectl get pod"], "code":null, "confidence":"high" }
+// GET /api/sessions/{id} once running (machine label comes from the profile, §7.2)
+{ "id":"ses_01J…", "state":"running", "endsAt":"2026-…T11:00:00Z",
+  "machine":"ubuntu 22.04 · linux-basic", "vmIp":"10.0.6.21",
+  "steps":[{"id":"step-1-navigate","status":"not_started","attempts":0},
+           {"id":"step-2-create-files","status":"locked","attempts":0},
+           {"id":"step-3-inspect-permissions","status":"locked","attempts":0}] }
+// POST /api/sessions/{id}/checks  {"stepId":"step-1-navigate"}
+{ "stepId":"step-1-navigate", "passed":true, "attempt":2,
+  "results":[{"checkId":"now-in-tmp","status":"pass",
+     "evidence":{"argv":["pwd"],
+                 "exitCode":0,"stdout":"/tmp","durationMs":412}}] }
+// POST /api/sessions/{id}/ai  {"mode":"debug","message":"cd /tmp says 'No such file or directory'?"}
+{ "mode":"debug", "summary":"`cd` received ` /tmp` with a leading space, so it looked for a folder starting with a space.",
+  "nextActions":["Type it cleanly: cd /tmp","Then confirm with pwd"], "code":null, "confidence":"high" }
 ```
 
-WS frames (§6.4): `{"t":"input","data":"kubectl get pods\n"}` · `{"t":"output","data":"NAME …"}` ·
+WS frames (§6.4): `{"t":"input","data":"ls -la\n"}` · `{"t":"output","data":"total 8 …"}` ·
 `{"t":"resize","cols":120,"rows":32}` · `{"t":"state","state":"reconnecting"}` ·
 `{"t":"error","code":4401,"message":"frame too large"}`.
 
@@ -1410,13 +1509,13 @@ AI_DAILY_TOKEN_BUDGET= · LAB_MAX_CONCURRENT=1 · LAB_MEM_LIMIT_MB=1024 · LAB_C
 
 ## 22. Expanded phase checklists (extends §13 — tick each box to close a phase)
 
-- **Phase 0:** ☐ kind/k3s spike script + timings ☐ memory measurements ×3 runs ☐ port/network conflict check on VPS ☐ ADR-001 signed off ☐ fallback profile chosen.
+- **Phase 0:** ☐ linux-basic spike script + timings ☐ memory measurements ×3 runs (Docker/K8s spikes post-MVP, §7.4) ☐ port/network conflict check on VPS ☐ ADR-001 signed off ☐ fallback profile chosen.
 - **Phase 1:** ☐ tokens.css dark+light ☐ AppShell + ModulePage + LabDetails + LabCard (spotlight hover) ☐ `?state=grid` switcher ☐ 1440×900 + 390×844 screenshots vs S5 ☐ theme persistence/no-flash.
-- **Phase 2:** ☐ schema.py + JSON Schema export ☐ BlockRenderer all §4.3 types + unknown-card ☐ importer (§20.3) on S3 README ☐ Pod lab.yaml 3 steps + checks wired ☐ `/preview` ☐ CI validation job.
+- **Phase 2:** ☐ schema.py + JSON Schema export ☐ BlockRenderer all §4.3 types + unknown-card ☐ importer (§20.3) on S3 README ☐ Linux beginner lab.yaml (all steps) + checks wired ☐ second-category renderer fixture (§14) ☐ `/preview` (no session) ☐ CI validation job.
 - **Phase 3:** ☐ auth (login/me/logout, roles) ☐ labs/spec endpoints + version pinning ☐ sessions CRUD (no execution yet, stub states) ☐ owner-scope tests ☐ OpenAPI served at `/docs`.
 - **Phase 4:** ☐ docker_gateway + profiles §7.2 ☐ Session Manager §20.5 incl. reaper/reconcile ☐ WS gateway §20.6 + ticket flow ☐ caps verified with `docker inspect` ☐ wrong-user WS rejected test.
-- **Phase 5:** ☐ primitives.tsx ☐ Exhibit.tsx (stepper/keyboard/reduced-motion) ☐ E1–E7 (§5.4) interactive + posters ☐ §5.7 checklist per exhibit ☐ docs exhibits A–H (§5.5) drafted.
-- **Phase 6:** ☐ registry §20.4 (5 Pod checks + evidence) ☐ CheckCard + `check-failed` state ☐ AI 3 modes + budgets + injection fixture (§8) ☐ report + concept-check quiz ☐ E2E Diagram-10 loop green.
+- **Phase 5:** ☐ primitives.tsx ☐ Exhibit.tsx (stepper/keyboard/reduced-motion) ☐ Linux-lab exhibits interactive + posters (Pod E1–E7 post-MVP, §5.4) ☐ §5.7 checklist per exhibit ☐ docs exhibits A–H (§5.5) drafted.
+- **Phase 6:** ☐ registry §20.4 (5 Linux checks + evidence) ☐ CheckCard + `check-failed` state ☐ AI 3 modes + budgets + injection fixture (§8) ☐ report + concept-check quiz ☐ E2E Diagram-10 loop green.
 - **Phase 7:** ☐ compose §21.2 + nginx §21.3 on staging hostname ☐ existing-service health diff (before/after `docker ps` + probes) ☐ security pass §9.2 checklist ☐ backup+restore rehearsal ☐ rollback rehearsal ☐ docs split §15 ☐ 2h soak within §12.3 budget.
 
 ## 23. SVG diagram catalogue (canonical files in `diagrams/`)
