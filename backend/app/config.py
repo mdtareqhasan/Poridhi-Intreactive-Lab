@@ -7,25 +7,35 @@ from functools import lru_cache
 from pathlib import Path
 
 
+def _env(name: str, default: str = "") -> str:
+    """Read an env value with surrounding whitespace stripped.
+
+    `KEY= value` (a space after `=`) is legal in a .env file and docker compose keeps
+    that space inside the value - which turned a perfectly good API key into
+    " HTTP 401" at the provider. Leading/trailing space is never meaningful here.
+    """
+    return (os.getenv(name, default) or "").strip()
+
+
 class Settings:
     def __init__(self) -> None:
         self.app_env = os.getenv("APP_ENV", "development")
         self.database_url = os.getenv("DATABASE_URL", "sqlite:////tmp/puku.db")
         self.session_secret = os.getenv("SESSION_SECRET", "dev-only-change-me")
-        self.ai_provider = os.getenv("AI_PROVIDER", "local")
-        self.ai_api_key = os.getenv("AI_API_KEY", "")
+        self.ai_provider = _env("AI_PROVIDER", "local")
+        self.ai_api_key = _env("AI_API_KEY", "")
         # Primary provider (defaults: Gemini free tier via its OpenAI-compatible endpoint).
         # Endpoint + model stay env-configurable — the adapter is provider-independent.
-        self.ai_base_url = os.getenv(
+        self.ai_base_url = _env(
             "AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
         )
-        self.ai_model = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
+        self.ai_model = _env("AI_MODEL", "gemini-3.5-flash-lite")
         # Backup provider, tried when the primary fails (defaults: Groq free tier).
-        self.ai_backup_api_key = os.getenv("AI_BACKUP_API_KEY", "")
-        self.ai_backup_base_url = os.getenv(
+        self.ai_backup_api_key = _env("AI_BACKUP_API_KEY", "")
+        self.ai_backup_base_url = _env(
             "AI_BACKUP_BASE_URL", "https://api.groq.com/openai/v1/chat/completions"
         )
-        self.ai_backup_model = os.getenv("AI_BACKUP_MODEL", "openai/gpt-oss-20b")
+        self.ai_backup_model = _env("AI_BACKUP_MODEL", "openai/gpt-oss-20b")
         self.ai_daily_token_budget = int(os.getenv("AI_DAILY_TOKEN_BUDGET", "200000"))
         self.lab_max_concurrent = int(os.getenv("LAB_MAX_CONCURRENT", "1"))
         # A session with no client contact for this long stops blocking other students'
