@@ -284,19 +284,26 @@ def exec_read(sock, size: int = 8192) -> bytes:
     Reading the underlying file descriptor avoids all buffering; fall back to `recv`
     only when no descriptor is available.
     """
-    recv = getattr(sock, "recv", None)
-    if callable(recv):
-        return recv(size)
-    # `read1` returns as soon as *any* byte is available; plain `read(size)` waits for
-    # the full buffer (or EOF) and therefore never returns for an interactive shell —
-    # that is what made the terminal print a prompt but never echo what was typed.
-    read1 = getattr(sock, "read1", None)
-    if callable(read1):
-        return read1(size)
-    read = getattr(sock, "read", None)
-    if callable(read):
-        return read(size)
-    return b""
+    while True:
+        try:
+            recv = getattr(sock, "recv", None)
+            if callable(recv):
+                return recv(size)
+            # `read1` returns as soon as *any* byte is available; plain `read(size)` waits for
+            # the full buffer (or EOF) and therefore never returns for an interactive shell —
+            # that is what made the terminal print a prompt but never echo what was typed.
+            read1 = getattr(sock, "read1", None)
+            if callable(read1):
+                return read1(size)
+            read = getattr(sock, "read", None)
+            if callable(read):
+                return read(size)
+            return b""
+        except TimeoutError:
+            # The exec socket carries a ~60s timeout (VPS logs: "terminal pty
+            # closed: timed out" every minute). An idle shell is NOT EOF — retry
+            # the read instead of reporting the PTY closed and dropping the client.
+            continue
 
 
 def exec_resize(exec_id: str, cols: int, rows: int) -> None:

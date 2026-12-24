@@ -34,6 +34,20 @@ def test_output_is_chunked():
     assert all(len(c) <= terminal_gateway.OUTPUT_CHUNK for c in chunks)
 
 
+def test_exec_read_retries_on_socket_timeout():
+    calls = {"n": 0}
+
+    class FlakySock:
+        def recv(self, size):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise TimeoutError("timed out")
+            return b"hello"
+
+    assert docker_gateway.exec_read(FlakySock(), 5) == b"hello"
+    assert calls["n"] == 3
+
+
 def test_ws_rejects_wrong_user(auth_client, monkeypatch):
     from tests.test_api import FakeDocker
 

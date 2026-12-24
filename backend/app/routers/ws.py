@@ -139,6 +139,8 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
         while True:
             try:
                 data = await loop.run_in_executor(None, docker.exec_read, sock, 8192)
+            except TimeoutError:
+                continue  # idle-socket timeout, not EOF (exec_read also retries internally)
             except Exception as exc:
                 # EOF on a named pipe / socket surfaces as an exception, not b"" — that
                 # is the normal end of a shell session, not a crash.
