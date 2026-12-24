@@ -250,13 +250,42 @@ def exec_socket(exec_id: str):
     return _docker().api.exec_start(exec_id, tty=True, socket=True, demux=False)
 
 
+def _raw_socket(sock):
+    """Unwrap exec-socket layers (BufferedRWPair -> SocketIO -> OS socket).
+
+    On the VPS unix transport the returned wrapper's `write` raises
+    "File or stream is not writable" (reader-only pair), which killed the PTY
+    pump on the first keystroke — the terminal looked completely dead.
+    """
+    cur = sock
+    seen: set[int] = set()
+    while id(cur) not in seen:
+        seen.add(id(cur))
+        if callable(getattr(cur, "sendall", None)) and callable(getattr(cur, "recv", None)):
+            return cur
+        nxt = None
+        for attr in ("raw", "_sock", "fp", "sock"):
+            cand = getattr(cur, attr, None)
+            if cand is not None and cand is not cur:
+                nxt = cand
+                break
+        if nxt is None:
+            break
+        cur = nxt
+    return None
+
+
 def exec_write(sock, data: bytes) -> None:
     """Write to the exec socket returned by `exec_socket`.
 
-    `exec_start(socket=True)` returns a raw socket on a TCP/unix transport, but a
-    `socket.SocketIO` wrapper (via makefile) on some transports — that object has no
-    `sendall`, only `write`. Accept both.
+    Prefer the underlying OS socket's `sendall` (see `_raw_socket`): the buffered
+    wrappers returned on some transports refuse writes, while reads through them
+    work fine (prompts arrive, keystrokes never echo).
     """
+    raw = _raw_socket(sock)
+    if raw is not None:
+        raw.sendall(data)
+        return
     sendall = getattr(sock, "sendall", None)
     if callable(sendall):
         sendall(data)

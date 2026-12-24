@@ -48,6 +48,26 @@ def test_exec_read_retries_on_socket_timeout():
     assert calls["n"] == 3
 
 
+def test_exec_write_unwraps_to_raw_socket():
+    sent: dict[str, bytes] = {}
+
+    class RawSock:
+        def sendall(self, data):
+            sent["data"] = data
+
+        def recv(self, size):
+            return b""
+
+    class Pair:
+        raw = RawSock()
+
+        def write(self, data):
+            raise OSError("File or stream is not writable")
+
+    docker_gateway.exec_write(Pair(), b"ls\n")
+    assert sent["data"] == b"ls\n"
+
+
 def test_ws_rejects_wrong_user(auth_client, monkeypatch):
     from tests.test_api import FakeDocker
 
