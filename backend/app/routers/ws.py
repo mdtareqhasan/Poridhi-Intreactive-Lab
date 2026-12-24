@@ -109,7 +109,7 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
         loop = asyncio.get_running_loop()
         while True:
             try:
-                data = await loop.run_in_executor(None, sock.recv, 8192)
+                data = await loop.run_in_executor(None, docker.exec_read, sock, 8192)
             except Exception as exc:
                 # EOF on a named pipe / socket surfaces as an exception, not b"" — that
                 # is the normal end of a shell session, not a crash.

@@ -249,8 +249,35 @@ def exec_socket(exec_id: str):
 
 
 def exec_write(sock, data: bytes) -> None:
-    """Write to the exec socket returned by `exec_socket`."""
-    sock.sendall(data)
+    """Write to the exec socket returned by `exec_socket`.
+
+    `exec_start(socket=True)` returns a raw socket on a TCP/unix transport, but a
+    `socket.SocketIO` wrapper (via makefile) on some transports — that object has no
+    `sendall`, only `write`. Accept both.
+    """
+    sendall = getattr(sock, "sendall", None)
+    if callable(sendall):
+        sendall(data)
+        return
+    write = getattr(sock, "write", None)
+    if callable(write):
+        write(data)
+        flush = getattr(sock, "flush", None)
+        if callable(flush):
+            flush()
+        return
+    sock.send(data)
+
+
+def exec_read(sock, size: int = 8192) -> bytes:
+    """Read from the exec socket; tolerates the `SocketIO` wrapper and EOF errors."""
+    recv = getattr(sock, "recv", None)
+    if callable(recv):
+        return recv(size)
+    read = getattr(sock, "read", None)
+    if callable(read):
+        return read(size)
+    return b""
 
 
 def exec_resize(exec_id: str, cols: int, rows: int) -> None:
