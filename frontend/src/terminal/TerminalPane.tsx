@@ -129,6 +129,14 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
       }
     }
 
+    // One toast per terminal failure episode — a dead container used to spam
+    // an "attach failed" toast on every reconnect attempt.
+    function notifyOnce(message: string) {
+      if (authFailRef.current > 0) return;
+      authFailRef.current = 1;
+      onTicketError?.(message);
+    }
+
     function scheduleReconnect() {
       retryRef.current = Math.min(retryRef.current + 1, 5);
       const delay = 500 * 2 ** (retryRef.current - 1);
@@ -148,7 +156,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
           onTicketError?.(`Terminal ticket failed (${res.status})`);
           // Transient (network/5xx/409) failures retry with backoff; a 401/403 will not
           // fix itself, so stop instead of looping.
-          if (res.status === 401 || res.status === 403 || res.status === 404) {
+          if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 409) {
             stopAuthLoop();
           } else {
             setState('reconnecting');
@@ -163,8 +171,10 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
         wsRef.current = ws;
 
         ws.onopen = () => {
-          retryRef.current = 0;
-          setState('open');
+          // Socket open != PTY attached: retry counter resets only when the
+          // server confirms a running state (after a successful attach), so a
+          // dead container backs off instead of reconnecting every ~0.5s.
+          setState('connecting');
           const { cols, rows } = termRef.current ?? { cols: 80, rows: 24 };
           ws.send(JSON.stringify({ t: 'resize', cols, rows }));
         };
@@ -177,16 +187,25 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
           }
           if (frame.t === 'output' && frame.data) termRef.current?.write(frame.data);
           else if (frame.t === 'error') {
-            onTicketError?.(frame.message ?? 'terminal error');
-            // 4401/4409 mean this ticket/session is not usable: do not reconnect with
-            // the same credentials, the server will just reject the next one too.
-            if (frame.code === 4401 || frame.code === 4409) stopAuthLoop();
+            // 4401/4409/4500 are terminal for this socket: ticket/session/env is
+            // unusable — toast once and stop, never reconnect-loop on it.
+            if (frame.code === 4401 || frame.code === 4409 || frame.code === 4500) {
+              notifyOnce(frame.message ?? 'terminal error');
+              stopAuthLoop();
+            } else {
+              onTicketError?.(frame.message ?? 'terminal error');
+            }
           }
-          else if (frame.t === 'state') setState(frame.state === 'reconnecting' ? 'reconnecting' : stateRef.current);
+          else if (frame.t === 'state') {
+            if (frame.state === 'running') {
+              retryRef.current = 0;
+              setState('open');
+            } else if (frame.state === 'reconnecting') setState('reconnecting');
+          }
         };
         ws.onclose = (event) => {
           wsRef.current = null;
-          if (event.code === 4400 || event.code === 4401 || event.code === 4409) {
+          if (event.code === 4400 || event.code === 4401 || event.code === 4409 || event.code === 4500) {
             stopAuthLoop();
             return;
           }

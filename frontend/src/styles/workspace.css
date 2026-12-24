@@ -795,13 +795,14 @@
 }
 
 /* --- exhibit (§5.3) --- */
+/* Chrome follows the app theme; only the SVG stage stays dark (§5.2 figure rule). */
 .exhibit {
   border: 1px solid var(--c-line);
   border-radius: var(--r-figure);
-  background: #151614;
+  background: var(--c-card);
   margin: 0 0 18px;
   overflow: hidden;
-  color: #eeeee5;
+  color: var(--c-ink-2);
 }
 
 .exhibit-head {
@@ -809,16 +810,16 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid #24261f;
+  border-bottom: 1px solid var(--c-line-soft);
   font-size: 12px;
-  color: #c8cbbe;
+  color: var(--c-ink-3);
 }
 
 .exhibit-head .letter {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: #b0b3fc;
+  color: var(--c-accent-text);
 }
 
 .exhibit-head .controls {
@@ -835,12 +836,12 @@
   align-items: center;
   justify-content: center;
   border-radius: 3px;
-  color: #9da193;
+  color: var(--c-ink-3);
 }
 
 .exhibit-head button:hover {
-  background: #1c1d1a;
-  color: #eeeee5;
+  background: var(--c-raised);
+  color: var(--c-ink);
 }
 
 .exhibit-head .dots {
@@ -853,17 +854,17 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #34362e;
+  background: var(--c-line-strong);
 }
 
 .exhibit-head .dots i.on {
-  background: #b0b3fc;
+  background: var(--c-accent);
 }
 
 .exhibit-head .counter {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #9da193;
+  color: var(--c-ink-3);
   min-width: 34px;
   text-align: right;
 }
@@ -880,7 +881,7 @@
 }
 
 .exhibit-side {
-  border-top: 1px solid #24261f;
+  border-top: 1px solid var(--c-line-soft);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -890,13 +891,13 @@
 .exhibit-side .step-title {
   font-size: 13px;
   font-weight: 600;
-  color: #eeeee5;
+  color: var(--c-ink);
 }
 
 .exhibit-side .narration {
   font-size: 13px;
   line-height: 20px;
-  color: #c8cbbe;
+  color: var(--c-ink-2);
 }
 
 .exhibit-witnesses {
@@ -912,10 +913,10 @@
 }
 
 .exhibit-witnesses div {
-  border: 1px solid #24261f;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-app);
   padding: 6px 8px;
-  background: #171815;
+  background: var(--c-raised);
 }
 
 .exhibit-witnesses dt {
@@ -923,20 +924,20 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9da193;
+  color: var(--c-ink-3);
 }
 
 .exhibit-witnesses dd {
   margin: 2px 0 0;
   font-size: 12px;
-  color: #eeeee5;
+  color: var(--c-ink);
 }
 
 .exhibit-caption {
   padding: 8px 12px;
-  border-top: 1px solid #24261f;
+  border-top: 1px solid var(--c-line-soft);
   font-size: 11px;
-  color: #9da193;
+  color: var(--c-ink-3);
 }
 
 /* --- mobile pane switch --- */

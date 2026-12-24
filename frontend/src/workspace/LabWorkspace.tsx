@@ -46,9 +46,13 @@ export function LabWorkspace() {
   const aiRef = useRef<AiPanelHandle>(null);
 
   const toast = useCallback((text: string, kind?: 'ok' | 'bad') => {
-    const id = ++toastId.current;
-    setToasts((t) => [...t, { id, text, kind }]);
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
+    // Dedupe identical toasts: a failing terminal must never spam the same message.
+    setToasts((t) => {
+      if (t.some((x) => x.text === text && x.kind === kind)) return t;
+      const id = ++toastId.current;
+      window.setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== id)), 3200);
+      return [...t, { id, text, kind }];
+    });
   }, []);
 
   /** Spec + session bootstrap. Preview never reaches this component. */

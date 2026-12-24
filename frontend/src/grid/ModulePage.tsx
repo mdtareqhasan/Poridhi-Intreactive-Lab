@@ -67,7 +67,7 @@ export function ModulePage() {
         <span>0 of {total} labs</span>
         <span className="machine">
           <Icon name="clock" size={14} />
-          {budget - minutes}h of {budget}h machine time left
+          {Math.max(0, budget - Math.round(minutes / 60))}h of {budget}h machine time left
         </span>
       </div>
 
