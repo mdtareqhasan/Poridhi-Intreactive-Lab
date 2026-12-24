@@ -27,6 +27,28 @@ def client(monkeypatch):
         yield test_client
 
 
+@pytest.fixture(autouse=True)
+def _reset_active_sessions():
+    """Every test starts with no live lab session.
+
+    The suite shares one SQLite file, and `LAB_MAX_CONCURRENT=1` is global: a session
+    left `running` by an earlier test made the next `POST /api/sessions` reuse it (or
+    409), so the tests only passed in one specific order.
+    """
+    yield
+    from app.db import SessionLocal
+    from app.models import SessionRow
+
+    db = SessionLocal()
+    try:
+        for row in db.query(SessionRow).all():
+            if row.state not in {"ended", "expired"}:
+                row.state = "ended"
+        db.commit()
+    finally:
+        db.close()
+
+
 @pytest.fixture()
 def auth_client(client):
     """A logged-in student client (demo auth)."""

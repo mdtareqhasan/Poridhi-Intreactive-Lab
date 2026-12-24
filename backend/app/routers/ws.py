@@ -131,9 +131,10 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             if exc and not isinstance(exc, WebSocketDisconnect):
                 log.warning("terminal pump ended: %s", exc)
         # Drop the client too, so it reconnects with a fresh ticket instead of holding a
-        # half-open socket whose input goes nowhere.
+        # half-open socket whose input goes nowhere. 4000 (normal) is what the frontend
+        # treats as "socket ended, mint a new ticket and come back".
         try:
-            await websocket.close(code=1000)
+            await websocket.close(code=4000)
         except Exception:
             pass
     finally:
