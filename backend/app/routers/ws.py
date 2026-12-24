@@ -140,6 +140,12 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     finally:
         for task in (client_task, pty_task):
             task.cancel()
+        # Release the shell: every reconnect used to leave a /bin/bash behind, and a
+        # pids-limited container ends up refusing to fork a new one.
+        try:
+            await asyncio.to_thread(docker.close_exec, container_ref, sock, exec_id)
+        except Exception:
+            log.warning("terminal exec cleanup failed", exc_info=True)
         # PTY persists in the container (§6.4): a reconnect re-attaches with a new ticket.
         db = SessionLocal()
         try:

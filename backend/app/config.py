@@ -43,7 +43,10 @@ class Settings:
         self.stale_session_grace_min = int(os.getenv("SESSION_STALE_GRACE_MIN", "10"))
         self.lab_mem_limit_mb = int(os.getenv("LAB_MEM_LIMIT_MB", "1024"))
         self.lab_cpu_limit = float(os.getenv("LAB_CPU_LIMIT", "0.5"))
-        self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "256"))
+        # Headroom: the session container runs bash (PTY), the readiness probe and any
+        # student pipelines; 256 exhausts quickly and bash then answers
+        # "fork: retry: Resource temporarily unavailable" instead of a prompt.
+        self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "512"))
         self.lab_network = os.getenv("LAB_NETWORK", "puku-net")
         self.lab_image = os.getenv("LAB_IMAGE", "puku-linux-basic:dev")
         # Bootstrap admin account created on startup when it does not exist yet.

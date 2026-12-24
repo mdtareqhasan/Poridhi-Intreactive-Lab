@@ -287,6 +287,32 @@ def exec_resize(exec_id: str, cols: int, rows: int) -> None:
         pass
 
 
+def close_exec(container_ref: str | None, sock, exec_id: str | None) -> None:
+    """Release a PTY exec: close the socket and terminate the shell process.
+
+    Live sessions reconnect often (a dropped WebSocket, a refresh). Without this each
+    reconnect left a `/bin/bash` behind, and a `--pids-limit 256` container eventually
+    answers every new shell with "bash: fork: retry: Resource temporarily unavailable"
+    — the terminal attaches but nothing can be typed.
+    """
+    if sock is not None:
+        try:
+            sock.close()
+        except Exception:
+            pass
+    if not exec_id or not container_ref:
+        return
+    try:
+        inspect = _docker().api.exec_inspect(exec_id) or {}
+        pid = inspect.get("Pid")
+        if pid and inspect.get("Running"):
+            # The Engine API has no "kill exec"; signalling the PID inside the container
+            # is the supported way to end a shell whose client is gone.
+            exec_argv(container_ref, ["kill", "-TERM", str(pid)], timeout=5)
+    except Exception:
+        pass
+
+
 def remove(container_ref: str) -> None:
     try:
         container = _docker().containers.get(container_ref)
