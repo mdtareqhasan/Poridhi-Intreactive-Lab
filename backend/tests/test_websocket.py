@@ -41,6 +41,7 @@ def test_ws_rejects_wrong_user(auth_client, monkeypatch):
     monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
     monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
     monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "container_running", fake.container_running)
 
     session = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
     ticket = auth_client.post(f"/api/sessions/{session['id']}/terminal-ticket").json()
@@ -60,6 +61,7 @@ def test_ws_rejects_bad_ticket(auth_client, monkeypatch):
     monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
     monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
     monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "container_running", fake.container_running)
 
     session = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
     with auth_client.websocket_connect(f"/ws/sessions/{session['id']}/terminal?ticket=nope") as ws:

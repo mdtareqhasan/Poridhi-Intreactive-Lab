@@ -7,7 +7,9 @@ no host bind-mounts, no docker socket inside the container.
 
 from __future__ import annotations
 
+import errno
 import io
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
@@ -270,10 +272,27 @@ def exec_write(sock, data: bytes) -> None:
 
 
 def exec_read(sock, size: int = 8192) -> bytes:
-    """Read from the exec socket; tolerates the `SocketIO` wrapper and EOF errors."""
+    """Read from the exec socket.
+
+    Three shapes come back from `exec_start(socket=True)`:
+      * a raw socket — `recv` works;
+      * a `socket.SocketIO` — has `read`, but buffered reads block;
+      * a `BufferedRWPair` (what the SDK actually wraps on a unix transport) — `read`
+        blocks indefinitely, which silently stalls the PTY pump and makes the terminal
+        look dead while it clearly printed a prompt.
+
+    Reading the underlying file descriptor avoids all buffering; fall back to `recv`
+    only when no descriptor is available.
+    """
     recv = getattr(sock, "recv", None)
     if callable(recv):
         return recv(size)
+    # `read1` returns as soon as *any* byte is available; plain `read(size)` waits for
+    # the full buffer (or EOF) and therefore never returns for an interactive shell —
+    # that is what made the terminal print a prompt but never echo what was typed.
+    read1 = getattr(sock, "read1", None)
+    if callable(read1):
+        return read1(size)
     read = getattr(sock, "read", None)
     if callable(read):
         return read(size)

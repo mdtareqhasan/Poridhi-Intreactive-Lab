@@ -45,6 +45,8 @@ def _reset_active_sessions():
             if row.state not in {"ended", "expired"}:
                 row.state = "ended"
         db.commit()
+    except Exception:  # a test that never created the schema (or a pytest teardown race)
+        db.rollback()
     finally:
         db.close()
 
