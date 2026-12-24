@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import SessionLocal
-from ..models import SessionRow, StepProgress, utcnow
+from ..models import CheckResultRow, SessionRow, StepProgress, utcnow
 from . import docker_gateway as docker
 from .profiles import get_profile
 
@@ -100,6 +100,51 @@ def end(db: Session, session: SessionRow) -> SessionRow:
     session.ended_at = utcnow()
     db.commit()
     return session
+
+
+def _last_activity(db: Session, session: SessionRow) -> datetime:
+    """Latest sign of life for a session that is still occupying the concurrency slot."""
+    marks: list[datetime] = []
+    for value in (
+        session.last_seen_at,
+        session.started_at,
+        session.created_at,
+    ):
+        if value:
+            marks.append(_aware(value))
+    for row in db.scalars(select(StepProgress).where(StepProgress.session_id == session.id)).all():
+        for value in (row.started_at, row.passed_at):
+            if value:
+                marks.append(_aware(value))
+    last_check = db.scalar(
+        select(CheckResultRow.created_at)
+        .where(CheckResultRow.session_id == session.id)
+        .order_by(CheckResultRow.created_at.desc())
+        .limit(1)
+    )
+    if last_check:
+        marks.append(_aware(last_check))
+    return max(marks) if marks else datetime.now(timezone.utc)
+
+
+def release_stale_sessions(db: Session, min_age_min: int) -> list[SessionRow]:
+    """End sessions nobody is talking to any more, so the single slot is not held hostage.
+
+    The reaper only looks at `ends_at` (60 min) and 15-min idleness, which means one
+    student who closes the tab leaves every other student stuck on "Activate lab".
+    Called before the concurrency gate with a shorter grace.
+    """
+    if min_age_min <= 0:
+        return []
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(minutes=min_age_min)
+    released: list[SessionRow] = []
+    for session in db.scalars(select(SessionRow).where(SessionRow.state.in_(active_states()))).all():
+        if _last_activity(db, session) < cutoff:
+            end(db, session)
+            released.append(session)
+            log.info("released stale session %s (no contact for %s min)", session.id, min_age_min)
+    return released
 
 
 def reap_once(db: Session) -> int:

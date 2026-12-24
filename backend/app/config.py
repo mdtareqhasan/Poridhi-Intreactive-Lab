@@ -28,6 +28,9 @@ class Settings:
         self.ai_backup_model = os.getenv("AI_BACKUP_MODEL", "openai/gpt-oss-20b")
         self.ai_daily_token_budget = int(os.getenv("AI_DAILY_TOKEN_BUDGET", "200000"))
         self.lab_max_concurrent = int(os.getenv("LAB_MAX_CONCURRENT", "1"))
+        # A session with no client contact for this long stops blocking other students'
+        # "Activate" button: it is ended and its container removed before the 409 gate.
+        self.stale_session_grace_min = int(os.getenv("SESSION_STALE_GRACE_MIN", "10"))
         self.lab_mem_limit_mb = int(os.getenv("LAB_MEM_LIMIT_MB", "1024"))
         self.lab_cpu_limit = float(os.getenv("LAB_CPU_LIMIT", "0.5"))
         self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "256"))

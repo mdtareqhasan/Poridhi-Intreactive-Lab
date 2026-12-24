@@ -95,8 +95,20 @@ def create_session(body: CreateSessionIn, db: Session = Depends(get_db), user: U
     if existing:
         return serialize(existing, db)
 
+    # Nobody is home: release a session whose client vanished before it blocks this user.
+    session_manager.release_stale_sessions(db, settings.stale_session_grace_min)
     if session_manager.count_active_sessions(db) >= settings.lab_max_concurrent:
-        raise HTTPException(status_code=409, detail="a lab session is already running (MVP allows one)")
+        holder = db.scalar(
+            select(SessionRow).where(SessionRow.state.in_(LIVE_STATES)).order_by(SessionRow.created_at)
+        )
+        detail = "a lab session is already running (MVP allows one)"
+        if holder and holder.user_id != user.id:
+            ends = holder.ends_at.isoformat() if holder.ends_at else "unknown"
+            detail = (
+                f"another student is using the lab machine right now "
+                f"(slot frees automatically; current session ends at {ends})"
+            )
+        raise HTTPException(status_code=409, detail=detail)
 
     session = SessionRow(
         user_id=user.id,
