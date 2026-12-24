@@ -333,6 +333,7 @@ def close_exec(container_ref: str | None, sock, exec_id: str | None) -> None:
 
 
 def remove(container_ref: str) -> None:
+    _ALIVE_CACHE.pop(container_ref, None)
     try:
         container = _docker().containers.get(container_ref)
         container.stop(timeout=2)
@@ -341,14 +342,35 @@ def remove(container_ref: str) -> None:
         pass
 
 
-def container_running(container_ref: str) -> bool:
-    """True when the referenced container still exists and is running."""
-    try:
+_ALIVE_CACHE: dict[str, tuple[float, bool]] = {}
+_ALIVE_TTL_SECONDS = 3.0
+
+
+def container_running(container_ref: str, timeout: float = 5.0) -> bool:
+    """True when the referenced container still exists and is running.
+
+    Bounded: this runs on every ticket mint and session read, and an unbounded Docker
+    round-trip there turned a slow daemon into a 60-second nginx 504 on
+    `/terminal-ticket`. A timeout is reported as "not running" so the caller can decide.
+    Results are cached for a few seconds — a reconnect storm mints a ticket per second
+    and would otherwise probe Docker once per request.
+    """
+    cached = _ALIVE_CACHE.get(container_ref)
+    if cached is not None and (time.monotonic() - cached[0]) < _ALIVE_TTL_SECONDS:
+        return cached[1]
+
+    def probe() -> bool:
         container = _docker().containers.get(container_ref)
         container.reload()
         return (container.status or "").lower() == "running"
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            alive = pool.submit(probe).result(timeout=timeout)
     except Exception:
-        return False
+        alive = False
+    _ALIVE_CACHE[container_ref] = (time.monotonic(), alive)
+    return alive
 
 
 def list_managed_containers(label: str = "puku.session") -> list[tuple[str, dict[str, str]]]:
