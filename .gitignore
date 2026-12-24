@@ -1,3 +1,18 @@
 .env
 __pycache__/
 *.pyc
+*.pyo
+node_modules/
+dist/
+*.tsbuildinfo
+.venv/
+venv/
+*.db
+*.db-shm
+*.db-wal
+.pytest_cache/
+.DS_Store
+
+# local verification artifacts (browser screenshots of the running app)
+.shots/
+.dev-spec-store/

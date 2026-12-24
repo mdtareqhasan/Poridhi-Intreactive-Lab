@@ -1,0 +1,250 @@
+specVersion: 1
+lab:
+  id: create-and-execute-commands-in-a-pod
+  title: Creating and Executing Commands in a Kubernetes Pod
+  category: kubernetes
+  module: kubernetes
+  level: beginner
+  durationMin: 120
+  environment:
+    profile: linux-basic
+  objectives:
+  - Create a Pod running the nginx:latest image (imperative and declarative)
+  - Verify the Pod is Running and Ready
+  - Execute commands inside the Pod and confirm the output
+steps:
+- id: step-1-create-pod
+  title: 'Step 1: Creating a Pod'
+  checks:
+  - pod-running
+  - pod-image
+  blocks:
+  - type: checkCard
+  - type: text
+    id: what-is-pod
+    md: 'Think of a Pod as a small house that can hold one or more containers (like rooms in the house).
+
+      All containers in a Pod share the same resources:
+
+      '
+  - type: list
+    items:
+    - '**Network:** They can talk to each other using `localhost`'
+    - '**Storage:** They can share files'
+    - '**Lifecycle:** They start and stop together'
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/pod-house.svg
+    alt: A visitor opens yoursite.com; the request reaches the nginx container inside the Pod, inside a Worker node, inside the Cluster. The two containers in the Pod share network, storage and lifecycle.
+  - type: text
+    md: 'So a Pod is the **smallest unit you can deploy in Kubernetes**. You don''t deploy containers
+
+      directly — you deploy Pods!
+
+
+      Kubernetes provides two primary methods to create resources:
+
+
+      1. **Imperative approach** — creating resources directly via command line.
+
+      2. **Declarative approach** — defining resources in a YAML manifest and applying them.
+
+      '
+  - type: heading
+    level: 3
+    text: 'Option 1: Imperative Approach'
+  - type: text
+    md: 'The imperative method is the quickest way to create a resource. It''s ideal for testing or
+
+      quick setup. Run the following command to create a Pod named `my-nginx` using the latest
+
+      NGINX image:
+
+      '
+  - type: command
+    lang: bash
+    code: kubectl run my-nginx --image=nginx:latest --restart=Never --port=80
+  - type: output
+    lang: text
+    code: pod/my-nginx created
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/imperative-run.svg
+    alt: You type kubectl run at your terminal; the command travels to the API Server, which creates the my-nginx Pod while it pulls the nginx image (ContainerCreating).
+  - type: text
+    md: '**Explanation:**
+
+
+      - `kubectl run` → "Hey Kubernetes, create and run something for me!"
+
+      - `my-nginx` → Name of our Pod (you can choose any name)
+
+      - `--image=nginx:latest` → Use the NGINX web server (latest version)
+
+      - `--restart=Never` → Create a Pod, not a Deployment (important!)
+
+      - `--port=80` → The container will listen on port 80 (standard web port)
+
+      '
+  - type: heading
+    level: 3
+    text: 'Option 2: Declarative Approach'
+  - type: text
+    md: 'The declarative method is the preferred way in production: store the resource definition
+
+      in YAML for version control and reusability. **Step 1: create a YAML file:**
+
+      '
+  - type: command
+    lang: bash
+    code: vim my-pod.yaml
+  - type: text
+    md: 'Add the following manifest to define the Pod:'
+  - type: code
+    lang: yaml
+    code: "apiVersion: v1\nkind: Pod\nmetadata:\n  name: my-nginx\nspec:\n  containers:\n  - name: nginx\n    image: nginx:latest\n    ports:\n    - containerPort: 80"
+  - type: text
+    md: 'Save and close the file, then apply it to create the Pod:'
+  - type: command
+    lang: bash
+    code: kubectl apply -f my-pod.yaml
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/declarative-yaml.svg
+    alt: The my-pod.yaml manifest in an editor, saved in git; kubectl apply sends it to the API Server, which creates the same my-nginx Pod as the imperative command.
+  - type: table
+    header:
+    - Field
+    - Meaning
+    rows:
+    - - '`apiVersion: v1`'
+      - Which version of the Kubernetes API to use for Pod objects
+    - - '`kind: Pod`'
+      - What type of resource we're creating
+    - - '`metadata.name`'
+      - The Pod's name — how we'll reference it later
+    - - '`spec.containers`'
+      - The containers that run inside the Pod (name, image, ports)
+- id: step-2-verify-pod
+  title: 'Step 2: Verifying the Pod'
+  checks:
+  - pod-running
+  - pod-ready
+  - cluster-nodes-ready
+  blocks:
+  - type: checkCard
+  - type: text
+    md: 'Once you''ve created the Pod, you can check its status to ensure it''s running properly.
+
+      Run the following command:
+
+      '
+  - type: command
+    lang: bash
+    code: kubectl get pod
+  - type: text
+    md: 'You should see output similar to:'
+  - type: output
+    lang: text
+    code: 'NAME       READY   STATUS    RESTARTS   AGE
+
+      my-nginx   1/1     Running   0          12s'
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/verify-get-pod.svg
+    alt: kubectl get pod reports my-nginx Running with READY 1/1; the first look right after creation often shows ContainerCreating while the image pulls, and the second look shows Running — and visitors start getting pages.
+  - type: list
+    items:
+    - '**NAME** shows the Pod name (`my-nginx` in our case)'
+    - '**READY** is the ratio of ready to total containers — `1/1` means one of one is ready'
+    - '**STATUS** should show "Running" when the Pod is active and healthy'
+    - '**AGE** tells you how long the Pod has been running'
+  - type: callout
+    variant: warning
+    text: If you check immediately after creation, you might see **ContainerCreating** — this is normal while Kubernetes pulls the image and starts the container. Wait a few seconds and check again.
+- id: step-3-exec-inside
+  title: 'Step 3: Executing Commands Inside the Pod'
+  checks:
+  - exec-nginx-version
+  blocks:
+  - type: checkCard
+  - type: text
+    md: 'Now that your Pod is running, you can execute commands inside it — useful for debugging,
+
+      inspecting logs, testing configurations, or exploring the application in its runtime
+
+      environment. To open an interactive shell session inside the `my-nginx` Pod:
+
+      '
+  - type: command
+    lang: bash
+    code: kubectl exec -it my-nginx -- /bin/sh
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/exec-inside.svg
+    alt: 'kubectl exec opens a session that steps through into the Pod: your prompt changes to root@my-nginx:/#, inside the container that keeps serving visitors.'
+  - type: list
+    items:
+    - '`kubectl exec`: Runs a command inside a container'
+    - '`-it`: Opens an interactive terminal session'
+    - '`my-nginx`: The name of the target Pod'
+    - '`-- /bin/sh`: Specifies the command to run (launching the `/bin/sh` shell)'
+  - type: text
+    md: 'Once inside the Pod''s shell, you can run standard Linux commands. For example, to check the NGINX version:'
+  - type: command
+    lang: bash
+    code: nginx -v
+  - type: text
+    md: '**Expected output:**'
+  - type: output
+    lang: text
+    code: 'nginx version: nginx/1.27.x'
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/inside-explore.svg
+    alt: 'Inside the exec session: nginx -v answers from the container itself; ls shows the filesystem, ps aux shows the nginx master and worker processes, and /etc/nginx/ holds the configuration — then exit returns you to your host while the Pod keeps running.'
+  - type: list
+    items:
+    - Listing files with `ls` to see the directory structure
+    - Checking running processes using `ps aux`
+    - Inspecting NGINX configuration files under `/etc/nginx/`
+  - type: text
+    md: 'When you''ve finished exploring and want to return to your local terminal, simply type:'
+  - type: command
+    lang: bash
+    code: exit
+- id: step-4-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/kubernetes/create-and-execute-commands-in-a-pod/images/recap-journey.svg
+    alt: 'The whole lab in four moves: type kubectl run or apply a YAML manifest, the Pod is created running nginx, kubectl get pod verifies Running 1/1, and kubectl exec takes you inside to explore and exit.'
+  - type: text
+    md: 'You created a Pod two ways — imperatively with `kubectl run` and declaratively with a YAML
+
+      manifest — verified it with `kubectl get pod`, and executed commands inside it with
+
+      `kubectl exec`. The imperative and declarative approaches you''ve learned apply to **all**
+
+      Kubernetes resources, not just Pods, making this knowledge transferable to everything
+
+      you''ll do with Kubernetes in the future.
+
+      '
+  - type: quiz
+    id: quiz-pod-shared
+    question: What do containers inside the same Pod share?
+    options:
+    - Only a name
+    - Network, storage and lifecycle
+    - Nothing — each runs fully isolated
+    - One CPU core each
+    answer: 1
+  - type: quiz
+    id: quiz-restart-never
+    question: What does `--restart=Never` on `kubectl run` change?
+    options:
+    - It restarts the Pod on failure
+    - It creates a Pod instead of a Deployment
+    - It disables networking
+    - Nothing; it is only a label
+    answer: 1
+conceptCheck:
+  quizBlockIds:
+  - quiz-pod-shared
+  - quiz-restart-never

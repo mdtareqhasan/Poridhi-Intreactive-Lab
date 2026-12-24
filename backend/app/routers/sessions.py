@@ -1,0 +1,301 @@
+"""Session lifecycle, checks, AI, quiz, report endpoints (§10.3).
+
+Every query is owner-scoped: a foreign id returns 404, never 403 (no existence leak, §6.3).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..auth import current_user
+from ..config import settings
+from ..db import get_db
+from ..models import (
+    AiMessageRow,
+    QuizAttemptRow,
+    ReportRow,
+    SessionRow,
+    StepProgress,
+    User,
+    utcnow,
+)
+from ..services import ai_context, catalog, session_manager, terminal_gateway, verification
+from ..services.ai_provider import ProviderUnavailable, get_provider
+from ..services.profiles import UnknownProfile, get_profile
+
+router = APIRouter(prefix="/api", tags=["sessions"])
+
+LIVE_STATES = {"requested", "provisioning", "running", "reconnecting", "checking", "passed", "failed"}
+
+
+class CreateSessionIn(BaseModel):
+    labId: str
+
+
+class CheckIn(BaseModel):
+    stepId: str
+
+
+class AiIn(BaseModel):
+    mode: str = "explain"
+    message: str = ""
+    stepId: str | None = None
+
+
+class QuizIn(BaseModel):
+    blockId: str
+    answers: list[int] = Field(default_factory=list)
+
+
+def serialize(session: SessionRow, db: Session) -> dict:
+    steps = verification.step_statuses(db, session.id)
+    return {
+        "id": session.id,
+        "labId": session.lab_id,
+        "labVersion": session.lab_version,
+        "state": session.state,
+        "endsAt": session.ends_at.isoformat() if session.ends_at else None,
+        "createdAt": session.created_at.isoformat() if session.created_at else None,
+        "machine": session.machine,
+        "vmIp": session.vm_ip,
+        "steps": steps,
+    }
+
+
+def owned_session(db: Session, session_id: str, user: User) -> SessionRow:
+    session = db.scalar(
+        select(SessionRow).where(SessionRow.id == session_id, SessionRow.user_id == user.id)
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="session not found")
+    return session
+
+
+@router.post("/sessions", status_code=201)
+def create_session(body: CreateSessionIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    try:
+        spec = catalog.resolve_spec(body.labId, None)
+    except Exception:
+        raise HTTPException(status_code=404, detail="lab not found")
+
+    # Reuse a live session for the same lab+user (idempotent activate).
+    existing = db.scalar(
+        select(SessionRow).where(
+            SessionRow.user_id == user.id,
+            SessionRow.lab_id == body.labId,
+            SessionRow.state.in_(LIVE_STATES),
+        )
+    )
+    if existing:
+        return serialize(existing, db)
+
+    if session_manager.count_active_sessions(db) >= settings.lab_max_concurrent:
+        raise HTTPException(status_code=409, detail="a lab session is already running (MVP allows one)")
+
+    session = SessionRow(
+        user_id=user.id,
+        lab_id=body.labId,
+        lab_version=catalog.latest_version(db, body.labId) or "1.0.0",
+        state="requested",
+    )
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+    session_manager.ensure_step_rows(db, session, [s.id for s in spec.steps])
+
+    session.state = "provisioning"
+    db.commit()
+    try:
+        profile = get_profile(spec.lab.environment.profile)
+    except UnknownProfile as exc:
+        session.state = "error"
+        session.error = str(exc)
+        db.commit()
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    session = session_manager.provision(db, session, profile_id=profile.id)
+    return serialize(session, db)
+
+
+@router.get("/sessions/{session_id}")
+def get_session(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    return serialize(session, db)
+
+
+@router.post("/sessions/{session_id}/terminal-ticket")
+def terminal_ticket(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    if session.state not in {"running", "reconnecting"}:
+        raise HTTPException(status_code=409, detail=f"session is {session.state}")
+    return terminal_gateway.issue_ticket(session.id, user.id)
+
+
+@router.post("/sessions/{session_id}/checks")
+def run_checks(session_id: str, body: CheckIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    spec = catalog.resolve_spec(session.lab_id, None)
+    step = next((s for s in spec.steps if s.id == body.stepId), None)
+    if not step:
+        raise HTTPException(status_code=404, detail="step not found")
+    try:
+        return verification.check_step(db, session, body.stepId, step.checks)
+    except verification.SessionNotRunnable as exc:
+        raise HTTPException(status_code=409, detail=f"session is not runnable ({exc})")
+    except verification.StepNotFound:
+        raise HTTPException(status_code=404, detail="step not tracked for this session")
+
+
+@router.post("/sessions/{session_id}/ai")
+def ask_ai(session_id: str, body: AiIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    if body.mode not in {"explain", "hint", "debug"}:
+        raise HTTPException(status_code=422, detail="mode must be explain|hint|debug")
+    spec = catalog.resolve_spec(session.lab_id, None)
+    step_id = body.stepId or (spec.steps[0].id if spec.steps else "")
+    step = next((s for s in spec.steps if s.id == step_id), spec.steps[0])
+
+    history_rows = db.scalars(
+        select(AiMessageRow).where(AiMessageRow.session_id == session.id).order_by(AiMessageRow.created_at.desc())
+    ).all()[:10]
+    history = [
+        {"role": r.role, "content": json.loads(r.content_json or "{}")} for r in reversed(history_rows)
+    ]
+
+    last_check = verification.latest_check(db, session.id, step.id)
+    exhibit_text = " ".join(
+        (b.exhibit or "") for b in step.blocks if b.type == "diagram"
+    )
+
+    ctx = ai_context.build_context(
+        lab_id=spec.lab.id,
+        lab_version=session.lab_version,
+        category=spec.lab.category,
+        objectives=spec.lab.objectives,
+        step_id=step.id,
+        step_title=step.title,
+        step_blocks=[b.model_dump() for b in step.blocks],
+        exhibit_text=exhibit_text,
+        student_message=body.message,
+        terminal_tail=body.message,
+        last_check=last_check,
+        history=history,
+    )
+
+    db.add(
+        AiMessageRow(
+            session_id=session.id,
+            mode=body.mode,
+            role="student",
+            content_json=json.dumps({"message": ctx.studentMessage}),
+        )
+    )
+    db.commit()
+
+    try:
+        response = get_provider().complete(ctx, body.mode)
+    except ProviderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"AI provider unavailable: {exc}")
+
+    db.add(
+        AiMessageRow(
+            session_id=session.id,
+            mode=body.mode,
+            role="assistant",
+            content_json=json.dumps(response.to_dict()),
+        )
+    )
+    db.commit()
+    return response.to_dict()
+
+
+@router.post("/sessions/{session_id}/quiz")
+def submit_quiz(session_id: str, body: QuizIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    spec = catalog.resolve_spec(session.lab_id, None)
+    block = None
+    for step in spec.steps:
+        for b in step.blocks:
+            if b.type == "quiz" and b.id == body.blockId:
+                block = b
+    if block is None:
+        raise HTTPException(status_code=404, detail="quiz block not found")
+
+    correct = [a == block.answer for a in body.answers]
+    score = float(sum(1 for c in correct if c)) / max(1, len(correct))
+    db.add(
+        QuizAttemptRow(
+            session_id=session.id,
+            block_id=body.blockId,
+            answers_json=json.dumps(body.answers),
+            score=score,
+        )
+    )
+    db.commit()
+    return {"score": score, "total": len(body.answers), "correct": correct}
+
+
+@router.post("/sessions/{session_id}/end")
+def end_session(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    session = session_manager.end(db, session)
+    return serialize(session, db)
+
+
+@router.get("/sessions/{session_id}/report")
+def get_report(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    session = owned_session(db, session_id, user)
+    spec = catalog.resolve_spec(session.lab_id, None)
+    rows = db.scalars(select(StepProgress).where(StepProgress.session_id == session.id)).all()
+    by_step = {r.step_id: r for r in rows}
+
+    started = session.started_at or session.created_at
+    ended = session.ended_at or utcnow()
+    total_ms = max(0, int((ended - started).total_seconds() * 1000)) if started else 0
+
+    quiz_rows = db.scalars(
+        select(QuizAttemptRow).where(QuizAttemptRow.session_id == session.id)
+    ).all()
+    concept_score = sum(r.score for r in quiz_rows) if quiz_rows else None
+    concept_total = len(quiz_rows) if quiz_rows else None
+
+    report = {
+        "sessionId": session.id,
+        "labId": session.lab_id,
+        "labTitle": spec.lab.title,
+        "state": session.state,
+        "totalTimeMs": total_ms,
+        "steps": [
+            {
+                "id": step.id,
+                "title": step.title,
+                "status": getattr(by_step.get(step.id), "status", "not_started"),
+                "attempts": getattr(by_step.get(step.id), "attempts", 0),
+                "timeMs": 0,
+            }
+            for step in spec.steps
+        ],
+        "conceptScore": concept_score,
+        "conceptTotal": concept_total,
+    }
+
+    existing = db.scalar(select(ReportRow).where(ReportRow.session_id == session.id))
+    if existing is None:
+        db.add(
+            ReportRow(
+                session_id=session.id,
+                summary_json=json.dumps(report),
+                concept_score=concept_score,
+            )
+        )
+    else:
+        existing.summary_json = json.dumps(report)
+        existing.concept_score = concept_score
+    db.commit()
+    return report

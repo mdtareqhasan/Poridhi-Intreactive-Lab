@@ -1,0 +1,16 @@
+# Environment profile `linux-basic` (§7.2) — server-side only, never referenced by lab content
+# beyond the profile id.
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      bash coreutils grep sed findutils procps less vim-tiny ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home --shell /bin/bash --uid 1000 student
+
+USER student
+WORKDIR /home/student
+CMD ["sleep", "infinity"]

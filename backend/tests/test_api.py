@@ -1,0 +1,259 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app.db import SessionLocal
+from app.models import SessionRow, User
+from app.services import docker_gateway
+
+
+class FakeDocker:
+    """Stands in for the Docker gateway so API tests never need a daemon."""
+
+    def __init__(self) -> None:
+        self.created: list[tuple[str, dict]] = []
+        self.removed: list[str] = []
+        self.counter = 0
+
+    def create_lab_container(self, profile, labels):
+        self.counter += 1
+        ref = f"ctr-{self.counter}"
+        self.created.append((ref, labels))
+        return ref
+
+    def wait_ready(self, ref, profile, timeout_s=180.0):
+        return True
+
+    def container_ip(self, ref):
+        return "10.0.6.21"
+
+    def remove(self, ref):
+        self.removed.append(ref)
+
+    def list_managed_containers(self, label="puku.session"):
+        return []
+
+
+@pytest.fixture()
+def fake_docker(monkeypatch):
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
+    monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
+    monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "remove", fake.remove)
+    monkeypatch.setattr(docker_gateway, "list_managed_containers", fake.list_managed_containers)
+    return fake
+
+
+def test_health_and_ready(client):
+    assert client.get("/healthz").json() == {"status": "ok"}
+    assert client.get("/readyz").json()["status"] == "ready"
+
+
+def test_unauthenticated_access_is_401(client):
+    assert client.get("/api/lab-groups").status_code == 401
+    assert client.get("/api/labs/linux-files-and-directories/spec").status_code == 401
+
+
+def test_login_me_logout(client):
+    client.post("/api/auth/register", json={"email": "a@b.c", "password": "pw"})
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200 and me.json()["email"] == "a@b.c"
+    client.post("/api/auth/logout")
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_lab_groups_and_spec(auth_client):
+    groups = auth_client.get("/api/lab-groups").json()["groups"]
+    # The catalog is content-driven: more than one module may exist, so assert the
+    # MVP module is present rather than pinning it to index 0.
+    assert groups and "linux" in [g["module"] for g in groups]
+    module = auth_client.get("/api/lab-groups/puku-lab-test/linux").json()
+    lab = next(l for l in module["labs"] if l["id"] == "linux-files-and-directories")
+    assert lab["steps"] >= 3
+
+    spec = auth_client.get("/api/labs/linux-files-and-directories/spec").json()
+    assert spec["lab"]["environment"]["profile"] == "linux-basic"
+    assert "image" not in spec["lab"]["environment"]
+
+
+def test_unknown_lab_and_module_404(auth_client):
+    assert auth_client.get("/api/labs/nope/spec").status_code == 404
+    assert auth_client.get("/api/lab-groups/x/y").status_code == 404
+
+
+def test_create_session_provisions_and_reuses(auth_client, fake_docker):
+    first = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"})
+    assert first.status_code == 201, first.text
+    body = first.json()
+    assert body["state"] == "running"
+    assert body["machine"] == "ubuntu 22.04 · linux-basic"
+    assert body["endsAt"] is not None
+    assert [s["status"] for s in body["steps"]][0] == "not_started"
+
+    again = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"})
+    assert again.json()["id"] == body["id"], "activating again must reuse the live session"
+    assert len(fake_docker.created) == 1
+
+
+def test_single_concurrent_session_returns_409(auth_client, fake_docker):
+    auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"})
+
+    # A second user while the first session is live.
+    client2 = auth_client.__class__(auth_client.app, cookies={})
+    client2.post("/api/auth/register", json={"email": "second@example.com", "password": "pw"})
+    second = client2.post("/api/sessions", json={"labId": "linux-files-and-directories"})
+    assert second.status_code == 409
+
+
+def test_cross_user_session_is_404_not_403(auth_client, fake_docker):
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+
+    other = auth_client.__class__(auth_client.app, cookies={})
+    other.post("/api/auth/register", json={"email": "other@example.com", "password": "pw"})
+    assert other.get(f"/api/sessions/{created['id']}").status_code == 404
+    assert other.post(f"/api/sessions/{created['id']}/terminal-ticket").status_code == 404
+    assert other.post(f"/api/sessions/{created['id']}/end").status_code == 404
+    assert other.get(f"/api/sessions/{created['id']}/report").status_code == 404
+
+
+def test_end_session_removes_container_and_marks_ended(auth_client, fake_docker):
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    ended = auth_client.post(f"/api/sessions/{created['id']}/end")
+    assert ended.json()["state"] == "ended"
+    assert fake_docker.removed == [created["id"] and "ctr-1"]
+
+
+def test_terminal_ticket_requires_running_session(auth_client, fake_docker):
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    ticket = auth_client.post(f"/api/sessions/{created['id']}/terminal-ticket")
+    assert ticket.status_code == 200
+    payload = ticket.json()
+    assert payload["wsPath"] == f"/ws/sessions/{created['id']}/terminal"
+    assert payload["expiresInSec"] == 60
+
+    auth_client.post(f"/api/sessions/{created['id']}/end")
+    assert auth_client.post(f"/api/sessions/{created['id']}/terminal-ticket").status_code == 409
+
+
+def test_report_reports_steps_and_missing_concept_score(auth_client, fake_docker):
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    report = auth_client.get(f"/api/sessions/{created['id']}/report").json()
+    assert report["labId"] == "linux-files-and-directories"
+    assert len(report["steps"]) >= 3
+    assert report["conceptScore"] is None
+
+
+def test_expired_session_is_reaped(auth_client, fake_docker):
+    from app.services import session_manager
+
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    db = SessionLocal()
+    try:
+        row = db.get(SessionRow, created["id"])
+        row.ends_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.commit()
+        assert session_manager.reap_once(db) >= 1
+        db.refresh(row)
+        assert row.state == "ended"
+    finally:
+        db.close()
+
+
+def test_admin_document_upload_and_publish_cycle(client, author_client):
+    """DB-stored content: upload → validate → publish → catalogue resolves the new lab."""
+    spec_yaml = """
+specVersion: 1
+lab:
+  id: admin-uploaded-lab
+  title: Admin uploaded lab
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 10
+  environment:
+    profile: linux-basic
+  objectives:
+    - Prove the admin panel stores content in the database
+steps:
+  - id: step-1
+    title: Look around
+    checks: []
+    blocks:
+      - type: text
+        md: "Hello from the database."
+"""
+    created = author_client.put(
+        "/api/admin/labs/admin-uploaded-lab", json={"yaml": spec_yaml}
+    )
+    assert created.status_code == 200, created.text
+    body = created.json()
+    assert body["status"] == "draft"
+    assert body["problems"] == []
+
+    listed = author_client.get("/api/admin/labs")
+    assert listed.status_code == 200, listed.text
+    ids = [lab["id"] for lab in listed.json()["labs"]]
+    assert "admin-uploaded-lab" in ids
+
+    # It appears in the student catalogue before publishing (draft → visible in preview).
+    catalog = author_client.get("/api/lab-groups")
+    assert catalog.status_code == 200
+    published = author_client.post(
+        "/api/admin/labs/admin-uploaded-lab/publish", json={"version": "1.0.0"}
+    )
+    assert published.status_code == 200, published.text
+    assert len(published.json()["sha256"]) == 64
+
+    # The spec endpoint resolves it from the DB.
+    spec = author_client.get("/api/labs/admin-uploaded-lab/spec")
+    assert spec.status_code == 200, spec.text
+    assert spec.json()["lab"]["title"] == "Admin uploaded lab"
+    # And the pinned version resolves from the immutable snapshot.
+    pinned = author_client.get("/api/labs/admin-uploaded-lab/spec?v=1.0.0")
+    assert pinned.status_code == 200, pinned.text
+
+    # Unknown check ids are blocked at publish time.
+    bad = author_client.put(
+        "/api/admin/labs/admin-uploaded-lab",
+        json={"yaml": spec_yaml.replace("checks: []", "checks: [not-a-real-check]")},
+    )
+    assert bad.status_code == 200
+    assert any("not-a-real-check" in p for p in bad.json()["problems"])
+    blocked = author_client.post(
+        "/api/admin/labs/admin-uploaded-lab/publish", json={"version": "1.0.1"}
+    )
+    assert blocked.status_code == 422
+
+    # A student cannot upload.
+    student = author_client.__class__(author_client.app, cookies={})
+    student.post("/api/auth/register", json={"email": "student3@example.com", "password": "[REDACTED]"})
+    denied = student.put("/api/admin/labs/whatever", json={"yaml": spec_yaml})
+    assert denied.status_code == 403
+
+    deleted = author_client.delete("/api/admin/labs/admin-uploaded-lab")
+    assert deleted.status_code == 200
+
+
+def test_publish_requires_author_and_blocks_bad_content(client, author_client):
+    resp = author_client.post(
+        "/api/admin/labs/linux-files-and-directories/publish", json={"version": "1.0.0"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert len(resp.json()["sha256"]) == 64
+
+    # Publishing the same version twice is a conflict, and published specs are immutable.
+    again = author_client.post(
+        "/api/admin/labs/linux-files-and-directories/publish", json={"version": "1.0.0"}
+    )
+    assert again.status_code == 409
+
+    # A student may not publish.
+    student = author_client.__class__(author_client.app, cookies={})
+    student.post("/api/auth/register", json={"email": "student2@example.com", "password": "pw"})
+    denied = student.post(
+        "/api/admin/labs/linux-files-and-directories/publish", json={"version": "9.9.9"}
+    )
+    assert denied.status_code == 403

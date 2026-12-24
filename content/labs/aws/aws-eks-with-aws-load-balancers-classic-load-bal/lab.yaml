@@ -1,0 +1,472 @@
+specVersion: 1
+lab:
+  id: aws-eks-with-aws-load-balancers-classic-load-bal
+  title: 'EKS with AWS Load Balancers: Classic Load Balancer'
+  category: aws
+  module: aws
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: EKS with AWS Load Balancers: Classic Load Balancer'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: text
+    md: In this lab, we will set up an Amazon EKS (Elastic Kubernetes Service) cluster and expose a Flask application using a Classic Load Balancer (CLB). This exercise will demonstrate how to deploy a containerized Flask application to EKS and make it accessible through a CLB, which provides basic load balancing across multiple EC2 instances.
+- id: step-2-task-description
+  title: '**Task Description**'
+  checks: []
+  blocks:
+  - type: text
+    md: 'In this lab, we will:'
+  - type: list
+    items:
+    - Create an EKS Cluster
+    - Create a Node Group
+    - Deploy a Flask Application on EKS
+    - Expose the Flask Application Using Classic Load Balancer
+    - Test the Deployment
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/eks-lb-6.drawio.svg
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (eks-lb-6.drawio.svg), preserved from the source lab.'
+- id: step-3-overall-architecture
+  title: Overall Architecture
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/clb-arch.svg
+    alt: Browser request hits the Classic Load Balancer listener 80 to 5001, routed to healthy Flask replicas; unhealthy pods are skipped.
+- id: step-4-what-is-classic-load-balancer-clb
+  title: What is Classic Load Balancer(CLB)?
+  checks: []
+  blocks:
+  - type: text
+    md: A Classic Load Balancer (CLB) is a type of load balancer provided by Amazon Web Services (AWS) that distributes incoming traffic across multiple instances of an application. CLB supports both Layer 4 (transport layer) and Layer 7 (application layer) routing. CLB can distribute traffic across instances in multiple Availability Zones. CLB can be associated with security groups to control incoming traffic.
+  - type: heading
+    level: 3
+    text: How CLB Works
+  - type: list
+    items:
+    - The client sends a request to the load balancer.
+    - The load balancer receives the request and checks the listener configuration to determine which target group to route the traffic to.
+    - The load balancer selects a healthy instance from the target group and routes the traffic to that instance.
+    - The instance processes the request and returns a response to the load balancer.
+    - The load balancer returns the response to the client.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-1.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-1.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-2.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-2.png), preserved from the source lab.'
+- id: step-5-prerequisites
+  title: Prerequisites
+  checks: []
+  blocks:
+  - type: text
+    md: '**1. Install `eksctl` (if not already installed):**'
+  - type: list
+    items:
+    - Download eksctl
+  - type: command
+    lang: sh
+    code: '  curl --silent --location "https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz" | tar xz -C /tmp'
+  - type: list
+    items:
+    - Move eksctl to `/usr/local/bin`
+  - type: command
+    lang: sh
+    code: '  sudo mv /tmp/eksctl /usr/local/bin'
+  - type: list
+    items:
+    - Verify the Installation
+  - type: command
+    lang: sh
+    code: '  eksctl version'
+  - type: text
+    md: '**2. Install `kubectl` (if not already installed):**'
+  - type: list
+    items:
+    - Download the kubectl Binary
+  - type: command
+    lang: sh
+    code: '  curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"'
+  - type: list
+    items:
+    - Make the Binary Executable and Move the kubectl binary to `/usr/local/bin`
+  - type: command
+    lang: sh
+    code: "  chmod +x kubectl\n  sudo mv kubectl /usr/local/bin/"
+  - type: list
+    items:
+    - Verify the Installation
+  - type: command
+    lang: sh
+    code: '  kubectl version --client'
+  - type: text
+    md: '**3. Install `aws cli` (if not already installed):**'
+  - type: list
+    items:
+    - Download the AWS CLI Installer
+  - type: command
+    lang: bash
+    code: '  curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"'
+  - type: list
+    items:
+    - Unzip the Installer
+  - type: command
+    lang: bash
+    code: '  unzip awscliv2.zip'
+  - type: text
+    md: 'If you don''t have `unzip` installed, you can install it using your package manager:'
+  - type: command
+    lang: bash
+    code: '  sudo apt-get install unzip   # For Debian/Ubuntu'
+  - type: list
+    items:
+    - Run the Installer and Verify the Installation
+  - type: command
+    lang: bash
+    code: "  sudo ./aws/install\n  aws --version"
+  - type: text
+    md: '**4. Configure the AWS CLI**'
+  - type: list
+    items:
+    - Configure AWS CLI. You will be prompted to enter your AWS Access Key ID, Secret Access Key, default region, and output format.
+  - type: command
+    lang: sh
+    code: '  aws configure'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-3.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-3.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-4.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-4.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-5.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-5.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-6.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-6.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-7.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-7.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-10.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-10.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-8.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-8.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-9.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-9.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-11.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-11.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-14.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-14.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-13.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-13.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-15.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-15.png), preserved from the source lab.'
+- id: step-6-step-by-step-guide
+  title: Step by step guide
+  checks: []
+  blocks:
+  - type: heading
+    level: 3
+    text: 'Step 01: Create an EKS Cluster'
+  - type: text
+    md: '**1. Create an EKS Cluster Without a Node Group:**'
+  - type: text
+    md: 'Execute the following command to create an EKS cluster:'
+  - type: command
+    lang: bash
+    code: 'eksctl create cluster \
+
+      --name demo-cluster-1 \
+
+      --version 1.34 \
+
+      --region ap-southeast-1 \
+
+      --zones ap-southeast-1a,ap-southeast-1b \
+
+      --without-nodegroup'
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - '**Name**: Specifies the name of your EKS cluster (`demo-cluster-1`).'
+    - '**Version**: Kubernetes version to use (`1.34`).'
+    - '**Region**: AWS region (`ap-southeast-1`).'
+    - '**Zones**: Availability zones to be used (`ap-southeast-1a`, `ap-southeast-1b`).'
+    - '**Without Node Group**: Creates the cluster without any associated node groups.'
+  - type: text
+    md: '**2. Monitor the Creation:**'
+  - type: list
+    items:
+    - The command will initiate the creation of the necessary VPC components, such as subnets, route tables, and NAT gateways, along with the EKS control plane. It may take a few minutes `(8-10 minutes)` to complete.
+  - type: list
+    items:
+    - If the creation is successful, you will see messages indicating that the cluster has been successfully created.
+  - type: list
+    items:
+    - 'Go to the AWS management console, check out the created resources (VPC):'
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: list
+    items:
+    - Go to `EKS > Clusters` and check the created cluster
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: heading
+    level: 3
+    text: 'Step 02: Create NodeGroup'
+  - type: text
+    md: After creating the EKS cluster, you can add a node group that will consist of EC2 instances acting as worker nodes. We will follow the following step in our lab.
+  - type: text
+    md: '**1. Use the command below to create NodeGroup**'
+  - type: command
+    lang: sh
+    code: "eksctl create nodegroup \\\n    --cluster=demo-cluster-1 \\\n    --name=eks-node-group \\\n    --region=ap-southeast-1 \\\n    --node-type=t3.medium \\\n    --managed \\\n    --nodes=2 \\\n    --nodes-min=1 \\\n    --nodes-max=2 \\\n    --node-private-networking"
+  - type: list
+    items:
+    - '**`eksctl create nodegroup`**: This creates a new node group (a collection of EC2 instances) within an existing EKS cluster(`demo-cluster-1`).'
+  - type: list
+    items:
+    - '**`--name=eks-node-group`**: This sets the name of the node group (`eks-node-group`).'
+  - type: list
+    items:
+    - '**`--region=ap-southeast-1`**: This specifies the AWS region (`ap-southeast-1`, Southeast Asia Pacific, Singapore) where both the EKS cluster and the node group will be created.'
+  - type: list
+    items:
+    - '**`--node-type=t3.medium`**: This sets the instance type (`t3.medium`) for the EC2 instances that will be part of this node group.'
+  - type: list
+    items:
+    - '**`--managed`**: This flag specifies that the node group is a "Managed Node Group." Managed node groups are automatically maintained by AWS;'
+  - type: list
+    items:
+    - '**`--nodes=2`**: This specifies that the node group will be created with 2 EC2 instances (nodes) initially.'
+  - type: list
+    items:
+    - '**`--nodes-min=1`**: This sets the minimum number of nodes to 1, meaning the node group will always maintain at least one running node, even if the cluster scales down.'
+  - type: list
+    items:
+    - '**`--nodes-max=2`**: This sets the maximum number of nodes to 2, ensuring that the cluster cannot scale beyond 2 nodes automatically.'
+  - type: list
+    items:
+    - '**`--node-private-networking`**: This ensures that the EC2 instances (nodes) in the node group will only have private IP addresses, meaning they will not be accessible directly from the internet. Instead, they will only communicate within the VPC using private IP addresses, which enhances security. If external communication is needed, it will occur through a `NAT` gateway or other networking solutions.'
+  - type: text
+    md: '**Check the command status:**'
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: text
+    md: '**2. Wait for Completion**'
+  - type: text
+    md: It might take a few minutes for the Node Group to be fully created. You can monitor the progress in the EKS Console. The status of the Node Group will be updated to 'active' once it is fully created.
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: heading
+    level: 3
+    text: 'Step 03: Update kubeconfig to connect to your cluster'
+  - type: text
+    md: 'Open terminal on your local machine and do the following:'
+  - type: list
+    items:
+    - '**Run the following command to update your kubeconfig file to connect to your cluster:**'
+  - type: command
+    lang: sh
+    code: '  aws eks --region ap-southeast-1 update-kubeconfig --name demo-cluster-1'
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: list
+    items:
+    - '**Confirm the connection:**'
+  - type: command
+    lang: sh
+    code: '  kubectl get nodes'
+  - type: text
+    md: <!--
+  - type: text
+    md: -->
+  - type: text
+    md: You should see the worker nodes are in a "Ready" state.
+  - type: heading
+    level: 3
+    text: 'Step 04: Deploy a Flask Application on EKS'
+  - type: text
+    md: '**0. Create application directory:**'
+  - type: command
+    lang: bash
+    code: 'mkdir flask-app
+
+      cd flask-app'
+  - type: text
+    md: '**1. Create a simple Flask application and save it as `app.py`:**'
+  - type: code
+    lang: python
+    code: "from flask import Flask\n\napp = Flask(__name__)\n\n@app.route('/')\ndef hello():\n    return \"Hello, World! This is a Flask application running on EKS.\"\n\nif __name__ == '__main__':\n    app.run(host='0.0.0.0', port=5001)"
+  - type: text
+    md: '**2. Create a `Dockerfile` to containerize the Flask app:**'
+  - type: code
+    lang: Dockerfile
+    code: '# Use the official Python image.
+
+      FROM python:3.9-slim
+
+
+      # Set the working directory in the container
+
+      WORKDIR /app
+
+
+      # Copy the current directory contents into the container at /app
+
+      COPY . /app
+
+
+      # Install any needed packages specified in requirements.txt
+
+      RUN pip install flask
+
+
+      # Make port 5001 available to the world outside this container
+
+      EXPOSE 5001
+
+
+      # Run app.py when the container launches
+
+      CMD ["python", "app.py", "--port=5001"]'
+  - type: text
+    md: '**3. Create a `Makefile` to build, tag and push the docker image**'
+  - type: text
+    md: Make sure to update `<USERNAME>` in the Makefile below and  login into `Dockerhub` using `docker login -u <dockerhub-user-name>`.
+  - type: code
+    lang: Makefile
+    code: "# Variables\nDOCKER_USERNAME = <USERNAME>\nIMAGE_NAME = flask-app\nTAG = latest\n\n# Build the Docker image\nbuild:\n\tdocker build -t $(IMAGE_NAME) .\n\n# Tag the Docker image\ntag:\n\tdocker tag $(IMAGE_NAME):$(TAG) $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n\n# Push the Docker image to Docker Hub (or your preferred registry)\npush:\n\tdocker push $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n\n# Combined command to build, tag, and push the Docker image\nall: build tag push\n\n# Clean up local images (optional)\nclean:\n\tdocker rmi $(IMAGE_NAME):$(TAG) $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n\n.PHONY: build tag push all clean"
+  - type: text
+    md: '**4. Run the Makefile command**'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/flask-build.svg
+    alt: app.py and Dockerfile build into a flask-app image, tagged and pushed to Docker Hub with make all.
+  - type: text
+    md: 'The following command will build image for your app, add tag, and push to your dockerhub repository:'
+  - type: command
+    lang: sh
+    code: make all
+  - type: text
+    md: '**5. Create a kubernetes deployment YAML file (`flask-deployment.yaml`):**'
+  - type: code
+    lang: yaml
+    code: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: flask-deployment\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: flask-app\n  template:\n    metadata:\n      labels:\n        app: flask-app\n    spec:\n      containers:\n      - name: flask-container\n        image: minhaz71/flask-app:latest\n        ports:\n        - containerPort: 5001"
+  - type: callout
+    variant: warning
+    text: '**NOTE:** Update the *image* according to your docker image that you created earlier. You can also use this image as well.'
+  - type: text
+    md: '**6. Deploy the application:**'
+  - type: command
+    lang: bash
+    code: kubectl apply -f flask-deployment.yaml
+  - type: text
+    md: 'Check the created workloads:'
+  - type: command
+    lang: bash
+    code: 'kubectl get deployments
+
+      kubectl get pods'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/deploy-verify.svg
+    alt: 'Flask deployment with 2 replicas: both pods 1/1 Running after apply.'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/dockerfile-layers.svg
+    alt: Dockerfile lines become image layers (base, dependencies, app code) that run as the flask-app container.
+  - type: heading
+    level: 3
+    text: 'Step 05: Expose the Flask Application Using AWS Load Balancers (Classic Load Balancer)'
+  - type: text
+    md: '**1. Create a Service with Classic Load Balancer:**'
+  - type: list
+    items:
+    - 'Create a service YAML file (`flask-service-classic.yaml`):'
+  - type: code
+    lang: yaml
+    code: "  apiVersion: v1\n  kind: Service\n  metadata:\n    name: flask-service-classic\n    annotations:\n      service.beta.kubernetes.io/aws-load-balancer-type: \"classic\"\n  spec:\n    type: LoadBalancer\n    ports:\n    - port: 80\n      targetPort: 5001\n    selector:\n      app: flask-app"
+  - type: list
+    items:
+    - 'Deploy the service:'
+  - type: command
+    lang: bash
+    code: '  kubectl apply -f flask-service-classic.yaml'
+  - type: text
+    md: 'Check the cerated service:'
+  - type: command
+    lang: bash
+    code: '  kubectl get svc'
+  - type: text
+    md: '**2. Check the created AWS classic load-balancer service**'
+  - type: list
+    items:
+    - Go to EC2 section and in the left bar search for `load balancers`. You will see the created load-balancer service.
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/clb-service.svg
+    alt: Service annotation aws-load-balancer-type classic provisions an AWS Classic Load Balancer; get svc shows its DNS name.
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/elb-health.svg
+    alt: 'CLB health checks: healthy flask-1 stays in rotation, unhealthy flask-2 is skipped.'
+  - type: heading
+    level: 3
+    text: 'Step 06: Test the Deployment'
+  - type: text
+    md: '**1. Access the Flask Application:**'
+  - type: list
+    items:
+    - 'Run the following command to get the external IP of the load balancer:'
+  - type: command
+    lang: sh
+    code: '  kubectl get svc'
+  - type: list
+    items:
+    - The `EXTERNAL-IP` field will show the `DNS name` of the Classic Load Balancer.
+  - type: list
+    items:
+    - Copy and Paste the URL into your web browser to access the Flask application.
+  - type: command
+    lang: sh
+    code: '  http://<EXTERNAL-IP>'
+  - type: list
+    items:
+    - You should see the flask application.
+  - type: text
+    md: '**2. Verify Load Balancer Functionality:**'
+  - type: text
+    md: Test the load balancing by refreshing the page multiple times. The request should be distributed across the Flask application replicas.
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/test-refresh.svg
+    alt: Refreshing the browser alternates replies between flask-1 and flask-2 replicas through the CLB.
+- id: step-7-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: text
+    md: In summary, you provisioned an EKS cluster with a managed node group, containerized and deployed a Flask app, and exposed it through a Classic Load Balancer for external access and testing.

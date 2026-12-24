@@ -1,0 +1,395 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-user-account-management-in-linux
+  title: User Account Management in Linux
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: User Account Management in Linux'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
+  - type: text
+    md: User account management is a fundamental aspect of system administration. It ensures that users have the appropriate access and permissions while maintaining security and organization within the system. This documentation provides a step-by-step guide on managing user accounts in a Linux environment.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/user-management.svg
+    alt: Original screenshot from the User Account Management in Linux lab (user-management.svg), preserved from the source lab.
+- id: step-2-lab-overview
+  title: Lab Overview
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-2-lab-overview.svg
+    alt: 'Animated diagram for “Lab Overview” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
+  - type: text
+    md: This guide will walk through the process of managing user accounts, including creating new users, assigning passwords, adding users to groups, modifying user details, and deleting users when necessary.
+  - type: text
+    md: 'In this lab, you will:'
+  - type: list
+    items:
+    - Create new user accounts
+    - Set user passwords
+    - Modify user properties like home directory and default shell
+    - Add users to groups
+    - Lock and unlock user accounts
+    - Delete user accounts
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image.png
+    alt: Original screenshot from the User Account Management in Linux lab (image.png), preserved from the source lab.
+- id: step-3-part-1-creating-a-new-user
+  title: 'Part 1: Creating a New User'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-3-part-1-creating-a-new-user.svg
+    alt: 'Animated diagram for “Part 1: Creating a New User” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd joker.'
+  - type: text
+    md: Let's start by creating a new user account named "joker".
+  - type: command
+    lang: bash
+    code: sudo useradd joker
+  - type: text
+    md: 'To verify that the user was created, we''ll examine the /etc/passwd file:'
+  - type: command
+    lang: bash
+    code: sudo grep -w 'joker' /etc/passwd
+  - type: text
+    md: The `/etc/passwd` file is like a phonebook for user accounts. Each line represents one user account, with different pieces of information separated by colons (:).
+  - type: text
+    md: 'You should see output similar to:'
+  - type: text
+    md: 'This line shows:'
+  - type: list
+    items:
+    - '**Username:** joker'
+    - '**Password:** x (the actual password is stored securely elsewhere)'
+    - '**User ID:** 1000'
+    - '**Group ID:** 1000'
+    - '**Home Directory:** /home/joker, but it hasn''t been created yet'
+    - '**Default Shell:** /bin/sh'
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-1.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-1.png), preserved from the source lab.
+- id: step-4-part-2-creating-a-user-with-a-home-d
+  title: 'Part 2: Creating a User with a Home Directory'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-4-part-2-creating-a-user-with-a-home.svg
+    alt: 'Animated diagram for “Part 2: Creating a User with a Home Directory” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd -m bob.'
+  - type: text
+    md: Now, let's create another user named `bob` and give them a home directory.
+  - type: command
+    lang: bash
+    code: sudo useradd -m bob
+  - type: text
+    md: The `-m` option tells the system to create a home directory for the user. A home directory is like a personal folder where a user can store their files and settings.
+  - type: text
+    md: 'Let''s verify that the home directory was created:'
+  - type: command
+    lang: bash
+    code: sudo ls -ld /home/bob
+  - type: text
+    md: 'You should see output similar to:'
+  - type: text
+    md: 'This output shows:'
+  - type: list
+    items:
+    - '`d` at the start means it''s a directory'
+    - '`rwxr-xr-x` shows who can read, write, or execute in this directory'
+    - The two bob entries show that both the user and group owner of this directory is bob
+    - 4096 is the size of the directory in bytes
+    - Mar 07 19:07 is when the directory was created
+    - '`/home/bob` is the location of the directory'
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-2.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-2.png), preserved from the source lab.
+- id: step-5-part-3-setting-a-user-password
+  title: 'Part 3: Setting a User Password'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-5-part-3-setting-a-user-password.svg
+    alt: 'Animated diagram for “Part 3: Setting a User Password” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo passwd joker.'
+  - type: text
+    md: Now we need to set a password for our new users. Let's set a password for `joker`.
+  - type: command
+    lang: bash
+    code: sudo passwd joker
+  - type: text
+    md: You'll be asked to enter a new password twice. For this lab, use a simple password like `password123`.
+  - type: callout
+    variant: warning
+    text: '**Note:** The password will not be displayed as you type it. This is a security feature to prevent others from seeing your password as you type it.'
+  - type: text
+    md: 'If successful, you''ll see a message saying `passwd: password updated successfully`.'
+  - type: callout
+    variant: warning
+    text: '**Note:** In a real-world scenario, always use strong, unique passwords!'
+  - type: text
+    md: Behind the scenes, Linux stores encrypted passwords in a secure file called `/etc/shadow`. This is more secure than storing them in the `/etc/passwd` file where anyone could see them.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-3.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-3.png), preserved from the source lab.
+- id: step-6-part-4-modifying-user-properties
+  title: 'Part 4: Modifying User Properties'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-6-part-4-modifying-user-properties.svg
+    alt: 'Animated diagram for “Part 4: Modifying User Properties” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo usermod -d /home/shiyanlou j…'
+  - type: text
+    md: Linux allows us to change various settings for a user account after it's been created. Let's change `joker`'s home directory as an example.
+  - type: command
+    lang: bash
+    code: sudo usermod -d /home/shiyanlou joker
+  - type: text
+    md: 'Here''s what this does:'
+  - type: list
+    items:
+    - '`usermod` is the command to modify user account settings'
+    - '`-d /home/shiyanlou` specifies the new home directory'
+    - '`joker` is the user we''re modifying'
+  - type: callout
+    variant: warning
+    text: '**Note:** This command updates the home directory of the user joker to /home/shiyanlou. However, it does not move existing files from the old home directory to the new one. If you want to move the files, you should include the `-m` flag.'
+  - type: text
+    md: 'Let''s verify the change:'
+  - type: command
+    lang: bash
+    code: sudo grep -w 'joker' /etc/passwd
+  - type: text
+    md: '`w` is used to match the whole word, and `grep` is used to search for the word in the file. You should see that `joker`''s home directory has been updated in the output.'
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-4.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-4.png), preserved from the source lab.
+- id: step-7-part-5-changing-user-shell
+  title: 'Part 5: Changing User Shell'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-7-part-5-changing-user-shell.svg
+    alt: 'Animated diagram for “Part 5: Changing User Shell” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo usermod -s /bin/bash joker.'
+  - type: text
+    md: Another important setting we can modify is the user's default shell. The shell is the program that interprets and runs the commands you type in the terminal.
+  - type: text
+    md: By default, the user `joker` is using `/bin/sh` as their shell. While `sh` (Bourne Shell) is a basic shell that's present on most Unix-like systems, `bash` (Bourne Again Shell) offers more features and is generally more user-friendly.
+  - type: text
+    md: Let's change `joker`'s shell to `bash`.
+  - type: command
+    lang: bash
+    code: sudo usermod -s /bin/bash joker
+  - type: text
+    md: 'Verify the change:'
+  - type: command
+    lang: bash
+    code: sudo grep -w 'joker' /etc/passwd
+  - type: text
+    md: You should see `/bin/bash` at the end of `joker`'s entry. This means `bash` is now `joker`'s default shell.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-5.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-6.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-7.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-7.png), preserved from the source lab.
+- id: step-8-part-6-adding-user-to-a-group
+  title: 'Part 6: Adding User to a Group'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-8-part-6-adding-user-to-a-group.svg
+    alt: 'Animated diagram for “Part 6: Adding User to a Group” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/joker. Action: sudo usermod -aG sudo joker.'
+  - type: text
+    md: In Linux, we use groups to organize users and manage permissions. One important group is the sudo group, which gives users administrative privileges. Let's add `joker` to the sudo group as an example.
+  - type: command
+    lang: bash
+    code: sudo usermod -aG sudo joker
+  - type: text
+    md: 'Here''s what this does:'
+  - type: list
+    items:
+    - '`usermod` is the command to modify user accounts'
+    - '`aG` means "append to Group" (add to a group without removing from other groups)'
+    - '`sudo` is the group we''re adding the user to'
+    - '`joker` is the user we''re modifying'
+  - type: text
+    md: 'To verify that `joker` is now in the sudo group, we can check the group membership of `joker`:'
+  - type: command
+    lang: bash
+    code: groups joker
+  - type: text
+    md: You should see `sudo` in the list of groups for `joker`.
+  - type: heading
+    level: 3
+    text: Why Would We Add a User to the `sudo` Group?
+  - type: list
+    items:
+    - '**System administration:** Users in the sudo group can perform system-wide administrative tasks.'
+    - '**Software installation:** Sudo group members can install and update software packages.'
+    - '**Configuration changes:** They can modify system configuration files.'
+    - '**User management:** They can create, modify, or delete other user accounts.'
+  - type: heading
+    level: 3
+    text: Why Add to the Sudo Group When We Can Use the `sudo` Command?
+  - type: list
+    items:
+    - '**Convenience:** Users in the sudo group can use sudo without needing to know the root password. They use their own password instead.'
+    - '**Granular control:** System administrators can configure sudo to allow specific users to run only certain commands with superuser privileges.'
+    - '**Accountability:** Unlike sharing the root password, sudo logs who ran what command, improving security and traceability.'
+    - '**Security:** It''s generally more secure to have named accounts with sudo access than to share the root password among multiple admins.'
+  - type: heading
+    level: 3
+    text: Real-world scenarios
+  - type: text
+    md: 'In a real-world scenario, you would typically add a user to the sudo group if:'
+  - type: list
+    items:
+    - They are a system administrator or IT staff member who needs to perform regular maintenance tasks.
+    - They are a developer who needs to install specific software or make system changes for their work.
+    - They are a power user who needs elevated privileges for certain tasks, but you don't want to give them the root password.
+  - type: callout
+    variant: warning
+    text: '**Note:** Remember, adding a user to the sudo group gives them significant power over the system, so this should be done cautiously and only when necessary.'
+  - type: text
+    md: 'To see the effect of this change, we need to switch to the `joker` user and try a command that requires sudo privileges:'
+  - type: command
+    lang: bash
+    code: su - joker
+  - type: text
+    md: We can see that we can login as `joker` but we are getting an error because the system attempted to change into `/home/shiyanlou` but failed because the directory does not exist. Additionally, the SSH agent is failing because it cannot create a symbolic link in a nonexistent directory.
+  - type: text
+    md: 'Now, exit the `joker` user and switch back to the root user:'
+  - type: command
+    lang: bash
+    code: exit
+  - type: text
+    md: 'Since `/home/shiyanlou/` does not exist, you need to create it:'
+  - type: command
+    lang: bash
+    code: 'sudo mkdir -p /home/shiyanlou
+
+      sudo chown joker:joker /home/shiyanlou
+
+      chmod 700 /home/shiyanlou'
+  - type: text
+    md: 'Also create the missing `.ssh` directory:'
+  - type: command
+    lang: bash
+    code: 'sudo mkdir -p /home/shiyanlou/.ssh
+
+      sudo chown joker:joker /home/shiyanlou/.ssh
+
+      chmod 700 /home/shiyanlou/.ssh'
+  - type: text
+    md: 'Now, let''s try to switch to the `joker` user again:'
+  - type: command
+    lang: bash
+    code: su - joker
+  - type: text
+    md: This command switches from your current user to the `joker` user. Now, you should be able to switch to the `joker` user successfully without any errors.
+  - type: text
+    md: 'Once logged in as `joker`, let''s try to view a file that normally requires root privileges:'
+  - type: command
+    lang: bash
+    code: sudo cat /etc/shadow
+  - type: text
+    md: Enter `joker`'s password when prompted. You should be able to see the contents of the `/etc/shadow` file, which is usually only accessible to root. This confirms that joker now has sudo privileges.
+  - type: text
+    md: After you're done, type `exit` to return to your original root user.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-8.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-9.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-9.png), preserved from the source lab.
+- id: step-9-part-7-locking-and-unlocking-user-ac
+  title: 'Part 7: Locking and Unlocking User Accounts'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-9-part-7-locking-and-unlocking-user.svg
+    alt: 'Animated diagram for “Part 7: Locking and Unlocking User Accounts” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo passwd -l joker.'
+  - type: text
+    md: Sometimes, you might need to temporarily disable a user account without deleting it.
+  - type: text
+    md: 'Lock the joker account:'
+  - type: command
+    lang: bash
+    code: sudo passwd -l joker
+  - type: text
+    md: The `-l` option locks the password. This places a `!` in the password field of `/etc/shadow`, preventing password authentication.
+  - type: text
+    md: 'Now, Let''s try to login to the `joker` user:'
+  - type: command
+    lang: bash
+    code: login joker
+  - type: text
+    md: You'll be asked for a password. Enter the password you set for `joker` earlier.
+  - type: text
+    md: You should see an `Login incorrect` message. This means the account is successfully locked.
+  - type: text
+    md: 'To unlock the account, run:'
+  - type: command
+    lang: bash
+    code: sudo passwd -u joker
+  - type: text
+    md: The `-u` option unlocks the password.
+  - type: text
+    md: 'Now, let''s try to login to the `joker` user again:'
+  - type: command
+    lang: bash
+    code: login joker
+  - type: text
+    md: Enter the password when prompted. This time, you should be able to login to the `joker` user successfully.
+  - type: text
+    md: Type `exit` to return to your original user account before continuing to the next step.
+  - type: image
+    image: /labs/linux/linux-user-account-management-in-linux/images/original/image-10.png
+    alt: Original screenshot from the User Account Management in Linux lab (image-10.png), preserved from the source lab.
+- id: step-10-part-8-deleting-a-user
+  title: 'Part 8: Deleting a User'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-10-part-8-deleting-a-user.svg
+    alt: 'Animated diagram for “Part 8: Deleting a User” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo userdel -r bob.'
+  - type: text
+    md: Finally, let's learn how to delete a user. We'll delete the `bob` user we created earlier.
+  - type: command
+    lang: bash
+    code: sudo userdel -r bob
+  - type: text
+    md: The `userdel` command deletes user accounts. The `-r` option removes the user's home directory and mail spool.
+  - type: text
+    md: 'Verify that the user has been deleted:'
+  - type: command
+    lang: bash
+    code: 'sudo grep -w ''bob'' /etc/passwd
+
+      sudo ls -ld /home/bob'
+  - type: text
+    md: Both commands should return no results. This means the user and their home directory have been successfully removed.
+- id: step-11-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-account-management-in-linux/images/animated/step-11-conclusion.svg
+    alt: 'Animated recap diagram for “User Account Management in Linux”: Introduction → Lab Overview → Part 1: Creating a New User → Part 2: Creating a User with a Home Directory.'
+  - type: text
+    md: Effective user account management ensures security and accessibility in a Linux system. By following these steps, administrators can efficiently create, modify, and remove users as needed while maintaining system integrity. Regularly auditing user accounts and permissions enhances overall security. You can now manage user accounts effectively in your Linux system.

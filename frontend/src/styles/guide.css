@@ -1,0 +1,292 @@
+/* Guide prose + block anatomy (§2.3/§2.4) — shared by the workspace guide and /preview. */
+.guide-prose {
+  padding: 24px 16px 96px;
+  max-width: 860px;
+}
+
+@media (min-width: 768px) {
+  .guide-prose {
+    padding: 28px 32px 96px;
+  }
+}
+
+.guide-prose h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  margin: 0 0 8px;
+}
+
+@media (min-width: 640px) {
+  .guide-prose h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+
+.guide-prose h2 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin: 32px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--c-line);
+  position: relative;
+}
+
+.guide-prose h2::after {
+  content: '#';
+  position: absolute;
+  left: -18px;
+  color: var(--c-ink-4);
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out-soft);
+}
+
+.guide-prose h2:hover::after {
+  opacity: 1;
+}
+
+.guide-prose h3 {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin: 22px 0 10px;
+}
+
+.guide-prose p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 23px;
+  color: var(--c-ink-2);
+}
+
+.guide-prose ul,
+.guide-prose ol {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  color: var(--c-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.guide-prose li {
+  margin-bottom: 5px;
+}
+
+.guide-prose strong {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.guide-prose code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--c-accent-text);
+  background: var(--c-accent-tint);
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+
+/* --- code block anatomy (§2.4) --- */
+.code-block {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-app);
+  margin: 0 0 16px;
+  overflow: hidden;
+  transition: border-color 160ms var(--ease-out-soft);
+}
+
+.code-block:hover {
+  border-color: var(--c-line-strong);
+}
+
+.code-block > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--c-card);
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.code-block .lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--c-ink-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.code-block .spacer {
+  margin-left: auto;
+}
+
+.code-block .run,
+.code-block .copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--c-ink-3);
+  transition: background 140ms var(--ease-out-soft), color 140ms var(--ease-out-soft);
+}
+
+.code-block .run:hover,
+.code-block .copy:hover {
+  background: var(--c-raised);
+  color: var(--c-ink);
+}
+
+.code-block .run svg {
+  width: 9px;
+  height: 9px;
+}
+
+.code-block .run {
+  color: var(--c-accent-text);
+}
+
+.code-block > pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--c-terminal);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--c-ink);
+  white-space: pre;
+}
+
+/* --- expected output (display only) --- */
+.output-block {
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-app);
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+
+.output-block > header {
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--c-ink-4);
+  background: var(--c-card);
+  letter-spacing: 0.08em;
+}
+
+.output-block > pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--c-terminal);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--c-ink-2);
+  overflow-x: auto;
+}
+
+/* --- callout --- */
+.callout {
+  display: flex;
+  gap: 10px;
+  border-left: 2px solid var(--c-warning);
+  background: var(--c-warning-tint);
+  border-radius: 0 var(--r-app) var(--r-app) 0;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--c-ink-2);
+}
+
+.callout.info {
+  border-left-color: var(--c-accent);
+  background: var(--c-accent-tint);
+}
+
+.callout svg {
+  margin-top: 3px;
+  flex: none;
+  color: var(--c-warning);
+}
+
+.callout.info svg {
+  color: var(--c-accent-text);
+}
+
+/* --- table --- */
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 16px;
+  font-size: 13px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-app);
+  overflow: hidden;
+}
+
+.guide-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+  background: var(--c-card);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.guide-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-ink-2);
+}
+
+.guide-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* --- figure frame --- */
+.figure-frame {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-figure);
+  background: #151614;
+  margin: 0 0 18px;
+  overflow: hidden;
+}
+
+.figure-frame img,
+.figure-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* --- unsupported block card --- */
+.unsupported-block {
+  border: 1px solid var(--c-danger-line);
+  background: var(--c-danger-tint);
+  border-radius: var(--r-app);
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  color: var(--c-ink-2);
+  font-size: 13px;
+}
+
+.unsupported-block strong {
+  color: var(--c-danger);
+}

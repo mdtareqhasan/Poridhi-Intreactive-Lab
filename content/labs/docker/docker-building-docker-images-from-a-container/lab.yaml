@@ -1,0 +1,157 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-building-docker-images-from-a-container
+  title: Building Docker Images from a Container
+  category: docker
+  module: docker
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Building Docker Images from a Container'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Building Docker Images from a Container): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: see the step text.'
+  - type: text
+    md: Building Docker images from a container involves creating a container from an existing image, making modifications, and then committing those changes to form a new image.
+  - type: text
+    md: In this lab, we'll learn how to create a Docker image by making changes to a container and committing those changes. We'll start with a simple example where we create a `file` in a container and then `commit` this change to form a `new image`.
+  - type: image
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/original/image-1.png
+    alt: Original screenshot from the Building Docker Images from a Container lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/original/image-2.png
+    alt: Original screenshot from the Building Docker Images from a Container lab (image-2.png), preserved from the source lab.
+- id: step-2-how-it-works
+  title: How It Works
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/animated/step-2-how-it-works.svg
+    alt: 'Animated diagram for “How It Works” (Building Docker Images from a Container): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: see the step text.'
+  - type: text
+    md: When we create a Docker container, it uses a `Union File-System (UFS)` mount to provide its filesystem. Any changes made to the filesystem within the container are written as new layers, which are owned by the container that created them.
+  - type: text
+    md: To build a new image, we start with an existing image, make changes to it by modifying the container's filesystem, and then commit these changes to form a new image. This new image can then be used to create further containers, encapsulating the changes made.
+  - type: heading
+    level: 3
+    text: How UFS Works
+  - type: list
+    items:
+    - '**Base Layer:** This is the original, unchanged filesystem, like a basic Linux operating system.'
+    - '**Layers:** Each time you make changes (like installing software or creating files), these changes are saved as new layers on top of the base layer.'
+    - '**Union Mount:** The union filesystem merges these layers into a single, cohesive filesystem that the container uses.'
+  - type: text
+    md: The above figure demonstrates how UFS works.
+  - type: image
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/original/image.png
+    alt: Original screenshot from the Building Docker Images from a Container lab (image.png), preserved from the source lab.
+- id: step-3-task
+  title: Task
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/animated/step-3-task.svg
+    alt: 'Animated diagram for “Task” (Building Docker Images from a Container): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: see the step text.'
+  - type: list
+    items:
+    - Create a container from the `ubuntu:latest` image and modify its filesystem by creating a file named `HelloWorld`.
+    - Commit the changes made in the container to a new image named `hw_image`.
+    - Remove the modified container to clean up.
+    - Verify the changes by running a new container from the `hw_image` and checking the existence of the `HelloWorld` file.
+- id: step-4-solution
+  title: Solution
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/animated/step-4-solution.svg
+    alt: 'Animated diagram for “Solution” (Building Docker Images from a Container): components — FILE Dockerfile + context; ENGINE docker build; RESULT ubuntu:latest. Action: docker run -it --name hw_container ubuntu:latest /bin/bash.'
+  - type: text
+    md: 'Follow these steps to complete the task:'
+  - type: list
+    items:
+    - '**Create a container and modify its filesystem:**'
+  - type: text
+    md: 'Create a container from the `ubuntu:latest` image and enter the container bash:'
+  - type: command
+    lang: sh
+    code: '    docker run -it --name hw_container ubuntu:latest /bin/bash'
+  - type: text
+    md: 'Create a file named `HelloWorld.txt` in the container:'
+  - type: command
+    lang: bash
+    code: '    touch HelloWorld.txt'
+  - type: text
+    md: 'Exit the container:'
+  - type: command
+    lang: bash
+    code: '    exit'
+  - type: list
+    items:
+    - '**Commit the changes to a new image:**'
+  - type: text
+    md: 'Here we are creating a new image from our container:'
+  - type: command
+    lang: sh
+    code: '    docker container commit hw_container hw_image'
+  - type: text
+    md: 'We can see the new image using the following command:'
+  - type: command
+    lang: bash
+    code: '    docker images'
+  - type: text
+    md: 'Expected output:'
+  - type: command
+    lang: bash
+    code: "    term@ubuntu-xhb8pe-6bc6869699-vmmr9:~$ docker container commit hw_container hw_image\n    sha256:3d6172495dcf3736de54f049f32f21f6816dd2766c4c85647edfe6e2f191238d\n\n    term@ubuntu-xhb8pe-6bc6869699-vmmr9:~$ docker images\n    REPOSITORY   TAG       IMAGE ID       CREATED          SIZE\n    hw_image     latest    3d6172495dcf   38 seconds ago   76.2MB\n    ubuntu       latest    bf3dc08bfed0   4 weeks ago      76.2MB"
+  - type: list
+    items:
+    - '**Remove the modified container:**'
+  - type: text
+    md: 'Let''s delete the existing container:'
+  - type: command
+    lang: sh
+    code: '    docker container rm -vf hw_container'
+  - type: list
+    items:
+    - '**Create new Container from the new Image:**'
+  - type: text
+    md: 'Let''s create a new container from the new image that we have created and enter the bash in the new container:'
+  - type: command
+    lang: sh
+    code: '   docker run -it --name new_hw_container hw_image /bin/bash'
+  - type: text
+    md: 'Use the following comand to see the files:'
+  - type: command
+    lang: bash
+    code: '    ls'
+  - type: text
+    md: 'Expected output:'
+  - type: command
+    lang: bash
+    code: "    term@ubuntu-xhb8pe-6bc6869699-vmmr9:~$ docker run -it --name new_hw_container hw_image /bin/bash \n\n    root@2d9b5c80997a:/# ls\n    HelloWorld.txt  bin  boot  dev  etc  home  lib  lib64  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var"
+  - type: text
+    md: We can see the `HelloWorld.txt` in this container from our new image!
+  - type: text
+    md: This output confirms that the file `HelloWorld` was successfully created in the new image, demonstrating that the modifications made in the original container were correctly committed to the new image.
+- id: step-5-cleanup
+  title: Cleanup
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-building-docker-images-from-a-container/images/animated/step-5-cleanup.svg
+    alt: 'Animated diagram for “Cleanup” (Building Docker Images from a Container): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: docker rm new_hw_container.'
+  - type: text
+    md: 'Remove the container and image:'
+  - type: command
+    lang: bash
+    code: "    docker rm  new_hw_container\n    docker rmi hw_image"

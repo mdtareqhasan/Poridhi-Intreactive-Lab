@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img">
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+ .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .55s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}}
+ .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#94C7A0"/></marker>
+<marker id="arrR" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#E8B187"/></marker>
+</defs>
+<rect x="0" y="0" width="800" height="440" fill="url(#hatch)"/><ellipse cx="191" cy="266" rx="186" ry="7" fill="#000000" opacity="0.35"/>
+<rect x="36" y="90" width="310" height="170" rx="8" fill="#22232A" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="41" y="95" width="300" height="154" rx="4" fill="#2A2E3A" stroke="#EEEFE5" stroke-width="1.1"/>
+<polygon points="41,95 167,95 95,249 41,249" fill="#ffffff" opacity="0.12"/><circle cx="52" cy="106" r="3.5" fill="#e5534b"/><circle cx="64" cy="106" r="3.5" fill="#e8a33a"/><circle cx="76" cy="106" r="3.5" fill="#94C7A0"/><text x="87" y="110" font-size="11" fill="#C9CBC0">flask-service-classic.yaml</text><line x1="49" y1="119" x2="333" y2="119" stroke="#26282B" stroke-width="1.4"/><text class="mono" x="51" y="137" font-size="10.5" font-weight="500" fill="#E6E6DA" xml:space="preserve">type: LoadBalancer</text><text class="mono" x="51" y="153" font-size="10.5" font-weight="500" fill="#E6E6DA" xml:space="preserve">aws-load-balancer-type: classic</text><text class="mono" x="51" y="169" font-size="10.5" font-weight="500" fill="#E6E6DA" xml:space="preserve">port 80 → targetPort 5001</text><text class="mono" x="51" y="185" font-size="10.5" font-weight="500" fill="#E6E6DA" xml:space="preserve">selector: app: flask-app</text><rect x="45" y="252" width="292" height="3" rx="1.5" fill="#9DA193" opacity="0.45"/><ellipse cx="191" cy="386" rx="186" ry="7" fill="#000000" opacity="0.35"/>
+<rect x="36" y="280" width="310" height="100" rx="8" fill="#22232A" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="41" y="285" width="300" height="84" rx="4" fill="#0F100E" stroke="#EEEFE5" stroke-width="1.1"/>
+<polygon points="41,285 167,285 95,369 41,369" fill="#ffffff" opacity="0.12"/><text class="mono" x="51" y="309" font-size="10.5" font-weight="700" fill="#E9F5E3" xml:space="preserve">$ kubectl apply -f flask-service-classic.yaml</text><text class="mono" x="51" y="327" font-size="10.5" font-weight="700" fill="#E9F5E3" xml:space="preserve">$ kubectl get svc</text><text class="mono" x="51" y="345" font-size="10.5" font-weight="500" fill="#ffd479" xml:space="preserve">EXTERNAL-IP = classic DNS name</text><rect x="45" y="372" width="292" height="3" rx="1.5" fill="#9DA193" opacity="0.45"/><polygon points="560,135 645,190 560,245 475,190" fill="#221B15" stroke="#E8B187" stroke-width="2.2" stroke-linejoin="round"/><text x="560" y="191" text-anchor="middle" class="lbl" font-size="14">CLB</text><text x="560" y="207" text-anchor="middle" class="sub">created by AWS</text><g><rect x="480" y="271" width="160" height="22" rx="11" fill="#22232A" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="560" y="286" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EEEFE5">EC2 → Load Balancers</text></g><path d="M346 170 L 506 170" fill="none" stroke="#EEEFE5" stroke-width="1.7" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="1.8s" begin="0.00s" repeatCount="indefinite" path="M346 170 L 506 170"/></circle><path d="M346 320 L 430 320 L 430 190 L 475 190" fill="none" stroke="#EEEFE5" stroke-width="1.7" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="1.8s" begin="0.00s" repeatCount="indefinite" path="M346 320 L 430 320 L 430 190 L 475 190"/></circle><rect x="407.2" y="328" width="305.6" height="24" rx="12" fill="#151614" stroke="#E8B187" stroke-width="1.6"/><text x="560" y="344" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E8B187">annotation "classic" = Classic Load Balancer</text><text x="400" y="418" text-anchor="middle" class="cap">Type LoadBalancer + the classic annotation = AWS provisions a CLB for you.</text></svg>

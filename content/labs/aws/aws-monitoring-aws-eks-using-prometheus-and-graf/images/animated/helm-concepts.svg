@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img">
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+ .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .55s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}}
+ .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#94C7A0"/></marker>
+<marker id="arrR" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#E8B187"/></marker>
+</defs>
+<rect x="0" y="0" width="800" height="440" fill="url(#hatch)"/><g><rect x="65" y="127" width="160" height="22" rx="11" fill="#22232A" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="145" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EEEFE5">1 · charts live here</text></g><g><rect x="346" y="127" width="118" height="22" rx="11" fill="#22232A" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="405" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EEEFE5">2 · the recipe</text></g><g><rect x="592" y="127" width="146" height="22" rx="11" fill="#1F4530" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="665" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#94C7A0">3 · installed copy</text></g><rect x="40" y="170" width="210" height="100" rx="10" fill="#1A1A2B" stroke="#8AA8D8" stroke-width="2"/><text x="145" y="217" text-anchor="middle" class="lbl" font-size="14">Helm repo</text><text x="145" y="236" text-anchor="middle" class="sub">prometheus-community charts</text><rect x="300" y="170" width="210" height="100" rx="10" fill="#162019" stroke="#94C7A0" stroke-width="2"/><text x="405" y="217" text-anchor="middle" class="lbl" font-size="14">Chart</text><text x="405" y="236" text-anchor="middle" class="sub">templates + values.yaml</text><rect x="560" y="170" width="210" height="100" rx="10" fill="#221B15" stroke="#E8B187" stroke-width="2"/><text x="665" y="217" text-anchor="middle" class="lbl" font-size="14">Release: stable</text><text x="665" y="236" text-anchor="middle" class="sub">in prometheus namespace</text><path d="M250 220 L 300 220" fill="none" stroke="#EEEFE5" stroke-width="1.7" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2s" begin="0.00s" repeatCount="indefinite" path="M250 220 L 300 220"/></circle><path d="M510 220 L 560 220" fill="none" stroke="#EEEFE5" stroke-width="1.7" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2s" begin="0.00s" repeatCount="indefinite" path="M510 220 L 560 220"/></circle><text x="400" y="418" text-anchor="middle" class="cap">Repo holds charts, a chart is a recipe, installing it creates a release.</text></svg>

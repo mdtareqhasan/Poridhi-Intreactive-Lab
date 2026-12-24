@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img">
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3.5px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+ .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+ .pop{animation:popin .55s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @keyframes dashmove{to{stroke-dashoffset:-24}}
+ .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#94C7A0"/></marker>
+<marker id="arrR" markerWidth="16" markerHeight="16" refX="12" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 Z" fill="#E8B187"/></marker>
+</defs>
+<rect x="0" y="0" width="800" height="440" fill="url(#hatch)"/><ellipse cx="151" cy="291" rx="138" ry="7" fill="#000000" opacity="0.35"/>
+<rect x="36" y="160" width="230" height="125" rx="8" fill="#22232A" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="41" y="165" width="220" height="109" rx="4" fill="#0F100E" stroke="#EEEFE5" stroke-width="1.1"/>
+<polygon points="41,165 133.4,165 80.6,274 41,274" fill="#ffffff" opacity="0.12"/><text class="mono" x="51" y="189" font-size="11" font-weight="700" fill="#E9F5E3" xml:space="preserve">$ kubectl get all -n pac-man</text><text class="mono" x="51" y="208" font-size="11" font-weight="500" fill="#8FD0A0" xml:space="preserve">pod/pacman-app-xxxxx   1/1 Running</text><text class="mono" x="51" y="227" font-size="11" font-weight="500" fill="#8fd0ff" xml:space="preserve">deployment/pacman-app  1/1</text><rect x="45" y="277" width="212" height="3" rx="1.5" fill="#9DA193" opacity="0.45"/><polygon points="32,285 270,285 283,296 19,296" fill="#33343C" stroke="#EEEFE5" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="137" y="288" width="28" height="4" rx="2" fill="#3A3B42"/><ellipse cx="300" cy="321" rx="16.3" ry="4.4" fill="#000000" opacity="0.30"/><path d="M 293.8 294.3 L 291.3 318 M 306.3 294.3 L 308.8 318" stroke="#EEEFE5" stroke-width="2.1" stroke-linecap="round" fill="none"/><path d="M 287.5 270.5 L 312.5 270.5 L 308.8 294.3 L 291.3 294.3 Z" fill="#3C7355" stroke="#EEEFE5" stroke-width="2.1" stroke-linejoin="round"/><circle cx="300" cy="260.5" r="8.1" fill="#FCDCBD" stroke="#EEEFE5" stroke-width="2.1"/><path d="M 288.8 274.3 L 283.1 294.4 M 311.3 274.3 L 316.9 294.4" stroke="#EEEFE5" stroke-width="2.1" stroke-linecap="round" fill="none"/><rect x="283.1" y="284.3" width="33.8" height="22.5" rx="2.5" fill="#1B2434" stroke="#EEEFE5" stroke-width="2.1"/><rect x="286.9" y="288" width="16.9" height="2.8" fill="#8FD0A0"/><rect x="286.9" y="293" width="24.3" height="2.8" fill="#E8B187"/><rect x="286.9" y="298" width="13.5" height="2.8" fill="#8AA8D8"/><g><rect x="237.5" y="329" width="125" height="22" rx="11" fill="#22232A" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="300" y="344" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EEEFE5">you · developer</text></g><ellipse cx="560" cy="266" rx="240" ry="7" fill="#000000" opacity="0.35"/>
+<rect x="360" y="110" width="400" height="150" rx="8" fill="#22232A" stroke="#EEEFE5" stroke-width="1.8"/>
+<rect x="365" y="115" width="390" height="134" rx="4" fill="#0F100E" stroke="#EEEFE5" stroke-width="1.1"/>
+<polygon points="365,115 528.8,115 435.2,249 365,249" fill="#ffffff" opacity="0.12"/><text class="mono" x="375" y="139" font-size="11" font-weight="500" fill="#9aa0b8" xml:space="preserve">NAME                 READY  STATUS</text><text class="mono" x="375" y="157" font-size="11" font-weight="700" fill="#8FD0A0" xml:space="preserve">pod/pacman-app       1/1    Running</text><text class="mono" x="375" y="175" font-size="11" font-weight="700" fill="#E9F5E3" xml:space="preserve">service/pacman-app   LoadBalancer</text><text class="mono" x="375" y="193" font-size="11" font-weight="500" fill="#ffd479" xml:space="preserve">EXTERNAL-IP  a1b2...elb.amazonaws.com</text><rect x="369" y="252" width="382" height="3" rx="1.5" fill="#9DA193" opacity="0.45"/><g><rect x="441.5" y="281" width="237" height="22" rx="11" fill="#3D2F14" stroke="#EEEFE5" stroke-width="1.3"/>
+<text x="560" y="296" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E8B187">copy this EXTERNAL-IP → browser</text></g><path d="M266 210 L 358 210" fill="none" stroke="#EEEFE5" stroke-width="1.7" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" begin="0.00s" repeatCount="indefinite" path="M266 210 L 358 210"/></circle><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" begin="-1.10s" repeatCount="indefinite" path="M266 210 L 358 210"/></circle><text x="400" y="418" text-anchor="middle" class="cap">get all shows pod, deployment and service together — the IP is your game URL.</text></svg>

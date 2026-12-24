@@ -1,0 +1,361 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-user-and-group-management
+  title: Linux User and Group Management
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Linux User and Group Management'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
+  - type: text
+    md: Managing users and groups is a fundamental aspect of Linux system administration. This lab will guide you through creating user accounts, managing groups, assigning users to groups, and locking user accounts. These tasks are crucial for effectively controlling user access and permissions.
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Create user accounts.
+    - Create and manage groups.
+    - Assign users to primary and supplementary groups.
+    - Lock and verify user accounts.
+    - Unlock user accounts.
+    - List all users.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/Linux-user.svg
+    alt: Original screenshot from the Linux User and Group Management lab (Linux-user.svg), preserved from the source lab.
+- id: step-2-understanding-key-concepts
+  title: Understanding Key Concepts
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-2-understanding-key-concepts.svg
+    alt: 'Animated diagram for “Understanding Key Concepts” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
+  - type: heading
+    level: 3
+    text: Primary Group
+  - type: text
+    md: The primary group is the **default group** assigned to a user when they create files or directories.
+  - type: list
+    items:
+    - Every user must belong to **exactly one primary group**.
+    - By default, when creating a user, the system creates a group with the **same name as the username** and assigns it as the primary group.
+  - type: heading
+    level: 3
+    text: Supplementary Groups
+  - type: text
+    md: Supplementary groups are additional groups a user belongs to, **granting extra permissions beyond their primary group**.
+  - type: list
+    items:
+    - A user can belong to **multiple supplementary groups**.
+    - These are stored in `/etc/group`.
+  - type: text
+    md: Imagine a company where employees belong to different departments. When a new software developer joins, they are assigned to the `Developers` group as their primary group. However, they also need access to project documentation, so they are added to the `Docs` group as a supplementary group.
+  - type: heading
+    level: 3
+    text: Locking a User Account
+  - type: text
+    md: Locking a user account prevents the user from logging in without deleting their data or removing their access permanently. This is useful for temporarily restricting access.
+  - type: text
+    md: A system administrator needs to temporarily disable access for an employee who is on a long vacation. Instead of deleting their account, the admin locks it so that they cannot log in until they return.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image.png
+    alt: Original screenshot from the Linux User and Group Management lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-1.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-2.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-3.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-4.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-5.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-6.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-7.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-8.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-9.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-9.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-10.png
+    alt: Original screenshot from the Linux User and Group Management lab (image-10.png), preserved from the source lab.
+- id: step-3-lab-tasks
+  title: Lab Tasks
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-3-lab-tasks.svg
+    alt: 'Animated diagram for “Lab Tasks” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd <username>.'
+  - type: text
+    md: We will understand the whole process of creating users and groups using the example of `Poridhi` where we will create 4 users and 1 group.
+  - type: heading
+    level: 3
+    text: 1. Adding Users to the System
+  - type: text
+    md: '**Objective:** Create user accounts for employees of `Poridhi`.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo useradd <username>
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `useradd` command creates a new user.
+    - By default, a home directory is assigned unless specified otherwise.
+    - The primary group is the same as the username by default.
+  - type: text
+    md: Now we will create 4 users `nabil`, `minhaz`, `yasin`, and `fazlul`.
+  - type: command
+    lang: bash
+    code: 'sudo useradd nabil
+
+      sudo useradd minhaz
+
+      sudo useradd yasin
+
+      sudo useradd fazlul'
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: id nabil
+  - type: text
+    md: 'The output shows that `nabil` has:'
+  - type: list
+    items:
+    - '**UID 1000** (User ID) and **GID 1000** (Group ID), meaning they belong to a primary group named `nabil`.'
+    - No supplementary groups, so they only have access to resources assigned to their primary group.
+  - type: heading
+    level: 3
+    text: 2. Creating the `Poridhi-Minions` Group
+  - type: text
+    md: '**Objective:** Create a group for administrative users.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo groupadd poridhi-minions
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `groupadd` command creates a new group.
+    - Groups allow multiple users to share permissions efficiently.
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: getent group poridhi-minions
+  - type: text
+    md: 'This output shows that the group **`poridhi-minions`** exists with:'
+  - type: list
+    items:
+    - '**GID 1004** (Group ID).'
+    - No users listed, meaning no one is currently a member of this group.
+  - type: heading
+    level: 3
+    text: 3. Assigning a Primary Group to a User
+  - type: text
+    md: '**Objective:** Set `poridhi-minions` as the primary group for `nabil`.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo usermod -g poridhi-minions nabil
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `usermod` command modifies user settings.
+    - The `-g` option changes the primary group.
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: id nabil
+  - type: text
+    md: 'This output shows that:'
+  - type: list
+    items:
+    - '**`nabil`** has **UID 1000** (User ID).'
+    - '**Primary group** is now **`poridhi-minions`** with **GID 1004**.'
+    - '**Belongs only** to the **`poridhi-minions`** group (no supplementary groups).'
+  - type: text
+    md: 'We can also verify the group of nabil by:'
+  - type: command
+    lang: bash
+    code: groups nabil
+  - type: heading
+    level: 3
+    text: 4. Adding Users to a Supplementary Group
+  - type: text
+    md: '**Objective:** Add `minhaz`, `yasin`, and `fazlul` to `poridhi-minions` as a supplementary group.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo usermod -aG poridhi-minions <username>
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `-aG` option appends a user to a supplementary group without removing them from existing groups.
+    - Users in supplementary groups gain additional access privileges.
+  - type: text
+    md: '**Commands:**'
+  - type: command
+    lang: bash
+    code: 'sudo usermod -aG poridhi-minions minhaz
+
+      sudo usermod -aG poridhi-minions yasin
+
+      sudo usermod -aG poridhi-minions fazlul'
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: id minhaz
+  - type: text
+    md: 'The output shows the user `minhaz` and their group memberships:'
+  - type: list
+    items:
+    - '**`uid=1001(minhaz)`** → `minhaz` has a user ID (UID) of `1001`.'
+    - '**`gid=1001(minhaz)`** → `minhaz`''s **primary group** is `1001(minhaz)`.'
+    - '**`groups=1001(minhaz),1004(poridhi-minions)`** → `minhaz` is also a **supplementary member** of the `poridhi-minions` group (GID `1004`).'
+  - type: text
+    md: 'We can also verify the group of minhaz by:'
+  - type: command
+    lang: bash
+    code: groups minhaz
+  - type: text
+    md: 'We can also check the members of the group `poridhi-minions` by:'
+  - type: command
+    lang: bash
+    code: getent group poridhi-minions
+  - type: text
+    md: 'This output shows that:'
+  - type: list
+    items:
+    - '**Group name:** `poridhi-minions`'
+    - '**GID (Group ID):** `1004`'
+    - '**Members:** `minhaz`, `yasin`, `fazlul` (they are part of this supplementary group)'
+  - type: text
+    md: '**Note:** `nabil` is not listed as a member of `poridhi-minions` because `nabil`''s primary group is set to `poridhi-minions` (GID `1004`), rather than being added as a **supplementary group member**.'
+  - type: heading
+    level: 3
+    text: 5. Locking a User Account
+  - type: text
+    md: '**Objective:** Suppose fazlul is on a long vacation and we need to temporarily disable the user account of `fazlul` so that he cannot log in to the system.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo usermod -L fazlul
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `-L` option locks an account, preventing password-based login.
+    - The user’s data remains intact.
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: passwd -S fazlul
+  - type: text
+    md: 'The output of `passwd -S fazlul` provides the status of the user account `fazlul`:'
+  - type: list
+    items:
+    - '**`L`** → The account is **locked**, meaning the user cannot log in.'
+    - '**`02/10/2025`** → Last password change date.'
+    - '**`0`** → Minimum days before the password can be changed (0 means no restriction).'
+    - '**`99999`** → Maximum days before the password expires (99999 means never expires).'
+    - '**`7`** → Warning period (days before expiration to notify the user).'
+    - '**`-1`** → Password inactivity period (-1 means no automatic account deactivation).'
+  - type: heading
+    level: 3
+    text: 6. Unlocking a User Account
+  - type: text
+    md: '**Objective:** After fazlul''s vacation, we need to unlock his account so that he can log in to the system again.'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: bash
+    code: sudo usermod -U fazlul
+  - type: text
+    md: '**Explanation:**'
+  - type: list
+    items:
+    - The `-U` option unlocks an account.
+  - type: text
+    md: Oops! Seems like we have encountered an error. This error occurs because the user account `fazlul` does **not have a password set**, and unlocking it with `usermod -U` would leave the account passwordless (a security risk). To resolve this, you need to **set a password** for the user first.
+  - type: text
+    md: '**Set a password first:**'
+  - type: command
+    lang: bash
+    code: sudo passwd fazlul
+  - type: text
+    md: '**Then unlock the account:**'
+  - type: command
+    lang: bash
+    code: sudo usermod -U fazlul
+  - type: text
+    md: '**Verification:**'
+  - type: command
+    lang: bash
+    code: passwd -S fazlul
+  - type: text
+    md: The command `passwd -S fazlul` shows the status of the user `fazlul`'s password.
+  - type: list
+    items:
+    - '**`P`** → The account has a **usable password** (unlocked).'
+    - '**`02/10/2025`** → Date of the last password change.'
+    - '**`0`** → Minimum days required before changing the password (0 = can change anytime).'
+    - '**`99999`** → Maximum days before the password expires (99999 = password never expires).'
+    - '**`7`** → Number of days before expiration to warn the user.'
+    - '**`-1`** → Account is not set to expire.'
+  - type: text
+    md: This means `fazlul`'s account is now **active** with a password set.
+  - type: heading
+    level: 3
+    text: 7. List All Users
+  - type: text
+    md: To see all users present in a Linux system, you can check the `/etc/passwd` file, which contains user account information.
+  - type: command
+    lang: bash
+    code: cat /etc/passwd
+- id: step-4-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-4-conclusion.svg
+    alt: 'Animated recap diagram for “Linux User and Group Management”: Introduction → Understanding Key Concepts → Lab Tasks → Conclusion.'
+  - type: text
+    md: Effective user and group management is essential for maintaining security and organization in a Linux system. Through this lab, you have learned how to create user accounts, manage groups, and control access by assigning users to primary and supplementary groups. Additionally, you explored how to lock user accounts when necessary to ensure better security control and unlock them when necessary.

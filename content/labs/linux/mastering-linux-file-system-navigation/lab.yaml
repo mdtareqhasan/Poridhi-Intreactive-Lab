@@ -1,0 +1,221 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: mastering-linux-file-system-navigation
+  title: Mastering Linux File System Navigation
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 45
+  environment:
+    profile: linux-basic
+  objectives:
+  - Print and change your location with pwd and cd
+  - List directory contents, including hidden entries
+  - Create directories and files, and search the tree
+steps:
+- id: step-1-setup
+  title: 'Step 1: Set up the practice tree'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/mastering-linux-file-system-navigation/images/animated/step-1-step-1-set-up-the-practice-tree.svg
+    alt: 'Animated diagram for “Step 1: Set up the practice tree” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: mkdir -p ~/code/lab/projects/website.'
+  - type: text
+    id: intro
+    md: 'This lab uses a small directory tree under your home directory so every
+
+      navigation command has somewhere real to go.
+
+      '
+  - type: command
+    lang: bash
+    code: 'mkdir -p ~/code/lab/projects/website
+
+      mkdir -p ~/code/lab/documents/reports
+
+      mkdir -p ~/code/lab/documents/notes
+
+      echo "Hello World" > ~/code/lab/projects/website/index.html
+
+      echo "Project Plan" > ~/code/lab/documents/reports/plan.txt
+
+      echo "Meeting Notes" > ~/code/lab/documents/notes/meeting.txt
+
+      echo "Todo List" > ~/code/lab/documents/notes/todo.txt
+
+      '
+  - type: callout
+    variant: info
+    text: These commands run inside your lab environment only — nothing here touches the host.
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/File-system.svg
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (File-system.svg), preserved from the source lab.
+- id: step-2-pwd-cd
+  title: 'Step 2: Where am I? pwd and cd'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/mastering-linux-file-system-navigation/images/animated/step-2-step-2-where-am-i-pwd-and-cd.svg
+    alt: 'Animated diagram for “Step 2: Where am I? pwd and cd” (Mastering Linux File System Navigation): components — FILE ~/code/lab; ACTOR You (terminal). Action: pwd.'
+  - type: heading
+    level: 3
+    text: Print the working directory
+  - type: command
+    lang: bash
+    code: pwd
+  - type: output
+    lang: text
+    code: /home/student
+  - type: text
+    id: pwd-explain
+    md: '`pwd` prints the absolute path of where you currently stand. An absolute
+
+      path always starts at `/`, so it means the same thing no matter where you
+
+      are.
+
+      '
+  - type: heading
+    level: 3
+    text: Move around
+  - type: command
+    lang: bash
+    code: 'cd ~/code/lab
+
+      pwd
+
+      cd projects
+
+      pwd
+
+      cd ..
+
+      pwd
+
+      '
+  - type: list
+    items:
+    - '**`cd ..`** → one level up'
+    - '**`cd ~`** → your home directory'
+    - '**`cd -`** → wherever you were before'
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image.png), preserved from the source lab.
+- id: step-3-ls
+  title: 'Step 3: Listing contents with ls'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/mastering-linux-file-system-navigation/images/animated/step-3-step-3-listing-contents-with-ls.svg
+    alt: 'Animated diagram for “Step 3: Listing contents with ls” (Mastering Linux File System Navigation): components — FILE ~/code/lab; ACTOR You (terminal). Action: ls -la ~/code/lab.'
+  - type: command
+    lang: bash
+    code: ls -la ~/code/lab
+  - type: output
+    lang: text
+    code: 'drwxr-xr-x 2 student student 4096 documents
+
+      drwxr-xr-x 2 student student 4096 projects
+
+      '
+  - type: text
+    id: ls-explain
+    md: 'By default `ls` hides dotfiles. `-a` shows everything, `-l` prints a long
+
+      listing with permissions, owner, size and name.
+
+      '
+  - type: diagram
+    exhibit: filesystem-tree
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image-1.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image-2.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/Find.svg
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (Find.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image-3.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image-4.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-4.png), preserved from the source lab.
+- id: step-4-search
+  title: 'Step 4: Finding files and reading them'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/mastering-linux-file-system-navigation/images/animated/step-4-step-4-finding-files-and-reading-t.svg
+    alt: 'Animated diagram for “Step 4: Finding files and reading them” (Mastering Linux File System Navigation): components — FILE ~/code/lab; ACTOR You (terminal). Action: find ~/code/lab -name "*.txt".'
+  - type: command
+    lang: bash
+    code: find ~/code/lab -name "*.txt"
+  - type: output
+    lang: text
+    code: '/home/student/code/lab/documents/reports/plan.txt
+
+      /home/student/code/lab/documents/notes/meeting.txt
+
+      /home/student/code/lab/documents/notes/todo.txt
+
+      '
+  - type: command
+    lang: bash
+    code: cat ~/code/lab/documents/notes/todo.txt
+  - type: output
+    lang: text
+    code: Todo List
+  - type: text
+    id: search-explain
+    md: '`find <path> -name <pattern>` walks the tree and prints every matching
+
+      path. `cat` prints a file''s content to the terminal.
+
+      '
+  - type: image
+    image: /labs/linux/mastering-linux-file-system-navigation/images/original/image-5.png
+    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-5.png), preserved from the source lab.
+- id: step-5-concept
+  title: 'Step 5: Concept check'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/mastering-linux-file-system-navigation/images/animated/step-5-step-5-concept-check.svg
+    alt: 'Animated recap diagram for “Mastering Linux File System Navigation”: Set up the practice tree → Where am I? pwd and cd → Listing contents with ls → Finding files and reading them.'
+  - type: quiz
+    id: quiz-linux-pwd
+    question: What does `pwd` print?
+    options:
+    - The absolute path of the current directory
+    - The list of files in the current directory
+    - The home directory of the previous user
+    - The current process id
+    answer: 0
+  - type: quiz
+    id: quiz-linux-dotdot
+    question: Standing in `/home/student/code/lab/projects`, what does `cd ..` do?
+    options:
+    - Moves to `/home/student/code/lab`
+    - Moves to `/home/student`
+    - Moves to `/`
+    - Deletes the parent directory
+    answer: 0
+  - type: quiz
+    id: quiz-linux-ls-a
+    question: Why does `ls` hide some files until you add `-a`?
+    options:
+    - Because names starting with a dot are hidden by convention
+    - Because the files are read-only
+    - Because they belong to root
+    - Because `ls` only lists directories
+    answer: 0
+conceptCheck:
+  quizBlockIds:
+  - quiz-linux-pwd
+  - quiz-linux-dotdot
+  - quiz-linux-ls-a

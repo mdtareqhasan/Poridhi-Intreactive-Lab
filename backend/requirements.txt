@@ -1,0 +1,10 @@
+# Ranges (not pins) so the backend installs both on the VPS's Python 3.12 and on newer
+# interpreters where only recent wheels exist.
+fastapi>=0.115.6,<1
+uvicorn[standard]>=0.34.0,<1
+pydantic>=2.10.4,<3
+pyyaml>=6.0.2,<7
+sqlalchemy>=2.0.36,<3
+httpx>=0.28.1,<1
+python-multipart>=0.0.20,<1
+docker>=7.1.0,<8

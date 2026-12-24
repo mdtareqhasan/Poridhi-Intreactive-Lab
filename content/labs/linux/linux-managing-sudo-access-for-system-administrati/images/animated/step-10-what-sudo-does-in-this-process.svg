@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-label="Animated diagram for “What `sudo` Does in This Process” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo systemctl…"><title>Animated diagram for “What `sudo` Does in This Process” (Managing Sudo Access for System Administration): components —…</title>
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:2.6px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:16px;font-weight:700;fill:#EEEFE5}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{transform:scale(.94)}100%{transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#94C7A0"/></marker>
+<marker id="arrA" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#B0B3FC"/></marker>
+<marker id="arrW" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L7,4.5 L0,9 Z" fill="#E8B187"/></marker>
+</defs>
+<rect width="800" height="440" fill="url(#hatch)"/>
+<text x="30" y="34" class="ttl">Managing Sudo Access for System Administration</text>
+<text x="30" y="56" class="sty">What `sudo` Does in This Process</text>
+<rect x="694" y="16" width="76" height="24" rx="12" fill="#22231F" stroke="#B0B3FC" stroke-width="1.3"/><text x="732" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#B0B3FC">STEP 10</text>
+<g class="pop" style="animation-delay:0.00s"><rect x="30" y="160" width="175" height="150" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#EEEFE5" stroke-width="1.8"/><rect x="30" y="160" width="6" height="150" rx="3" fill="#EEEFE5"/><text x="46" y="179" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#EEEFE5">ACTOR</text><text x="46" y="200" class="lbl" font-size="15">root (admi…</text><rect x="162" y="171" width="32" height="22" rx="2" fill="#22232A" stroke="#EEEFE5" stroke-width="1.4"/><circle cx="167" cy="176" r="1.5" fill="#FF9198"/><circle cx="172" cy="176" r="1.5" fill="#E8B187"/><circle cx="177" cy="176" r="1.5" fill="#94C7A0"/><text x="167" y="187" font-size="9" font-weight="700" fill="#B0B3FC">&gt;</text><rect x="174" y="183" width="15" height="2.5" fill="#9DA193"/><path d="M159 195 L197 195 L193 200 L163 200 Z" fill="#34362E" stroke="#EEEFE5"/>
+<text x="46" y="219" class="sub mono" font-size="11">useradd · usermod</text>
+<text x="46" y="235" class="sub mono" font-size="11">passwd · chage</text>
+</g>
+<g class="pop" style="animation-delay:0.15s"><rect x="245" y="100" width="265" height="68" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="245" y="100" width="6" height="68" rx="3" fill="#C8CBBE"/><text x="261" y="119" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="261" y="140" class="lbl" font-size="13">/etc/passwd</text><path d="M466 119 L479 119 L482 123 L500 123 L500 139 L466 139 Z" fill="#E8B187" stroke="#151614"/><path d="M466 129 H500" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="261" y="159" class="sub mono" font-size="11">account + home + shell</text>
+</g>
+<g class="pop" style="animation-delay:0.27s"><rect x="245" y="182" width="265" height="68" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="245" y="182" width="6" height="68" rx="3" fill="#C8CBBE"/><text x="261" y="201" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="261" y="222" class="lbl" font-size="13">/etc/shadow</text><path d="M466 201 L479 201 L482 205 L500 205 L500 221 L466 221 Z" fill="#E8B187" stroke="#151614"/><path d="M466 211 H500" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="261" y="241" class="sub mono" font-size="11">password hash (root only)</text>
+</g>
+<g class="pop" style="animation-delay:0.39s"><rect x="245" y="264" width="265" height="68" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="245" y="264" width="6" height="68" rx="3" fill="#C8CBBE"/><text x="261" y="283" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="261" y="304" class="lbl" font-size="13">/etc/group</text><path d="M466 283 L479 283 L482 287 L500 287 L500 303 L466 303 Z" fill="#E8B187" stroke="#151614"/><path d="M466 293 H500" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="261" y="323" class="sub mono" font-size="11">groups + members</text>
+</g>
+<g class="pop" style="animation-delay:0.50s"><rect x="550" y="160" width="220" height="150" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#94C7A0" stroke-width="1.8"/><rect x="550" y="160" width="6" height="150" rx="3" fill="#94C7A0"/><text x="566" y="179" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#94C7A0">RESULT</text><text x="566" y="200" class="lbl" font-size="13">/etc/sudoers.d/</text><rect x="727" y="171" width="32" height="22" rx="2" fill="#22232A" stroke="#94C7A0" stroke-width="1.5"/><polyline points="735,182 741,188 752,176" fill="none" stroke="#94C7A0" stroke-width="2.4"/><path d="M743 193 V197 M735 199 H751" stroke="#94C7A0" stroke-width="1.6"/>
+<text x="566" y="219" class="sub mono" font-size="11">alex · shell /bin/bash</text>
+<text x="566" y="235" class="sub mono" font-size="11">can sudo: yes (wheel/sudo)</text>
+</g>
+<path d="M205 235 L245 235" fill="none" stroke="#B0B3FC" stroke-width="1.8" marker-end="url(#arrA)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M205 235 L245 235"/></circle>
+<rect x="195" y="211" width="60" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="225.0" y="225" text-anchor="middle" class="lbl" font-size="11.5" fill="#B0B3FC">creates</text>
+<path d="M510 235 L550 235" fill="none" stroke="#94C7A0" stroke-width="1.8" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M510 235 L550 235"/></circle>
+<rect x="441" y="211" width="178" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="530.0" y="225" text-anchor="middle" class="lbl" font-size="11.5" fill="#94C7A0">one account, three files</text>
+<text x="400" y="424" text-anchor="middle" class="cap" font-size="12" fill="#9DA193">An account is three files agreeing with each other — passwd, shadow and group.</text>
+<rect x="110" y="368" width="580" height="30" rx="8" fill="#22232A" stroke="#EEEFE5" stroke-width="1.4"/><circle cx="130" cy="383" r="4" fill="#94C7A0" class="health"/><text x="146" y="387" class="mono" font-size="12" fill="#EEEFE5">sudo systemctl restart sshd.service</text>
+</svg>

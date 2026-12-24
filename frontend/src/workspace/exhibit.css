@@ -1,0 +1,96 @@
+/* Exhibit styles live in workspace.css; this file holds the dark-panel overrides (§5.2). */
+.exhibit text {
+  font-family: Inter, system-ui, 'Segoe UI', sans-serif;
+}
+
+.exhibit .mono,
+.exhibit text.mono {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+.exhibit .lbl {
+  font-size: 14px;
+  font-weight: 700;
+  fill: #eeeee5;
+  paint-order: stroke fill;
+  stroke: #151614;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.exhibit .sub {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #9da193;
+  paint-order: stroke fill;
+  stroke: #151614;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.exhibit .cap {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #9da193;
+}
+
+.exhibit .health {
+  animation: exhibit-blink 2s ease-in-out infinite;
+}
+
+.exhibit .pop {
+  animation: exhibit-popin 0.55s cubic-bezier(0.32, 0.72, 0.28, 1) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.exhibit .dashanim {
+  stroke-dasharray: 7 5;
+  animation: exhibit-dashmove 1.2s linear infinite;
+}
+
+@keyframes exhibit-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes exhibit-popin {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes exhibit-dashmove {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exhibit .health,
+  .exhibit .pop,
+  .exhibit .dashanim {
+    animation: none !important;
+  }
+  .exhibit .dashanim {
+    stroke-dasharray: none;
+  }
+}
+
+.exhibit .zone-hit {
+  cursor: pointer;
+}
+
+.exhibit .zone-hit:hover > rect {
+  fill-opacity: 0.2;
+}

@@ -1,0 +1,545 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-packet-capture-and-traffic-analysis-with-tcp
+  title: Packet Capture and Traffic Analysis with `tcpdump`
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Packet Capture and Traffic Analysis with `tcpdump`'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: see the step text.'
+  - type: text
+    md: When a service is misbehaving intermittently, connection diagnostics with `ss` tell you *that* traffic is failing — but they cannot tell you *what* is actually in the packets. That is where `tcpdump` comes in. It listens on a network interface and records every packet that flows through it, letting you see the raw conversation between two hosts in real time.
+  - type: text
+    md: '`tcpdump` uses **Berkeley Packet Filter (BPF)** expressions to filter which packets it captures. BPF is a kernel-level filtering mechanism — expressions like `port 80`, `host 10.0.1.5`, or `tcp and not port 22` are compiled directly into kernel bytecode, so only matching packets ever leave the kernel. This makes `tcpdump` fast even on high-traffic interfaces.'
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Capture live packets on a network interface with `tcpdump`
+    - Use BPF filter expressions to isolate traffic by host, port, and protocol
+    - Write a capture to a `.pcap` file and read it back for offline analysis
+    - 'Interpret the basic fields in `tcpdump` output: timestamp, addresses, TCP flags, and payload length'
+    - Use `tcpdump` to answer real diagnostic questions about what a service is actually sending
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/tcpdump.svg
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (tcpdump.svg), preserved from the source lab.
+- id: step-2-the-scenario-verifying-a-service-s-t
+  title: 'The Scenario: Verifying a Service''s Traffic'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-2-the-scenario-verifying-a-service-s.svg
+    alt: 'Animated diagram for “The Scenario: Verifying a Service''s Traffic” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: see the step text.'
+  - type: text
+    md: 'The `Poridhi.io` platform team has deployed a new internal service and needs to verify two things before it goes to production:'
+  - type: list
+    items:
+    - The service is actually receiving connections on the expected port
+    - The traffic between components matches the expected protocol and payload structure
+  - type: text
+    md: Your job is to run targeted packet captures and confirm the expected behaviour — and to spot anything that looks wrong. You will generate test traffic using tools already available on the VM and capture it with `tcpdump`.
+  - type: table
+    header:
+    - What
+    - Purpose
+    rows:
+    - - '`lo`'
+      - Loopback interface — all localhost traffic flows here; safe to capture on without affecting the SSH session
+    - - '`eth0`'
+      - Primary interface carrying your SSH session — observe only
+    - - Port `9090`
+      - Simulated test service created with `netcat`
+    - - Port `8080`
+      - HTTP test service created with Python
+    - - BPF filter
+      - Kernel-level expression that controls which packets `tcpdump` captures
+    - - '`.pcap` file'
+      - Binary file format for storing captured packets; readable by `tcpdump`, Wireshark, and other tools
+  - type: callout
+    variant: warning
+    text: '**Note:** `tcpdump` only captures packets — it never modifies traffic. Running it on `eth0` is completely safe and will not affect your SSH session. For the practice captures in this lab we use `lo` (loopback), since all test traffic flows over localhost.'
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/three-way-handshake.svg
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (three-way-handshake.svg), preserved from the source lab.
+- id: step-3-part-1-understanding-packet-capture
+  title: 'Part 1: Understanding Packet Capture'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-3-part-1-understanding-packet-captur.svg
+    alt: 'Animated diagram for “Part 1: Understanding Packet Capture” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: <timestamp> <protocol> <src-ip>.<src-port> > <ds…'
+  - type: text
+    md: When you run `sudo tcpdump -i lo`, the kernel copies each packet that arrives on the loopback interface into a ring buffer in memory. `tcpdump` reads from that buffer, applies the BPF filter you specified, and prints or saves only the matching packets.
+  - type: heading
+    level: 3
+    text: How a BPF Filter Works
+  - type: text
+    md: 'A BPF filter is an expression written in `tcpdump`''s filter language. It is compiled into kernel bytecode and evaluated before any data leaves the kernel — so filtering is nearly free in terms of CPU overhead, even on busy interfaces:'
+  - type: table
+    header:
+    - Expression
+    - What it captures
+    rows:
+    - - '`port 80`'
+      - Any packet with source or destination port 80
+    - - '`host 10.0.1.5`'
+      - Any packet to or from that IP
+    - - '`tcp`'
+      - TCP packets only
+    - - '`udp port 53`'
+      - DNS queries and responses
+    - - '`tcp and port 9090`'
+      - TCP traffic on port 9090 only
+    - - '`not port 22`'
+      - Everything except SSH
+    - - '`host 10.0.1.5 and port 80`'
+      - HTTP traffic to or from a specific host
+  - type: heading
+    level: 3
+    text: Reading `tcpdump` Output
+  - type: text
+    md: 'Each line in `tcpdump` output follows this format:'
+  - type: code
+    lang: text
+    code: '<timestamp> <protocol> <src-ip>.<src-port> > <dst-ip>.<dst-port>: Flags [<flags>], seq <n>, length <n>'
+  - type: text
+    md: 'For example:'
+  - type: code
+    lang: text
+    code: '12:34:56.789012 IP 127.0.0.1.45231 > 127.0.0.1.9090: Flags [S], seq 12345678, win 65535, length 0'
+  - type: table
+    header:
+    - Field
+    - Meaning
+    rows:
+    - - '`12:34:56.789012`'
+      - Timestamp to microsecond precision
+    - - '`IP`'
+      - Protocol family (IP, IP6, ARP, etc.)
+    - - '`127.0.0.1.45231`'
+      - Source IP and port — port follows the last dot
+    - - '`127.0.0.1.9090`'
+      - Destination IP and port
+    - - '`Flags [S]`'
+      - TCP flags
+    - - '`seq 12345678`'
+      - TCP sequence number
+    - - '`length 0`'
+      - Payload length in bytes
+  - type: text
+    md: 'TCP flags to recognise:'
+  - type: table
+    header:
+    - Flag
+    - Meaning
+    rows:
+    - - '`[S]`'
+      - SYN — connection initiation
+    - - '`[S.]`'
+      - SYN-ACK — server accepting the connection
+    - - '`[.]`'
+      - ACK — acknowledgement only, no data
+    - - '`[P.]`'
+      - PSH-ACK — data is being pushed
+    - - '`[F.]`'
+      - FIN-ACK — graceful connection close
+    - - '`[R.]`'
+      - RST-ACK — abrupt connection reset
+  - type: text
+    md: A normal TCP connection always starts with `[S]` → `[S.]` → `[.]` (the three-way handshake), followed by `[P.]` packets carrying data, and ends with `[F.]` → `[.]` exchanges.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-1.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-1.png), preserved from the source lab.
+- id: step-4-part-2-exploring-your-network-traffi
+  title: 'Part 2: Exploring Your Network Traffic Baseline'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-4-part-2-exploring-your-network-traf.svg
+    alt: 'Animated diagram for “Part 2: Exploring Your Network Traffic Baseline” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo apt update && sudo apt install -…'
+  - type: text
+    md: Before generating any test traffic, take a short baseline capture of your VM. This gives you a reference point — you will see exactly how the output changes once you start the services in Part 3.
+  - type: heading
+    level: 3
+    text: 'Step 1: Capture Five Packets on the Primary Interface'
+  - type: text
+    md: 'At first, install `tcpdump` if not already installed:'
+  - type: command
+    lang: bash
+    code: sudo apt update && sudo apt install -y tcpdump
+  - type: text
+    md: 'Then, capture 5 packets on the primary interface:'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i eth0 -c 5 -n
+  - type: text
+    md: 'The flags used here:'
+  - type: table
+    header:
+    - Flag
+    - Meaning
+    rows:
+    - - '`-i eth0`'
+      - Capture on the primary interface
+    - - '`-c 5`'
+      - Stop automatically after 5 packets
+    - - '`-n`'
+      - Do not resolve hostnames or port names — shows raw IPs and numbers
+  - type: text
+    md: This tells us the VM communicates with the outside world entirely through a WireGuard tunnel, which is why no raw SSH or HTTP traffic is visible — everything is encrypted inside the VPN. The kernel dropped zero packets, meaning the system handled the capture without any performance issues.
+  - type: heading
+    level: 3
+    text: 'Step 2: Check the Loopback Interface'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 3 -n
+  - type: text
+    md: The loopback interface carries traffic between processes on the same machine. You may see a few packets from system services. This is where all test traffic in Parts 4–6 will appear once you start the services in Part 3.
+  - type: callout
+    variant: warning
+    text: '**Note:** Do not modify anything in this part. This is observation only.'
+- id: step-5-part-3-setting-up-the-lab-environmen
+  title: 'Part 3: Setting Up the Lab Environment'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-5-part-3-setting-up-the-lab-environm.svg
+    alt: 'Animated diagram for “Part 3: Setting Up the Lab Environment” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo apt update && sudo apt install -y netcat-…'
+  - type: text
+    md: We will start two services to generate capturable traffic.
+  - type: heading
+    level: 3
+    text: 'Step 1: Install Required Tools'
+  - type: command
+    lang: bash
+    code: sudo apt update && sudo apt install -y netcat-openbsd
+  - type: text
+    md: '`netcat-openbsd` gives us `nc` for creating TCP listeners and connections. `tcpdump` is already installed on the Poridhi lab VM.'
+  - type: heading
+    level: 3
+    text: 'Step 2: Start a Listener on Port 9090'
+  - type: text
+    md: 'Open a **second terminal** and start a netcat listener — this is our simulated service:'
+  - type: command
+    lang: bash
+    code: '# Terminal 2 — keep this running
+
+      nc -lk 9090'
+  - type: text
+    md: The `-l` flag puts `nc` into listen mode. `-k` keeps it alive after each client disconnects so it continues accepting new connections.
+  - type: heading
+    level: 3
+    text: 'Step 3: Start an HTTP Server on Port 8080'
+  - type: text
+    md: 'Open a **third terminal** and start Python''s built-in HTTP server:'
+  - type: command
+    lang: bash
+    code: '# Terminal 3 — keep this running
+
+      python3 -m http.server 8080'
+  - type: text
+    md: We now have two services listening on localhost. All their traffic flows over the loopback interface — ready to be captured.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-2.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-3.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-4.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/response flow.svg
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (response flow.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-5.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-5.png), preserved from the source lab.
+- id: step-6-part-4-capturing-traffic-with-tcpdum
+  title: 'Part 4: Capturing Traffic with `tcpdump`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-6-part-4-capturing-traffic-with-tcpd.svg
+    alt: 'Animated diagram for “Part 4: Capturing Traffic with `tcpdump`” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo tcpdump -i lo -n.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Capture All Traffic on the Loopback Interface'
+  - type: text
+    md: 'Back in **Terminal 1**, start a live capture:'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -n
+  - type: text
+    md: 'While the capture is running, open a fourth terminal and connect to the netcat listener:'
+  - type: command
+    lang: bash
+    code: echo "hello from tcpdump" | nc localhost 9090
+  - type: text
+    md: 'You will see the full lifecycle of the connection: the three-way handshake (`[S]` → `[S.]` → `[.]`), the data packet (`[P.]` with a non-zero length), and the teardown (`[F.]` → `[.]`). This is the complete picture of a short-lived TCP connection.'
+  - type: text
+    md: 'Press `Ctrl+C` to stop. `tcpdump` prints a summary: packets received by the filter, dropped by the kernel (buffer overflow on busy systems), and dropped by the interface driver.'
+  - type: text
+    md: We can also see the message in the netcat listener on the second terminal.
+  - type: heading
+    level: 3
+    text: 'Step 2: Limit the Capture Count'
+  - type: text
+    md: 'Running indefinitely is useful interactively but not in scripts. The `-c` flag stops the capture automatically:'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 10 -n
+  - type: text
+    md: 'Generate traffic in another terminal while this runs:'
+  - type: command
+    lang: bash
+    code: echo "test" | nc localhost 9090
+  - type: text
+    md: '`tcpdump` exits as soon as 10 packets are captured — no manual `Ctrl+C` needed. This is the standard form for automated captures in monitoring scripts.'
+  - type: heading
+    level: 3
+    text: 'Step 3: Increase Verbosity'
+  - type: text
+    md: 'By default, `tcpdump` shows one line per packet. The `-v` flag adds extra IP-layer fields (TTL, total length, IP ID):'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 5 -n -v
+  - type: text
+    md: '`-vv` adds full protocol decoding and `-vvv` is maximum verbosity. For most diagnostic work, `-v` is the right level — enough detail without being overwhelming.'
+  - type: heading
+    level: 3
+    text: 'Step 4: Show Packet Contents in ASCII'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 10 -n -A port 8080
+  - type: text
+    md: 'While this capture runs, generate an HTTP request:'
+  - type: command
+    lang: bash
+    code: curl -s http://localhost:8080 > /dev/null
+  - type: text
+    md: '`-A` prints the packet payload as ASCII after each packet header. For HTTP traffic, you will see the `GET / HTTP/1.1` request line and `HTTP/1.0 200 OK` response headers — confirming exactly what the application is sending, not just that it is sending something.'
+  - type: text
+    md: '**Why it matters**: Being able to see raw traffic in real time is the difference between guessing what an application is doing and knowing. `tcpdump` shows you the actual bytes on the wire — including headers that application-layer logs never expose.'
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-6.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-7.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-8.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-8.png), preserved from the source lab.
+- id: step-7-part-5-filtering-traffic
+  title: 'Part 5: Filtering Traffic'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-7-part-5-filtering-traffic.svg
+    alt: 'Animated diagram for “Part 5: Filtering Traffic” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo tcpdump -i lo -c 10 -n port 9090.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Filter by Port'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 10 -n port 9090
+  - type: text
+    md: 'Generate traffic on port 9090 while this runs:'
+  - type: command
+    lang: bash
+    code: echo "filtered by port" | nc localhost 9090
+  - type: text
+    md: Only packets with source or destination port `9090` appear. The HTTP server traffic on port 8080 is completely excluded — even if it is generating packets at the same time.
+  - type: heading
+    level: 3
+    text: 'Step 2: Filter by Host'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i eth0 -c 10 -n host 8.8.8.8
+  - type: text
+    md: 'Generate a DNS request while this runs:'
+  - type: command
+    lang: bash
+    code: sudo ping -c 2 8.8.8.8
+  - type: text
+    md: Only packets to or from `8.8.8.8` are shown. On a production server, replacing `8.8.8.8` with a database IP or an external API address lets you isolate exactly the traffic between two specific hosts from among thousands of concurrent flows.
+  - type: heading
+    level: 3
+    text: 'Step 3: Filter by Protocol'
+  - type: command
+    lang: bash
+    code: '# Only TCP
+
+      sudo tcpdump -i lo -c 10 -n tcp
+
+
+      # Only ICMP (ping packets)
+
+      sudo tcpdump -i eth0 -c 5 -n icmp'
+  - type: text
+    md: 'For the ICMP capture, open another terminal and run `ping -c 3 8.8.8.8` while the capture is running:'
+  - type: text
+    md: You will see the ICMP echo requests (`ICMP echo request`) and replies (`ICMP echo reply`) as separate packets (Same as Step 2 before this). Protocol filtering is the fastest way to scope a capture when you know the protocol involved but not the specific port.
+  - type: heading
+    level: 3
+    text: 'Step 4: Combine Filters with `and`, `or`, `not`'
+  - type: text
+    md: 'BPF expressions compose with boolean operators. Quoting the expression avoids shell interpretation issues:'
+  - type: command
+    lang: bash
+    code: '# TCP traffic on port 9090 only
+
+      sudo tcpdump -i lo -c 10 -n "tcp and port 9090"
+
+
+      # Port 8080 or port 9090
+
+      sudo tcpdump -i lo -c 10 -n "port 8080 or port 9090"
+
+
+      # Everything on eth0 except SSH
+
+      sudo tcpdump -i eth0 -c 10 -n "not port 22"'
+  - type: text
+    md: The `not port 22` filter is essential when capturing on `eth0`. Without it, your own SSH session floods the output with packets, making it impossible to see the traffic you are actually investigating.
+  - type: text
+    md: '**Why it matters**: On a production server with thousands of packets per second, an unfiltered `tcpdump` capture is unusable. BPF filters are the difference between a targeted diagnostic tool and an unusable firehose. Precise filter expressions are one of the highest-leverage skills in network troubleshooting.'
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-9.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-9.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-10.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-10.png), preserved from the source lab.
+- id: step-8-part-6-reading-and-writing-pcap-file
+  title: 'Part 6: Reading and Writing `.pcap` Files'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-8-part-6-reading-and-writing-pcap-fi.svg
+    alt: 'Animated diagram for “Part 6: Reading and Writing `.pcap` Files” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo tcpdump -i lo -c 20 -n -w /tmp/lab17.p…'
+  - type: text
+    md: Capturing to a file lets you investigate traffic offline, share captures with a colleague, or load them into Wireshark for graphical analysis.
+  - type: heading
+    level: 3
+    text: 'Step 1: Write a Capture to File'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i lo -c 20 -n -w /tmp/lab17.pcap
+  - type: text
+    md: 'While the capture is running, generate traffic on both services from another terminal:'
+  - type: command
+    lang: bash
+    code: 'echo "saved payload" | nc localhost 9090
+
+      curl -s http://localhost:8080 > /dev/null'
+  - type: text
+    md: When the 20-packet limit is reached, `tcpdump` stops. The file `/tmp/lab17.pcap` now contains all captured packets in standard pcap format.
+  - type: heading
+    level: 3
+    text: 'Step 2: Read a Capture File'
+  - type: command
+    lang: bash
+    code: tcpdump -r /tmp/lab17.pcap -n
+  - type: text
+    md: Reading a `.pcap` file does not require `sudo` and does not need an active interface — the data is on disk. The output looks identical to a live capture, including the original timestamps from when the packets were captured.
+  - type: heading
+    level: 3
+    text: 'Step 3: Apply Filters When Reading'
+  - type: text
+    md: 'BPF filters work exactly the same way when reading from a file as they do in live captures:'
+  - type: command
+    lang: bash
+    code: '# Show only port 9090 traffic
+
+      tcpdump -r /tmp/lab17.pcap -n port 9090
+
+
+      # Show only port 8080 traffic
+
+      tcpdump -r /tmp/lab17.pcap -n port 8080
+
+
+      # Show only SYN packets (the start of each connection)
+
+      tcpdump -r /tmp/lab17.pcap -n "tcp[tcpflags] & tcp-syn != 0"'
+  - type: text
+    md: 'The last filter uses a byte-offset expression: `tcp[tcpflags]` reads the TCP flags byte directly from the packet header, and `& tcp-syn != 0` checks whether the SYN bit is set. This isolates only the first packet of each connection — useful for counting how many distinct connections were initiated in a capture file.'
+  - type: text
+    md: '**Why it matters**: Saving captures to `.pcap` is standard practice in network diagnostics. You capture once, then apply different filters repeatedly to examine the same data from different angles — without having to reproduce the traffic.'
+  - type: image
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/original/image-11.png
+    alt: Original screenshot from the Packet Capture and Traffic Analysis with `tcpdump` lab (image-11.png), preserved from the source lab.
+- id: step-9-part-7-answering-the-investigation-q
+  title: 'Part 7: Answering the Investigation Questions'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-9-part-7-answering-the-investigation.svg
+    alt: 'Animated diagram for “Part 7: Answering the Investigation Questions” (Packet Capture and Traffic Analysis with `tcpdump`): components — NETWORK NIC · eth0; ENGINE tcpdump; RESULT packet list. Action: sudo tcpdump -i lo -c 6 -n "tcp and por…'
+  - type: text
+    md: Let's use what we have learned to answer the platform team's original questions.
+  - type: heading
+    level: 3
+    text: 'Q1: Is the service actually receiving connections on port 9090?'
+  - type: command
+    lang: bash
+    code: '# Start the capture
+
+      sudo tcpdump -i lo -c 6 -n "tcp and port 9090"
+
+
+      # Generate a connection
+
+      echo "probe" | nc localhost 9090'
+  - type: text
+    md: 'A healthy connection shows the full handshake: `[S]` → `[S.]` → `[.]`, followed by a `[P.]` packet with a non-zero length (the data), and a `[F.]` teardown. If you see `[S]` followed immediately by `[R]` (reset), the port is not actually listening — the kernel rejected the connection.'
+  - type: heading
+    level: 3
+    text: 'Q2: What does the HTTP traffic on port 8080 look like at the packet level?'
+  - type: command
+    lang: bash
+    code: 'sudo tcpdump -i lo -c 10 -n -A "tcp and port 8080"
+
+      curl -s http://localhost:8080 > /dev/null'
+  - type: text
+    md: 'The `-A` flag reveals the full HTTP conversation: the `GET / HTTP/1.1` request with `Host:` and `User-Agent:` headers, and the `HTTP/1.0 200 OK` response. This confirms what the application is actually sending — not just that it is sending something.'
+  - type: heading
+    level: 3
+    text: 'Q3: Is there any unexpected traffic leaving the server?'
+  - type: command
+    lang: bash
+    code: sudo tcpdump -i eth0 -c 20 -n "not port 22"
+  - type: text
+    md: Filtering out SSH leaves only non-SSH traffic on the primary interface. On a correctly configured server, you should see only expected traffic — WireGuard UDP packets, ICMP, and perhaps DNS. Any unexpected destination IP or an unknown high-numbered port warrants immediate investigation.
+- id: step-10-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-packet-capture-and-traffic-analysis-with-tcp/images/animated/step-10-conclusion.svg
+    alt: 'Animated recap diagram for “Packet Capture and Traffic Analysis with `tcpdump`”: Introduction → The Scenario: Verifying a Service''s Traffic → Part 1: Understanding Packet Capture → Part 2: Exploring Your Network Traffic Baseline.'
+  - type: text
+    md: 'In this lab, we used `tcpdump` to move from "something is wrong with this connection" to "here is exactly what is happening at the packet level":'
+  - type: list
+    items:
+    - '`tcpdump -i <iface>` starts a live, read-only capture on any interface without affecting the traffic it observes'
+    - BPF filter expressions (`port`, `host`, `tcp`, `not`, `and`, `or`) isolate exactly the traffic you need from a potentially noisy interface
+    - '`-A` reveals the ASCII payload — the difference between confirming a connection exists and seeing what it is actually sending'
+  - type: text
+    md: '`tcpdump` sits at the lowest level of network diagnostics — below application logs, below `ss`, below everything except the raw interface itself. When all other tools give inconclusive answers, `tcpdump` shows you the truth of what is on the wire.'

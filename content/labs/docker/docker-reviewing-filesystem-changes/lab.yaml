@@ -1,0 +1,234 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-reviewing-filesystem-changes
+  title: Reviewing filesystem changes
+  category: docker
+  module: docker
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Reviewing filesystem changes'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Reviewing filesystem changes): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
+  - type: text
+    md: In this lab, we will learn how to review filesystem changes made inside a Docker container. Docker provides a command to list all changes to the filesystem, including added, changed, or deleted files and directories.
+  - type: text
+    md: <!-- The objective of this lab is to create containers, make various modifications to their filesystems, and use the `docker container diff` command to review those changes. We will also learn how to clean up our workspace by removing the containers created during the lab. -->
+  - type: text
+    md: "When you read a file from a union filesystem, that file will be read from the topmost\n layer where it exists. If a file was not created or changed on the top layer, the read will\n fall through the layers until it reaches a layer where that file does exist. Here is a simple example:"
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/3/images/image-3.png?raw=true)'
+  - type: text
+    md: The layer functionality is hidden by the UFS. No special actions are required by the software running in a container to utilize these features. The UFS manages the complexity of handling files across multiple layers.
+  - type: text
+    md: 'Most union filesystems use something called copy-on-write, which is easier to under
+
+      stand if you think of it as copy-on-change. When a file in a read-only layer (not the
+
+      top layer) is modified, the whole file is first copied from the read-only layer into the
+
+      writable layer before the change is made.'
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/3/images/image-4.png?raw=true)'
+  - type: text
+    md: "In this illustration,\n files are added, changed, deleted, and added again over a range of three layers."
+  - type: image
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/original/image-3.png
+    alt: Original screenshot from the Reviewing filesystem changes lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/original/image-4.png
+    alt: Original screenshot from the Reviewing filesystem changes lab (image-4.png), preserved from the source lab.
+- id: step-2-task
+  title: Task
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/animated/step-2-task.svg
+    alt: 'Animated diagram for “Task” (Reviewing filesystem changes): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
+  - type: list
+    items:
+    - Create a container and `add` a new file and review changes
+    - Create another container and `delete` an existing file and review changes
+    - Create yet another container and `change` an existing file and review changes
+    - Clean up our workspace
+  - type: image
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/original/image.png
+    alt: Original screenshot from the Reviewing filesystem changes lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/original/image-1.png
+    alt: Original screenshot from the Reviewing filesystem changes lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/original/image-2.png
+    alt: Original screenshot from the Reviewing filesystem changes lab (image-2.png), preserved from the source lab.
+- id: step-3-steps
+  title: Steps
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/animated/step-3-steps.svg
+    alt: 'Animated diagram for “Steps” (Reviewing filesystem changes): components — ACTOR You (CLI); CONTAINER tweak-a. Action: docker container run --name tweak-a busybox:latest touch /H….'
+  - type: text
+    md: 'Follow these steps to complete the task:'
+  - type: list
+    items:
+    - '**Create a container and add a new file:**'
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/3/images/image.png?raw=true)'
+  - type: text
+    md: '**Command**:'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-a busybox:latest touch /HelloWorld'
+  - type: text
+    md: This command runs a new container named `tweak-a` from the `busybox:latest` image and creates an empty file named `/HelloWorld` inside the container.
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-a'
+  - type: text
+    md: 'This command lists all the changes made to the `filesystem` of the `tweak-a` container. You should see:'
+  - type: text
+    md: '**Expected Output:**'
+  - type: code
+    lang: text
+    code: '    A /HelloWorld'
+  - type: text
+    md: This indicates that the file /HelloWorld was added.
+  - type: list
+    items:
+    - '**Create another container and delete an existing file:**'
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/3/images/image-1.png?raw=true)'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-d busybox:latest rm /bin/vi'
+  - type: text
+    md: This command runs a new container named `tweak-d` from the `busybox:latest` image and deletes the file `/bin/vi`.
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-d'
+  - type: text
+    md: 'This command lists all the changes made to the `filesystem` of the `tweak-d` container. You should see:'
+  - type: text
+    md: '**Expected Output:**'
+  - type: code
+    lang: text
+    code: "    C /bin\n    D /bin/vi"
+  - type: text
+    md: This indicates that the directory `/bin` was changed and the file `/bin/vi` was deleted.
+  - type: list
+    items:
+    - '**Create yet another container and change an existing file:**'
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/3/images/image-2.png?raw=true)'
+  - type: text
+    md: '**Command:**'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-c busybox:latest touch /bin/vi'
+  - type: text
+    md: This command runs a new container named `tweak-c` from the `busybox:latest` image and updates the modification time of the file `/bin/vi`.
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-c'
+  - type: text
+    md: 'This command lists all the changes made to the `filesystem` of the `tweak-c` container. You should see:'
+  - type: text
+    md: '**Expected Output:**'
+  - type: code
+    lang: text
+    code: "    C /bin\n    C /bin/busybox"
+  - type: text
+    md: This indicates that the directories /bin and /bin/busybox were changed.
+  - type: list
+    items:
+    - '**Clean up our workspace by removing the containers:**'
+  - type: command
+    lang: sh
+    code: "    docker container rm -vf tweak-a\n    docker container rm -vf tweak-d\n    docker container rm -vf tweak-c"
+  - type: text
+    md: These commands forcefully remove the `tweak-a`,` tweak-d`, and `tweak-c` containers, cleaning up our workspace.
+- id: step-4-explanation-of-docker-container-diff
+  title: Explanation of `docker container diff` Output
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/animated/step-4-explanation-of-docker-container-di.svg
+    alt: 'Animated diagram for “Explanation of `docker container diff` Output” (Reviewing filesystem changes): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
+  - type: list
+    items:
+    - Lines that start with an `A` indicate files that were **added**.
+    - Lines that start with a `C` indicate files that were **changed**.
+    - Lines that start with a `D` indicate files that were **deleted**.
+  - type: text
+    md: By following these steps, you'll be able to track and understand filesystem changes within Docker containers. This is particularly useful for debugging and for ensuring that your containerized applications behave as expected.
+- id: step-5-commands-summary
+  title: Commands Summary
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-reviewing-filesystem-changes/images/animated/step-5-commands-summary.svg
+    alt: 'Animated recap diagram for “Reviewing filesystem changes”: Introduction → Task → Steps → Explanation of `docker container diff` Output.'
+  - type: list
+    items:
+    - '**Create a container and add a new file:**'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-a busybox:latest touch /HelloWorld'
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-a'
+  - type: list
+    items:
+    - '**Create another container and delete an existing file:**'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-d busybox:latest rm /bin/vi'
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-d'
+  - type: list
+    items:
+    - '**Create yet another container and change an existing file:**'
+  - type: command
+    lang: sh
+    code: '    docker container run --name tweak-c busybox:latest touch /bin/vi'
+  - type: list
+    items:
+    - '**Review the filesystem changes:**'
+  - type: command
+    lang: sh
+    code: '    docker container diff tweak-c'
+  - type: list
+    items:
+    - '**Clean up your workspace:**'
+  - type: command
+    lang: sh
+    code: "    docker container rm -vf tweak-a\n    docker container rm -vf tweak-d\n    docker container rm -vf tweak-c"

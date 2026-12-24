@@ -1,0 +1,293 @@
+"""Docker gateway — the ONLY module that talks to the Docker Engine (§20.2).
+
+Hardening comes from the profile (§7.3): read-only rootfs, cap drop ALL,
+no-new-privileges, user, memory/cpu/pids caps, internal network, no published ports,
+no host bind-mounts, no docker socket inside the container.
+"""
+
+from __future__ import annotations
+
+import io
+import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
+from dataclasses import dataclass
+
+from ..config import settings
+from .profiles import EnvironmentProfile
+
+_client = None
+
+
+def _docker():
+    global _client
+    if _client is None:
+        import docker  # imported lazily so unit tests never need a daemon
+
+        _client = docker.from_env()
+    return _client
+
+
+class DockerUnavailable(Exception):
+    pass
+
+
+@dataclass
+class ExecResult:
+    argv: list[str]
+    exit_code: int
+    stdout: str
+    stderr: str
+    duration_ms: int
+
+    @property
+    def timed_out(self) -> bool:
+        return self.exit_code == -1 and "timeout" in self.stderr.lower()
+
+
+def _run_kwargs(profile: EnvironmentProfile) -> dict:
+    return {
+        "image": profile.image,
+        "command": ["sleep", "infinity"],
+        "detach": True,
+        "user": profile.user,
+        "working_dir": profile.workdir,
+        "read_only": profile.read_only_rootfs,
+        "tmpfs": profile.tmpfs,
+        "cap_drop": ["ALL"],
+        "security_opt": ["no-new-privileges"],
+        "mem_limit": f"{profile.mem_limit_mb}m",
+        "nano_cpus": int(profile.cpu_limit * 1_000_000_000),
+        "pids_limit": profile.pids_limit,
+        "network": profile.network,
+        "init": True,
+        "log_config": {"Type": "json-file", "Config": {"max-size": "10m", "max-file": "3"}},
+        # No bind mounts: every path inside the lab container is ephemeral (ADR-001).
+        "volumes": {},
+        "publish_all_ports": False,
+        "auto_remove": False,
+    }
+
+
+def create_lab_container(profile: EnvironmentProfile, labels: dict[str, str]) -> str:
+    """Create + start the session container. Returns the container id (the `container_ref`)."""
+    try:
+        client = _docker()
+        container = client.containers.run(**_run_kwargs(profile), labels=labels)
+        return container.id
+    except DockerUnavailable:
+        raise
+    except Exception as exc:  # docker.errors.DockerException and friends
+        raise DockerUnavailable(f"container create failed: {exc}") from exc
+
+
+def wait_ready(container_ref: str, profile: EnvironmentProfile, timeout_s: float = 180.0) -> bool:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        result = exec_argv(container_ref, list(profile.ready_probe_argv), timeout=5)
+        if result.exit_code == 0 and "ready" in result.stdout:
+            return True
+        time.sleep(0.15)
+    return False
+
+
+class ExecTimeout(Exception):
+    """The exec did not finish inside the configured deadline."""
+
+
+# Where a stateful check must run: the student's prompt lives in the PTY's shell, and a
+# `cd` there does not change the container's configured WorkingDir. A diagration that
+# inspects the filesystem (/home/student/...) is path-agnostic and uses the profile's
+# working directory. `workdir=None` means "use the session's own working directory".
+CHECK_WORKDIR: dict[str, str | None] = {
+    "now-in-tmp": "/tmp",
+}
+
+
+def exec_argv(
+    container_ref: str,
+    argv: list[str],
+    timeout: int = 10,
+    workdir: str | None = None,
+) -> ExecResult:
+    """Fixed-argv exec inside the lab container — never a shell string from content (§9.1).
+
+    The Docker SDK's `exec_start` has no timeout argument, so the deadline is enforced
+    here with a worker thread. A hang becomes a FAIL with `stderr="timeout"`, never a
+    silent pass (Diagram 13).
+    """
+    started = time.perf_counter()
+    try:
+        container = _docker().containers.get(container_ref)
+        api = _docker().api
+        exec_id = api.exec_create(
+            container.id,
+            cmd=argv,
+            stdout=True,
+            stderr=True,
+            tty=False,
+            workdir=workdir or profile_workdir(container),
+        )["Id"]
+    except Exception as exc:
+        return ExecResult(
+            argv=argv,
+            exit_code=-1,
+            stdout="",
+            stderr=str(exc)[:400],
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(api.exec_start, exec_id)
+            output = future.result(timeout=timeout)
+        inspect = api.exec_inspect(exec_id) or {}
+        exit_code = inspect.get("ExitCode", -1)
+        stdout, stderr = _split_streams(output)
+        if inspect.get("Running") is True:
+            raise ExecTimeout
+        return ExecResult(
+            argv=argv,
+            exit_code=int(exit_code if exit_code is not None else -1),
+            stdout=stdout[:8000],
+            stderr=stderr[:8000],
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+    except (ExecTimeout, TimeoutError, FuturesTimeout):
+        return ExecResult(
+            argv=argv,
+            exit_code=-1,
+            stdout="",
+            stderr="timeout",
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+    except Exception as exc:
+        message = str(exc)
+        if "timeout" in message.lower() or "timed out" in message.lower():
+            return ExecResult(
+                argv=argv, exit_code=-1, stdout="", stderr="timeout", duration_ms=timeout * 1000
+            )
+        return ExecResult(
+            argv=argv,
+            exit_code=-1,
+            stdout="",
+            stderr=message[:400],
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+    except Exception as exc:
+        message = str(exc)
+        if "timed out" in message.lower() or "timeout" in message.lower():
+            return ExecResult(argv=argv, exit_code=-1, stdout="", stderr="timeout", duration_ms=timeout * 1000)
+        return ExecResult(
+            argv=argv,
+            exit_code=-1,
+            stdout="",
+            stderr=message[:400],
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+
+def profile_workdir(container) -> str:
+    return (container.attrs.get("Config", {}) or {}).get("WorkingDir") or "/home/student"
+
+
+_MAX_HEADER_SIZE = 1024 * 1024
+
+
+def _split_streams(output: bytes) -> tuple[str, str]:
+    """Docker multiplexes stdout/stderr as 8-byte-framed records when tty=False.
+
+    Some engine/transport combinations return the payload unframed, so this validates the
+    framing before trusting it: a frame header must carry stream id 0/1/2 and a plausible
+    size. Anything else is returned as plain output rather than silently discarded.
+    """
+    if not isinstance(output, bytes):
+        return str(output), ""
+    if not output:
+        return "", ""
+
+    stdout_buf, stderr_buf = io.BytesIO(), io.BytesIO()
+    stream = io.BytesIO(output)
+    frames = 0
+    while True:
+        header = stream.read(8)
+        if len(header) < 8:
+            break
+        stream_id = header[0]
+        size = int.from_bytes(header[4:8], "big")
+        if stream_id not in (0, 1, 2) or size > _MAX_HEADER_SIZE:
+            # Not Docker's multiplexed framing — treat the whole buffer as plain output.
+            return output.decode("utf-8", "replace"), ""
+        payload = stream.read(size)
+        (stdout_buf if stream_id == 1 else stderr_buf).write(payload)
+        frames += 1
+
+    if frames == 0:
+        return output.decode("utf-8", "replace"), ""
+    return (
+        stdout_buf.getvalue().decode("utf-8", "replace"),
+        stderr_buf.getvalue().decode("utf-8", "replace"),
+    )
+
+
+def attach_pty(container_ref: str, cols: int, rows: int):
+    """Open an interactive shell attached to the container (§20.6)."""
+    container = _docker().containers.get(container_ref)
+    return _docker().api.exec_create(
+        container.id,
+        cmd=["/bin/bash"],
+        stdin=True,
+        tty=True,
+        stdout=True,
+        stderr=True,
+        workdir=profile_workdir(container),
+    )["Id"]
+
+
+def exec_socket(exec_id: str):
+    return _docker().api.exec_start(exec_id, tty=True, socket=True, demux=False)
+
+
+def exec_write(sock, data: bytes) -> None:
+    """Write to the exec socket returned by `exec_socket`."""
+    sock.sendall(data)
+
+
+def exec_resize(exec_id: str, cols: int, rows: int) -> None:
+    try:
+        _docker().api.exec_resize(exec_id, height=rows, width=cols)
+    except Exception:
+        pass
+
+
+def remove(container_ref: str) -> None:
+    try:
+        container = _docker().containers.get(container_ref)
+        container.stop(timeout=2)
+        container.remove(force=True)
+    except Exception:
+        pass
+
+
+def list_managed_containers(label: str = "puku.session") -> list[tuple[str, dict[str, str]]]:
+    """Used by `reconcile_on_startup` (Diagram 18, F5)."""
+    try:
+        client = _docker()
+        out: list[tuple[str, dict[str, str]]] = []
+        for container in client.containers.list(all=True, filters={"label": label}):
+            out.append((container.id, dict(container.labels or {})))
+        return out
+    except Exception:
+        return []
+
+
+def container_ip(container_ref: str) -> str | None:
+    try:
+        container = _docker().containers.get(container_ref)
+        networks = (container.attrs.get("NetworkSettings") or {}).get("Networks") or {}
+        for net in networks.values():
+            if net.get("IPAddress"):
+                return net["IPAddress"]
+    except Exception:
+        pass
+    return None

@@ -1,0 +1,250 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-containerize-a-single-container-app
+  title: Containerize a Single-Container App
+  category: docker
+  module: docker
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Containerize a Single-Container App'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-containerize-a-single-container-app/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Containerize a Single-Container App): components — ACTOR You (CLI); CONTAINER my-node-app-container. Action: mkdir my-node-app.'
+  - type: text
+    md: In this guide, we will walk through the process of containerizing a simple Node.js application. Containerization involves packaging an application and all its dependencies, libraries, and configurations into a single package known as a container. This ensures the app runs consistently across different environments, whether it's your local machine, a server, or the cloud.
+  - type: text
+    md: Docker is the tool we'll use for containerization. It allows developers to automate the deployment of applications inside lightweight, portable containers. We’ll also explore how Docker layers work and their significance in the containerization process.
+  - type: heading
+    level: 3
+    text: Creating the Application Code
+  - type: text
+    md: 'First, let''s create a basic Node.js application. We will begin by creating a directory for the app and navigating into it:'
+  - type: command
+    lang: bash
+    code: 'mkdir my-node-app
+
+      cd my-node-app'
+  - type: text
+    md: 'Next, create a file named `app.js` with the following content:'
+  - type: code
+    lang: javascript
+    code: "// app.js\nconst http = require('http');\n\nconst hostname = '0.0.0.0';\nconst port = 8080;\n\nconst server = http.createServer((req, res) => {\n  res.statusCode = 200;\n  res.setHeader('Content-Type', 'text/plain');\n  res.end('Hello, World!\\n');\n});\n\nserver.listen(port, hostname, () => {\n  console.log(`Server running at http://${hostname}:${port}/`);\n});"
+  - type: text
+    md: This is a simple HTTP server that responds with "Hello, World!".
+  - type: heading
+    level: 3
+    text: Creating the Dockerfile
+  - type: text
+    md: 'A Dockerfile is a script that contains instructions for Docker to build your container image. Create a Dockerfile in the same directory with the following content:'
+  - type: code
+    lang: Dockerfile
+    code: '# Use an official Node.js runtime as the base image
+
+      FROM node:14-alpine
+
+
+      # Set the working directory
+
+      WORKDIR /usr/src/app
+
+
+      # Copy the application code
+
+      COPY app.js .
+
+
+      # Install the necessary Node.js package
+
+      RUN npm install http@0.0.1-security
+
+
+      # Expose the port the app runs on
+
+      EXPOSE 8080
+
+
+      # Define the command to run the app
+
+      CMD ["node", "app.js"]'
+  - type: list
+    items:
+    - '**FROM**: Specifies the base image (Node.js with Alpine Linux, a lightweight version of Linux).'
+    - '**WORKDIR**: Sets the working directory inside the container.'
+    - '**COPY**: Copies `app.js` from the local machine to the container.'
+    - '**RUN**: Installs the necessary Node.js package.'
+    - '**EXPOSE**: Informs Docker the container listens on port 8080.'
+    - '**CMD**: Defines the command to run the app.'
+  - type: heading
+    level: 3
+    text: Containerizing the App / Building the Image
+  - type: text
+    md: 'Now that the Dockerfile is ready, we can build the Docker image. In your terminal, run:'
+  - type: command
+    lang: bash
+    code: docker build -t my-node-app:1.0 .
+  - type: text
+    md: This command tells Docker to build an image named `my-node-app` with the version `1.0` using the current directory.
+  - type: text
+    md: 'To verify that the image was created, use the following command:'
+  - type: command
+    lang: bash
+    code: docker images
+  - type: text
+    md: This will display a list of available images.
+  - type: heading
+    level: 3
+    text: Pushing the Image (Optional)
+  - type: text
+    md: 'If you''d like to share your image, you can push it to Docker Hub. Follow these steps:'
+  - type: list
+    items:
+    - 'Log in to Docker Hub:'
+  - type: command
+    lang: bash
+    code: '    docker login'
+  - type: list
+    items:
+    - 'Tag the image with your Docker ID:'
+  - type: command
+    lang: bash
+    code: '    docker tag my-node-app:1.0 <docker-id>/my-node-app:1.0'
+  - type: list
+    items:
+    - 'Push the image:'
+  - type: command
+    lang: bash
+    code: '    docker push <docker-id>/my-node-app:1.0'
+  - type: text
+    md: This will make the image available for others to pull and use.
+  - type: heading
+    level: 3
+    text: Running the App
+  - type: text
+    md: 'To run the containerized app, execute the following command:'
+  - type: command
+    lang: bash
+    code: docker run -d --name my-node-app-container -p 80:8080 my-node-app:1.0
+  - type: list
+    items:
+    - '`-d`: Runs the container in detached mode (in the background).'
+    - '`--name`: Assigns a name to the running container.'
+    - '`-p 80:8080`: Maps port 8080 inside the container to port 80 on your machine.'
+  - type: text
+    md: 'Check that the container is running by typing:'
+  - type: command
+    lang: bash
+    code: docker ps
+  - type: text
+    md: This will list all active containers.
+  - type: heading
+    level: 3
+    text: Testing the App
+  - type: text
+    md: 'To test the app, you can use the `curl` command or open a browser and go to `http://localhost`. Using `curl`, run:'
+  - type: command
+    lang: bash
+    code: curl http://localhost:80
+  - type: heading
+    level: 3
+    text: Docker Layers and Efficiency
+  - type: text
+    md: 'Each instruction in the Dockerfile creates a layer. These layers are cached and reused during subsequent builds if the content doesn’t change, which improves build speed and reduces storage space. For example:'
+  - type: list
+    items:
+    - '**FROM** creates a base layer.'
+    - '**COPY** adds a new layer with the application files.'
+    - '**RUN** installs dependencies in a separate layer.'
+  - type: text
+    md: 'You can inspect the layers of your image by running:'
+  - type: command
+    lang: bash
+    code: docker history my-node-app:1.0
+  - type: text
+    md: This command displays each command from the Dockerfile and the corresponding layer it created.
+  - type: heading
+    level: 3
+    text: 'Optimizing Docker Images: Multi-Stage Builds'
+  - type: text
+    md: To reduce image size, you can use multi-stage builds, especially for production environments. In multi-stage builds, unnecessary files (such as development dependencies) are not included in the final image.
+  - type: text
+    md: 'Here’s an example of a multi-stage Dockerfile:'
+  - type: code
+    lang: Dockerfile
+    code: '# Stage 1: Build
+
+      FROM node:14-alpine AS builder
+
+      WORKDIR /usr/src/app
+
+      COPY app.js .
+
+      RUN npm install http@0.0.1-security
+
+
+      # Stage 2: Production
+
+      FROM node:14-alpine
+
+      WORKDIR /usr/src/app
+
+      COPY --from=builder /usr/src/app .
+
+      EXPOSE 8080
+
+      CMD ["node", "app.js"]'
+  - type: text
+    md: In this setup, the first stage builds the app, and the second stage creates a minimal image without including the build tools, reducing the final image size.
+  - type: heading
+    level: 3
+    text: Container Management and Best Practices
+  - type: text
+    md: 'You can ensure that containers automatically restart if they crash or your system reboots. Add the `--restart` flag when running your container:'
+  - type: command
+    lang: bash
+    code: docker run -d --name my-node-app-container --restart always -p 80:8080 my-node-app:1.0
+  - type: text
+    md: 'Environment variables allow you to pass dynamic configurations into your container at runtime. For example:'
+  - type: command
+    lang: bash
+    code: docker run -d -e NODE_ENV=production -p 80:8080 my-node-app:1.0
+  - type: heading
+    level: 3
+    text: Security Considerations
+  - type: list
+    items:
+    - '**Use Official Base Images**: Always start with trusted base images to reduce security risks.'
+    - '**Scan for Vulnerabilities**: Regularly scan your images for known vulnerabilities using tools like **Trivy** or **Docker Scan**.'
+    - '**Limit Privileges**: Run containers with the least privileges needed by using Docker’s security options.'
+  - type: heading
+    level: 3
+    text: Conclusion
+  - type: text
+    md: Containerizing applications with Docker ensures consistency, portability, and ease of deployment across various environments. By following best practices like using official base images, optimizing Docker layers, and employing security measures, you can create efficient and secure containerized applications.
+  - type: text
+    md: This guide provides a clear step-by-step process for containerizing a Node.js app while explaining Docker's functionality, Dockerfile instructions, and optimization strategies. Happy containerizing!
+  - type: image
+    image: /labs/docker/docker-containerize-a-single-container-app/images/original/image-1.png
+    alt: Original screenshot from the Containerize a Single-Container App lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-containerize-a-single-container-app/images/original/11.png
+    alt: Original screenshot from the Containerize a Single-Container App lab (11.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-containerize-a-single-container-app/images/original/12.png
+    alt: Original screenshot from the Containerize a Single-Container App lab (12.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-containerize-a-single-container-app/images/original/13.png
+    alt: Original screenshot from the Containerize a Single-Container App lab (13.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-containerize-a-single-container-app/images/original/14.png
+    alt: Original screenshot from the Containerize a Single-Container App lab (14.png), preserved from the source lab.

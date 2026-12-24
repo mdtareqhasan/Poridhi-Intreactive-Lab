@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-label="Animated recap diagram for “Docker Bind Mounts”: Overview of File Trees and Mount Points in Linux → Example Scenario → Solution → Conclusion."><title>Animated recap diagram for “Docker Bind Mounts”: Overview of File Trees and Mount Points in Linux → Example Scenario →…</title>
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:2.6px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:16px;font-weight:700;fill:#EEEFE5}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{transform:scale(.94)}100%{transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#94C7A0"/></marker>
+<marker id="arrA" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#B0B3FC"/></marker>
+<marker id="arrW" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L7,4.5 L0,9 Z" fill="#E8B187"/></marker>
+</defs>
+<rect width="800" height="440" fill="url(#hatch)"/>
+<text x="30" y="34" class="ttl">Docker Bind Mounts</text>
+<text x="30" y="56" class="sty">Conclusion</text>
+<rect x="694" y="16" width="76" height="24" rx="12" fill="#22231F" stroke="#B0B3FC" stroke-width="1.3"/><text x="732" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#B0B3FC">STEP 4</text>
+<path d="M55 232 L745 232" stroke="#94C7A0" stroke-width="2.4" class="dashanim" marker-end="url(#arrG)"/>
+<style>@keyframes dashmove{to{stroke-dashoffset:-24}} .dashanim{stroke-dasharray:7 5;animation:dashmove 1.2s linear infinite}</style>
+<circle cx="85" cy="232" r="10" fill="#B0B3FC" stroke="#151614" stroke-width="2"/><text x="85" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#151614">1</text>
+<g class="pop" style="animation-delay:0.00s"><rect x="28" y="105" width="164" height="66" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#EEEFE5" stroke-width="1.8"/><rect x="28" y="105" width="6" height="66" rx="3" fill="#EEEFE5"/><text x="44" y="124" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#EEEFE5">STEP</text><text x="44" y="145" class="lbl" font-size="12">Overview of File T…</text>
+</g>
+<circle cx="295" cy="232" r="10" fill="#94C7A0" stroke="#151614" stroke-width="2"/><text x="295" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#151614">2</text>
+<g class="pop" style="animation-delay:0.12s"><rect x="213.0" y="265" width="164" height="66" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#EEEFE5" stroke-width="1.8"/><rect x="213.0" y="265" width="6" height="66" rx="3" fill="#EEEFE5"/><text x="229.0" y="284" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#EEEFE5">STEP</text><text x="229.0" y="305" class="lbl" font-size="12">Example Scenario</text>
+</g>
+<circle cx="505" cy="232" r="10" fill="#E8B187" stroke="#151614" stroke-width="2"/><text x="505" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#151614">3</text>
+<g class="pop" style="animation-delay:0.24s"><rect x="423.0" y="105" width="164" height="66" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#EEEFE5" stroke-width="1.8"/><rect x="423.0" y="105" width="6" height="66" rx="3" fill="#EEEFE5"/><text x="439.0" y="124" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#EEEFE5">STEP</text><text x="439.0" y="145" class="lbl" font-size="12">Solution</text>
+</g>
+<circle cx="715" cy="232" r="10" fill="#8AA8D8" stroke="#151614" stroke-width="2"/><text x="715" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#151614">4</text>
+<g class="pop" style="animation-delay:0.36s"><rect x="633.0" y="265" width="164" height="66" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#EEEFE5" stroke-width="1.8"/><rect x="633.0" y="265" width="6" height="66" rx="3" fill="#EEEFE5"/><text x="649.0" y="284" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#EEEFE5">STEP</text><text x="649.0" y="305" class="lbl" font-size="12">Conclusion</text>
+</g>
+<text x="400" y="424" text-anchor="middle" class="cap" font-size="12" fill="#9DA193">One journey: every step above feeds the next — this recap is the whole lab.</text>
+</svg>

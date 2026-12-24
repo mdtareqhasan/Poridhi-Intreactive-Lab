@@ -1,0 +1,60 @@
+"""Runtime configuration. Values come from environment variables; no secrets in code."""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+
+class Settings:
+    def __init__(self) -> None:
+        self.app_env = os.getenv("APP_ENV", "development")
+        self.database_url = os.getenv("DATABASE_URL", "sqlite:////tmp/puku.db")
+        self.session_secret = os.getenv("SESSION_SECRET", "dev-only-change-me")
+        self.ai_provider = os.getenv("AI_PROVIDER", "local")
+        self.ai_api_key = os.getenv("AI_API_KEY", "")
+        # Primary provider (defaults: Gemini free tier via its OpenAI-compatible endpoint).
+        # Endpoint + model stay env-configurable — the adapter is provider-independent.
+        self.ai_base_url = os.getenv(
+            "AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        )
+        self.ai_model = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
+        # Backup provider, tried when the primary fails (defaults: Groq free tier).
+        self.ai_backup_api_key = os.getenv("AI_BACKUP_API_KEY", "")
+        self.ai_backup_base_url = os.getenv(
+            "AI_BACKUP_BASE_URL", "https://api.groq.com/openai/v1/chat/completions"
+        )
+        self.ai_backup_model = os.getenv("AI_BACKUP_MODEL", "openai/gpt-oss-20b")
+        self.ai_daily_token_budget = int(os.getenv("AI_DAILY_TOKEN_BUDGET", "200000"))
+        self.lab_max_concurrent = int(os.getenv("LAB_MAX_CONCURRENT", "1"))
+        self.lab_mem_limit_mb = int(os.getenv("LAB_MEM_LIMIT_MB", "1024"))
+        self.lab_cpu_limit = float(os.getenv("LAB_CPU_LIMIT", "0.5"))
+        self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "256"))
+        self.lab_network = os.getenv("LAB_NETWORK", "puku-net")
+        self.lab_image = os.getenv("LAB_IMAGE", "puku-linux-basic:dev")
+        # Bootstrap admin account created on startup when it does not exist yet.
+        # Leave ADMIN_EMAIL empty to disable. ADMIN_PASSWORD is only used for the first seed.
+        self.admin_email = os.getenv("ADMIN_EMAIL", "").strip()
+        self.admin_password = os.getenv("ADMIN_PASSWORD", "")
+        self.session_duration_min_default = int(os.getenv("SESSION_DURATION_MIN", "60"))
+        self.idle_timeout_min = int(os.getenv("SESSION_IDLE_TIMEOUT_MIN", "15"))
+        self.reaper_tick_seconds = int(os.getenv("REAPER_TICK_SECONDS", "30"))
+        self.spec_store = Path(os.getenv("SPEC_STORE", "/tmp/puku-spec-store"))
+        self.content_root = Path(
+            os.getenv("CONTENT_ROOT", str(Path(__file__).resolve().parents[2] / "content"))
+        )
+        self.log_level = os.getenv("LOG_LEVEL", "info")
+        self.cookie_name = "puku_session"
+        self.cookie_secure = self.app_env == "production"
+        # Automation convenience: auto-create a user when nobody is signed in, so the
+        # demo works before a login screen exists. Never true in production.
+        self.demo_auto_login = os.getenv("DEMO_AUTO_LOGIN", "").strip().lower() in {"1", "true", "yes"}
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

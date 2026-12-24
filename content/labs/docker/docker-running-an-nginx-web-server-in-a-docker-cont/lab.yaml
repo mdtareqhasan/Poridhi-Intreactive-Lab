@@ -1,0 +1,166 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-running-an-nginx-web-server-in-a-docker-cont
+  title: Running an NGINX Web Server in a Docker Container
+  category: docker
+  module: docker
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Running an NGINX Web Server in a Docker Container'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Running an NGINX Web Server in a Docker Container): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
+  - type: text
+    md: This guide provides step-by-step instructions to set up and run an NGINX web server inside a Docker container. NGINX is a powerful web server and reverse proxy widely used for serving static content, load balancing, and more. Docker is a platform that allows you to easily create, deploy, and run applications in containers.
+  - type: text
+    md: In this guide, we will demonstrate how to set up and run an NGINX web server inside a Docker container. By following these steps, you will learn how to pull the NGINX Docker image, configure a simple HTML file to be served by NGINX, and run the web server inside a container. Additionally, we will cover managing the NGINX container, including starting, stopping, viewing logs, and removing the container. This setup allows for a flexible and efficient way to deploy a web server using Docker’s containerization capabilities.
+  - type: image
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/original/image.png
+    alt: Original screenshot from the Running an NGINX Web Server in a Docker Container lab (image.png), preserved from the source lab.
+- id: step-2-prerequisites
+  title: Prerequisites
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/animated/step-2-prerequisites.svg
+    alt: 'Animated diagram for “Prerequisites” (Running an NGINX Web Server in a Docker Container): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
+  - type: list
+    items:
+    - '**Docker Installed**: Ensure that Docker is installed and running on your system.'
+    - '**Basic Command Line Knowledge**: Familiarity with the terminal or command prompt.'
+  - type: image
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/original/image-1.png
+    alt: Original screenshot from the Running an NGINX Web Server in a Docker Container lab (image-1.png), preserved from the source lab.
+- id: step-3-steps-to-run-nginx-in-a-docker-conta
+  title: Steps to Run NGINX in a Docker Container
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/animated/step-3-steps-to-run-nginx-in-a-docker-con.svg
+    alt: 'Animated diagram for “Steps to Run NGINX in a Docker Container” (Running an NGINX Web Server in a Docker Container): components — ACTOR You (CLI); CONTAINER my-nginx. Action: docker pull nginx.'
+  - type: heading
+    level: 3
+    text: 1. Pull the NGINX Docker Image
+  - type: text
+    md: 'First, pull the NGINX image from Docker Hub by running:'
+  - type: command
+    lang: bash
+    code: docker pull nginx
+  - type: text
+    md: This command downloads the latest NGINX image from the official Docker repository.
+  - type: heading
+    level: 3
+    text: 2. Create a Directory for NGINX Content
+  - type: text
+    md: 'Create a directory on your system to hold the NGINX configuration files and web content:'
+  - type: command
+    lang: bash
+    code: mkdir -p ~/nginx/html
+  - type: heading
+    level: 3
+    text: 3. Create a Simple HTML File
+  - type: text
+    md: 'Create a simple HTML file to be served by the NGINX web server:'
+  - type: command
+    lang: bash
+    code: echo '<h1>Hello, Docker!</h1>' > ~/nginx/html/index.html
+  - type: heading
+    level: 3
+    text: 4. Run the NGINX Container
+  - type: text
+    md: 'Run the NGINX container, mapping the local directory to the container’s web root:'
+  - type: command
+    lang: bash
+    code: docker run --name my-nginx -v ~/nginx/html:/usr/share/nginx/html:ro -p 8080:80 -d nginx
+  - type: text
+    md: '**Explanation of the command options:**'
+  - type: list
+    items:
+    - '`--name my-nginx`: Names the container **my-nginx**.'
+    - '`-v ~/nginx/html:/usr/share/nginx/html:ro`: Maps the local `~/nginx/html` directory to the container''s `/usr/share/nginx/html` directory in read-only mode.'
+    - '`-p 8080:80`: Maps port `8080` on the host to port `80` in the container.'
+    - '`-d nginx`: Runs the NGINX container in detached mode.'
+  - type: heading
+    level: 3
+    text: 5. Verify the NGINX Server
+  - type: text
+    md: 'To verify the container is running:'
+  - type: command
+    lang: bash
+    code: docker ps
+  - type: text
+    md: This command lists all running containers. You should see **my-nginx** listed.
+  - type: text
+    md: 'To verify that the NGINX server is serving your content, use:'
+  - type: command
+    lang: bash
+    code: curl http://localhost:8080
+  - type: text
+    md: 'You should see the following output:'
+  - type: code
+    lang: html
+    code: <h1>Hello, Docker!</h1>
+- id: step-4-managing-the-nginx-container
+  title: Managing the NGINX Container
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/animated/step-4-managing-the-nginx-container.svg
+    alt: 'Animated diagram for “Managing the NGINX Container” (Running an NGINX Web Server in a Docker Container): components — ACTOR You (CLI); CONTAINER web. Action: docker stop my-nginx.'
+  - type: heading
+    level: 3
+    text: Stopping the Container
+  - type: text
+    md: 'To stop the running NGINX container:'
+  - type: command
+    lang: bash
+    code: docker stop my-nginx
+  - type: heading
+    level: 3
+    text: Starting the Container
+  - type: text
+    md: 'To start the stopped container:'
+  - type: command
+    lang: bash
+    code: docker start my-nginx
+  - type: heading
+    level: 3
+    text: Viewing Container Logs
+  - type: text
+    md: 'To view the logs of the NGINX container:'
+  - type: command
+    lang: bash
+    code: docker logs my-nginx
+  - type: heading
+    level: 3
+    text: Removing the Container
+  - type: text
+    md: 'To remove the NGINX container, first ensure it is stopped:'
+  - type: command
+    lang: bash
+    code: docker stop my-nginx
+  - type: text
+    md: 'Then remove the container:'
+  - type: command
+    lang: bash
+    code: docker rm my-nginx
+- id: step-5-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/animated/step-5-conclusion.svg
+    alt: 'Animated recap diagram for “Running an NGINX Web Server in a Docker Container”: Introduction → Prerequisites → Steps to Run NGINX in a Docker Container → Managing the NGINX Container.'
+  - type: text
+    md: By following this guide, you have successfully set up and run an NGINX web server inside a Docker container. You have learned how to pull the NGINX image, configure a simple web page, and run the server in a containerized environment. Furthermore, you have been introduced to managing the container, including starting, stopping, and removing it. This streamlined approach simplifies web server deployment and management, providing a powerful way to handle web applications with ease and scalability.

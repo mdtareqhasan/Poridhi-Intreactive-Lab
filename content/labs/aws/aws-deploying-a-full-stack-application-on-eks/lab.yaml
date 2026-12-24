@@ -1,0 +1,488 @@
+specVersion: 1
+lab:
+  id: aws-deploying-a-full-stack-application-on-eks
+  title: Deploying a Full-Stack Application on EKS
+  category: aws
+  module: aws
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Deploying a Full-Stack Application on EKS'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: text
+    md: In this lab, you will deploy a full-stack Todo application on Amazon EKS. The application consists of a React frontend, a Flask backend API, and a PostgreSQL database. You will create Kubernetes manifests from scratch, deploy all components to EKS, and expose the application to the internet using a LoadBalancer Service.
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/2.svg
+    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (2.svg), preserved from the source lab.
+- id: step-2-application-architecture
+  title: Application Architecture
+  checks: []
+  blocks:
+  - type: text
+    md: 'The Todo application follows a simple three-tier architecture:'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/three-tier.svg
+    alt: Browser through LoadBalancer to React/Nginx frontend, /api proxied to Flask backend, backend reading PostgreSQL over internal ClusterIP.
+  - type: text
+    md: 'We''ll be using this project for this lab: [To-Do Application using React-Flask](https://github.com/poridhioss/todo-app-react-flask.git)'
+  - type: heading
+    level: 3
+    text: '**React Frontend**'
+  - type: text
+    md: A minimal React app built with Vite, served by Nginx. It provides the user interface for creating, completing, and deleting todos. Nginx also proxies `/api` requests to the Flask backend.
+  - type: command
+    lang: bash
+    code: 'frontend/
+
+      ├── src/
+
+      │   ├── main.jsx    # React entry point
+
+      │   └── App.jsx     # Main component
+
+      ├── index.html      # HTML shell loaded by Vite
+
+      ├── package.json    # Dependencies
+
+      ├── vite.config.js  # Vite dev server config
+
+      ├── nginx.conf      # Production Nginx config
+
+      └── Dockerfile      # Multi-stage'
+  - type: list
+    items:
+    - '**`App.jsx`** — Single component that manages todo state. Calls `fetch()` against `/api/todos` for all CRUD operations.'
+    - '**`nginx.conf`** — Serves the built React files on port 80 and reverse-proxies any `/api/` request to the Flask backend, so the frontend and backend share the same origin.'
+    - '**`Dockerfile`** — Stage 1 uses `node:20-alpine` to run `npm install && npm run build`. Stage 2 copies the built `dist/` into `nginx:alpine` and applies the custom `nginx.conf`.'
+  - type: heading
+    level: 3
+    text: '**Flask Backend**'
+  - type: text
+    md: A Python REST API built with Flask and SQLAlchemy. It exposes CRUD endpoints at `/api/todos` and a health check at `/health`. Uses Gunicorn as the production WSGI server.
+  - type: command
+    lang: bash
+    code: 'backend/
+
+      ├── app.py           # Flask app — defines model and endpoints
+
+      ├── requirements.txt # Dependencies
+
+      └── Dockerfile       # Dockerfile to build docker image'
+  - type: list
+    items:
+    - '**`app.py`** — Defines a `Todo` SQLAlchemy model (id, title, completed, created_at) and five routes:'
+    - '`GET /health` — Returns `{"status": "ok"}` for health checks.'
+    - '`GET /api/todos` — Lists all todos ordered by creation date.'
+    - '`POST /api/todos` — Creates a new todo (expects `{"title": "..."}` JSON body).'
+    - '`PUT /api/todos/<id>` — Updates a todo''s title or completed status.'
+    - '`DELETE /api/todos/<id>` — Deletes a todo.'
+    - '**`Dockerfile`** — Uses `python:3.11-slim`, installs dependencies from `requirements.txt`, and runs Gunicorn with 2 workers on port 5000.'
+  - type: heading
+    level: 3
+    text: '**PostgreSQL Database**'
+  - type: text
+    md: Stores todo items with fields for id, title, completed status, and creation timestamp. The backend auto-creates the `todos` table on startup via `db.create_all()`.
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/4.svg
+    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (4.svg), preserved from the source lab.
+- id: step-3-task-description
+  title: Task Description
+  checks: []
+  blocks:
+  - type: text
+    md: 'In this hands-on lab, we will do the following tasks:'
+  - type: list
+    items:
+    - Configure the AWS CLI
+    - Install and configure `kubectl` and `eksctl`
+    - Create an Amazon EKS cluster with a managed node group
+    - Clone the Todo app project and build Docker images
+    - Push images to Docker Hub
+    - Create Kubernetes namespace and deploy PostgreSQL
+    - Deploy the Flask backend and React frontend with a LoadBalancer Service
+    - Verify the deployment and test the application
+    - Clean up all resources
+  - type: text
+    md: The step-by-step implementation is given below.
+- id: step-4-step-1-configure-aws-cli
+  title: 'Step 1: Configure AWS CLI'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Run the following command to configure the AWS CLI with your credentials:'
+  - type: command
+    lang: bash
+    code: aws configure
+  - type: text
+    md: Provide your **AWS Access Key ID**, **Secret Access Key**, **Default region** (`ap-southeast-1`), and **Default output format** (`json`).
+- id: step-5-step-2-install-and-set-up-kubectl
+  title: 'Step 2: Install and Set Up `kubectl`'
+  checks: []
+  blocks:
+  - type: text
+    md: '`kubectl` is the command-line tool for interacting with Kubernetes clusters.'
+  - type: list
+    items:
+    - 'Download `kubectl`:'
+  - type: command
+    lang: bash
+    code: "    sudo curl --silent --location -o /usr/local/bin/kubectl \\\n      https://s3.us-west-2.amazonaws.com/amazon-eks/1.22.6/2022-03-09/bin/linux/amd64/kubectl"
+  - type: list
+    items:
+    - 'Make the binary executable:'
+  - type: command
+    lang: bash
+    code: '    sudo chmod +x /usr/local/bin/kubectl'
+  - type: list
+    items:
+    - 'Verify the installation:'
+  - type: command
+    lang: bash
+    code: '    kubectl version --short --client'
+- id: step-6-step-3-install-and-set-up-eksctl
+  title: 'Step 3: Install and Set Up `eksctl`'
+  checks: []
+  blocks:
+  - type: text
+    md: '`eksctl` is a CLI tool for creating and managing EKS clusters.'
+  - type: list
+    items:
+    - 'Download and extract `eksctl`:'
+  - type: command
+    lang: bash
+    code: "    curl --silent --location \\\n      \"https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz\" \\\n      | tar xz -C /tmp"
+  - type: list
+    items:
+    - 'Move the binary to your PATH:'
+  - type: command
+    lang: bash
+    code: '    sudo mv /tmp/eksctl /usr/local/bin'
+  - type: list
+    items:
+    - 'Verify the installation:'
+  - type: command
+    lang: bash
+    code: '    eksctl version'
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/1.svg
+    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (1.svg), preserved from the source lab.
+- id: step-7-step-4-create-an-amazon-eks-cluster
+  title: 'Step 4: Create an Amazon EKS Cluster'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Create a new EKS cluster without a node group:'
+  - type: command
+    lang: bash
+    code: "eksctl create cluster \\\n  --name todo-cluster \\\n  --version 1.35 \\\n  --region ap-southeast-1 \\\n  --zones ap-southeast-1a,ap-southeast-1b \\\n  --without-nodegroup"
+  - type: text
+    md: 'This process takes approximately 10-15 minutes. You can login to the console and checkout the created resources, such as: VPC, Subnets, Routing Tables, NAT Gateway, Internet, Gateway, EKS Cluster etc.'
+- id: step-8-step-5-create-node-group
+  title: 'Step 5: Create Node Group'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Create a managed node group to run the application workloads:'
+  - type: command
+    lang: bash
+    code: "eksctl create nodegroup \\\n  --cluster=todo-cluster \\\n  --name=todo-nodes \\\n  --region=ap-southeast-1 \\\n  --node-type=t3.medium \\\n  --managed \\\n  --nodes=2 \\\n  --nodes-min=2 \\\n  --nodes-max=3"
+  - type: text
+    md: 'After the node group is created, update your kubeconfig:'
+  - type: command
+    lang: bash
+    code: aws eks update-kubeconfig --name todo-cluster --region ap-southeast-1
+  - type: text
+    md: 'Verify the nodes are ready:'
+  - type: command
+    lang: bash
+    code: kubectl get nodes
+  - type: text
+    md: You should see 2 nodes in `Ready` state.
+  - type: text
+    md: 'Expected output:'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/verify-crud.svg
+    alt: kubectl get pods shows 1 PostgreSQL, 2 backend and 2 frontend pods all Running in todo-app.
+  - type: command
+    lang: bash
+    code: 'NAME                                               STATUS   ROLES    AGE   VERSION
+
+      ip-192-168-0-66.ap-southeast-1.compute.internal    Ready    <none>   68m   v1.35.0-33+37970203ae1a44
+
+      ip-192-168-39-31.ap-southeast-1.compute.internal   Ready    <none>   68m   v1.35.0-33+37970203ae1a44'
+- id: step-9-step-6-clone-the-todo-app-project
+  title: 'Step 6: Clone the Todo App Project'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Clone the Todo application repository:'
+  - type: command
+    lang: bash
+    code: 'git clone https://github.com/poridhioss/todo-app-react-flask.git
+
+      cd todo-app-react-flask'
+  - type: text
+    md: 'You can run and test the application using:'
+  - type: command
+    lang: bash
+    code: docker compose up -d
+  - type: text
+    md: Create a load balancer using IP and port `8080` for frontend. Access the Load balancer URL to see the application.
+- id: step-10-step-7-build-and-push-docker-images
+  title: 'Step 7: Build and Push Docker Images to Docker Hub'
+  checks: []
+  blocks:
+  - type: list
+    items:
+    - 'Log in to Docker Hub:'
+  - type: command
+    lang: bash
+    code: '    docker login'
+  - type: list
+    items:
+    - 'Build and push the **Backend** image:'
+  - type: command
+    lang: bash
+    code: "    docker build -t <DOCKER_USERNAME>/todo-backend-flask:latest ./backend\n    docker push <DOCKER_USERNAME>/todo-backend-flask:latest"
+  - type: list
+    items:
+    - 'Build and push the **Frontend** image:'
+  - type: command
+    lang: bash
+    code: "    docker build -t <DOCKER_USERNAME>/todo-backend-react:latest ./frontend\n    docker push <DOCKER_USERNAME>/todo-backend-react:latest"
+  - type: callout
+    variant: warning
+    text: '**Note:** Replace `<DOCKER_USERNAME>` with your actual Docker Hub username throughout this lab.'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/build-images.svg
+    alt: Build frontend and backend images from their Dockerfiles and push both to Docker Hub.
+- id: step-11-step-8-create-kubernetes-namespace
+  title: 'Step 8: Create Kubernetes Namespace'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Create a dedicated namespace for the Todo app:'
+  - type: command
+    lang: bash
+    code: kubectl create namespace todo-app
+- id: step-12-step-9-deploy-postgresql-database
+  title: 'Step 9: Deploy PostgreSQL Database'
+  checks: []
+  blocks:
+  - type: text
+    md: 'The PostgreSQL database requires three Kubernetes resources in a single manifest file:'
+  - type: list
+    items:
+    - '**Secret**: Stores the database credentials (`POSTGRES_USER` and `POSTGRES_PASSWORD`) as base64-encoded values. Using a Secret keeps sensitive data separate from the deployment configuration and avoids hardcoding passwords in pod specs.'
+  - type: list
+    items:
+    - '**Deployment**: Runs a single replica of the `postgres:15-alpine` image. It references the Secret for credentials, sets `POSTGRES_DB` to create the `tododb` database on startup, and mounts an `emptyDir` volume for data storage. A readiness probe uses `pg_isready` to ensure the database is accepting connections before the pod is marked as ready.'
+  - type: list
+    items:
+    - '**Service (ClusterIP)**: Exposes PostgreSQL on port 5432 internally within the cluster. The backend pods will connect to this service using the DNS name `postgres`.'
+  - type: text
+    md: 'Create a `k8s` directory to store all Kubernetes manifests:'
+  - type: command
+    lang: bash
+    code: mkdir -p k8s
+  - type: text
+    md: 'Create the PostgreSQL deployment manifest:'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/postgres-deploy.svg
+    alt: 'Secret, Deployment and ClusterIP Service in one file: credentials from the Secret, readiness probe pg_isready, DNS name postgres.'
+  - type: command
+    lang: bash
+    code: "cat <<'EOF' > k8s/postgres.yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: postgres-secret\n  namespace: todo-app\ntype: Opaque\ndata:\n  POSTGRES_USER: cG9zdGdyZXM=\n  POSTGRES_PASSWORD: cG9zdGdyZXM=\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: postgres\n  namespace: todo-app\n  labels:\n    app: postgres\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: postgres\n  template:\n    metadata:\n      labels:\n        app: postgres\n    spec:\n      containers:\n        - name: postgres\n          image: postgres:15-alpine\n          ports:\n            - containerPort: 5432\n          env:\n            - name: POSTGRES_USER\n              valueFrom:\n                secretKeyRef:\n                  name: postgres-secret\n                  key: POSTGRES_USER\n            - name: POSTGRES_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: postgres-secret\n                  key: POSTGRES_PASSWORD\n            - name: POSTGRES_DB\n              value: \"tododb\"\n          volumeMounts:\n            - name: postgres-storage\n              mountPath: /var/lib/postgresql/data\n          resources:\n            requests:\n              memory: \"128Mi\"\n              cpu: \"100m\"\n            limits:\n              memory: \"256Mi\"\n              cpu: \"250m\"\n          readinessProbe:\n            exec:\n              command:\n                - pg_isready\n                - -U\n                - postgres\n                - -d\n                - tododb\n            initialDelaySeconds: 10\n            periodSeconds: 10\n      volumes:\n        - name: postgres-storage\n          emptyDir: {}\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: postgres\n  namespace: todo-app\nspec:\n  selector:\n    app: postgres\n  ports:\n    - port: 5432\n      targetPort: 5432\n  type: ClusterIP\nEOF"
+  - type: text
+    md: 'Apply the manifest:'
+  - type: command
+    lang: bash
+    code: kubectl apply -f k8s/postgres.yaml
+  - type: text
+    md: 'Wait for the database pod to be running:'
+  - type: command
+    lang: bash
+    code: kubectl get pods -n todo-app -w
+  - type: text
+    md: Press `Ctrl+C` once the pod shows `1/1 Running`.
+- id: step-13-step-10-deploy-flask-backend
+  title: 'Step 10: Deploy Flask Backend'
+  checks: []
+  blocks:
+  - type: text
+    md: 'The backend requires two Kubernetes resources:'
+  - type: list
+    items:
+    - '**Deployment**: Runs 2 replicas of the Flask API container for availability. The `DATABASE_URL` environment variable points to the PostgreSQL Service created in the previous step (`postgres:5432`). It includes a liveness probe and a readiness probe, both hitting the `/health` endpoint — the liveness probe restarts unhealthy containers, while the readiness probe ensures traffic is only sent to pods that are ready to serve requests.'
+  - type: list
+    items:
+    - '**Service (ClusterIP)**: Exposes the backend on port 5000 internally. The frontend''s Nginx will proxy `/api` requests to this service using the DNS name `backend`.'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/backend-deploy.svg
+    alt: Backend deployment with 2 replicas resolves the database as postgres:5432 and exposes it internally as backend:5000.
+  - type: text
+    md: 'Create the backend deployment manifest:'
+  - type: command
+    lang: bash
+    code: "cat <<'EOF' > k8s/backend.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: backend\n  namespace: todo-app\n  labels:\n    app: backend\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: backend\n  template:\n    metadata:\n      labels:\n        app: backend\n    spec:\n      containers:\n        - name: backend\n          image: <DOCKER_USERNAME>/todo-backend-flask:latest\n          ports:\n            - containerPort: 5000\n          env:\n            - name: DATABASE_URL\n              value: \"postgresql://postgres:postgres@postgres:5432/tododb\"\n          resources:\n            requests:\n              memory: \"128Mi\"\n              cpu: \"100m\"\n            limits:\n              memory: \"256Mi\"\n              cpu: \"250m\"\n          livenessProbe:\n            httpGet:\n              path: /health\n              port: 5000\n            initialDelaySeconds: 30\n            periodSeconds: 30\n            timeoutSeconds: 10\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 5000\n            initialDelaySeconds: 10\n            periodSeconds: 10\n            timeoutSeconds: 5\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: backend\n  namespace: todo-app\nspec:\n  selector:\n    app: backend\n  ports:\n    - port: 5000\n      targetPort: 5000\n  type: ClusterIP\nEOF"
+  - type: callout
+    variant: warning
+    text: '**Important:** Replace `<DOCKER_USERNAME>` with your actual Docker Hub username in the `image` field before applying.'
+  - type: text
+    md: 'Apply the manifest:'
+  - type: command
+    lang: bash
+    code: kubectl apply -f k8s/backend.yaml
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/3.svg
+    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (3.svg), preserved from the source lab.
+- id: step-14-step-11-deploy-react-frontend
+  title: 'Step 11: Deploy React Frontend'
+  checks: []
+  blocks:
+  - type: text
+    md: 'The frontend requires three Kubernetes resources:'
+  - type: list
+    items:
+    - '**ConfigMap**: Contains the Nginx `default.conf` configuration. This config serves the React static files at `/`, proxies `/api/` requests to the backend Service at `http://backend:5000/api/`, and provides a `/health` endpoint for load balancer health checks. We use a ConfigMap rather than baking the config into the Docker image so that the proxy target can be adjusted for the Kubernetes environment without rebuilding.'
+  - type: list
+    items:
+    - '**Deployment**: Runs 2 replicas of the frontend container. It mounts the ConfigMap as a file at `/etc/nginx/conf.d/default.conf`, overriding the default Nginx config baked into the image. Liveness and readiness probes hit the `/health` endpoint on port 80.'
+  - type: list
+    items:
+    - '**Service (LoadBalancer)**: Unlike the other services which use ClusterIP, this service uses type `LoadBalancer` to provision an external load balancer on AWS. This is the single entry point for all user traffic — it receives requests on port 80 and forwards them to the frontend Nginx pods, which in turn serve the UI or proxy API calls to the backend.'
+  - type: text
+    md: 'Create the frontend deployment manifest:'
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/frontend-proxy.svg
+    alt: 'ConfigMap nginx.conf mounted into frontend pods: / serves React, /api/ proxied to backend:5000, LoadBalancer is the only public door.'
+  - type: command
+    lang: bash
+    code: "cat <<'EOF' > k8s/frontend.yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: frontend-nginx-config\n  namespace: todo-app\ndata:\n  default.conf: |\n    server {\n        listen 80;\n        server_name localhost;\n\n        root /usr/share/nginx/html;\n        index index.html;\n\n        location / {\n            try_files $uri $uri/ /index.html;\n        }\n\n        location /api/ {\n            proxy_pass http://backend:5000/api/;\n            proxy_set_header Host $host;\n            proxy_set_header X-Real-IP $remote_addr;\n            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        }\n\n        location /health {\n            return 200 '{\"status\":\"ok\",\"service\":\"frontend\"}';\n            add_header Content-Type application/json;\n        }\n    }\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: frontend\n  namespace: todo-app\n  labels:\n    app: frontend\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: frontend\n  template:\n    metadata:\n      labels:\n        app: frontend\n    spec:\n      containers:\n        - name: frontend\n          image: <DOCKER_USERNAME>/todo-frontend-react:latest\n          ports:\n            - containerPort: 80\n          volumeMounts:\n            - name: nginx-config\n              mountPath: /etc/nginx/conf.d/default.conf\n              subPath: default.conf\n          resources:\n            requests:\n              memory: \"64Mi\"\n              cpu: \"50m\"\n            limits:\n              memory: \"128Mi\"\n              cpu: \"100m\"\n          livenessProbe:\n            httpGet:\n              path: /health\n              port: 80\n            initialDelaySeconds: 10\n            periodSeconds: 30\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 80\n            initialDelaySeconds: 5\n            periodSeconds: 10\n      volumes:\n        - name: nginx-config\n          configMap:\n            name: frontend-nginx-config\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: frontend\n  namespace: todo-app\nspec:\n  selector:\n    app: frontend\n  ports:\n    - port: 80\n      targetPort: 80\n  type: LoadBalancer\nEOF"
+  - type: callout
+    variant: warning
+    text: '**Important:** Replace `<DOCKER_USERNAME>` with your actual Docker Hub username in the `image` field before applying.'
+  - type: text
+    md: 'Apply the manifest:'
+  - type: command
+    lang: bash
+    code: kubectl apply -f k8s/frontend.yaml
+  - type: text
+    md: 'Wait for the LoadBalancer to get an external hostname (this takes 2-3 minutes):'
+  - type: command
+    lang: bash
+    code: kubectl get svc frontend -n todo-app -w
+  - type: text
+    md: 'Once the `EXTERNAL-IP` column changes from `<pending>` to a hostname, press `Ctrl+C` and save it:'
+  - type: command
+    lang: bash
+    code: 'export APP_URL=$(kubectl get svc frontend -n todo-app -o jsonpath=''{.status.loadBalancer.ingress[0].hostname}'')
+
+      echo "Application URL: http://$APP_URL"'
+  - type: text
+    md: 'Verify all pods are running:'
+  - type: command
+    lang: bash
+    code: kubectl get pods -n todo-app
+  - type: text
+    md: 'Expected output:'
+  - type: code
+    lang: text
+    code: 'NAME                        READY   STATUS    RESTARTS   AGE
+
+      backend-xxxxx-xxxxx         1/1     Running   0          1m
+
+      backend-xxxxx-xxxxx         1/1     Running   0          1m
+
+      frontend-xxxxx-xxxxx        1/1     Running   0          30s
+
+      frontend-xxxxx-xxxxx        1/1     Running   0          30s
+
+      postgres-xxxxx-xxxxx        1/1     Running   0          2m'
+  - type: heading
+    level: 3
+    text: Network Topology
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/request-lifecycle.svg
+    alt: 'One click round trip: React UI to nginx frontend, /api proxy to Flask backend, SQL to PostgreSQL, JSON response back.'
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/image.png
+    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (image.png), preserved from the source lab.
+- id: step-15-step-12-verify-the-deployment
+  title: 'Step 12: Verify the Deployment'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Check all resources in the namespace:'
+  - type: command
+    lang: bash
+    code: kubectl get all -n todo-app
+  - type: text
+    md: 'You should see:'
+  - type: list
+    items:
+    - '**5 pods** — 1 PostgreSQL + 2 backend + 2 frontend'
+    - '**3 services** — postgres (ClusterIP), backend (ClusterIP), frontend (LoadBalancer)'
+    - '**3 deployments** — all showing READY'
+  - type: text
+    md: 'Test the application through the LoadBalancer:'
+  - type: command
+    lang: bash
+    code: "# Health check\ncurl http://$APP_URL/health\n\n# Create a todo\ncurl -X POST http://$APP_URL/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Learn Kubernetes\"}'\n\n# List todos\ncurl http://$APP_URL/api/todos"
+  - type: text
+    md: You can also open `http://<APP_URL>` in your browser to access the Todo app UI.
+- id: step-16-step-13-test-the-full-application
+  title: 'Step 13: Test the Full Application'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Let''s walk through the complete workflow using curl:'
+  - type: heading
+    level: 3
+    text: 1. Create Todos
+  - type: command
+    lang: bash
+    code: "curl -X POST http://$APP_URL/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Deploy app on EKS\"}'\n\ncurl -X POST http://$APP_URL/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Set up ALB Ingress\"}'\n\ncurl -X POST http://$APP_URL/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Write documentation\"}'"
+  - type: heading
+    level: 3
+    text: 2. List All Todos
+  - type: command
+    lang: bash
+    code: curl http://$APP_URL/api/todos
+  - type: text
+    md: You should see all 3 todos in the response.
+  - type: heading
+    level: 3
+    text: 3. Mark a Todo as Completed
+  - type: command
+    lang: bash
+    code: "curl -X PUT http://$APP_URL/api/todos/1 \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"completed\": true}'"
+  - type: heading
+    level: 3
+    text: 4. Delete a Todo
+  - type: command
+    lang: bash
+    code: curl -X DELETE http://$APP_URL/api/todos/2
+  - type: heading
+    level: 3
+    text: 5. Verify Final State
+  - type: command
+    lang: bash
+    code: curl http://$APP_URL/api/todos
+  - type: text
+    md: This confirms the full CRUD workflow is working through the LoadBalancer → Frontend (Nginx) → Backend (Flask) → PostgreSQL pipeline.
+  - type: diagram
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/recap-todo.svg
+    alt: PostgreSQL first, then backend, then frontend behind one LoadBalancer, verified by CRUD curls.
+- id: step-17-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: text
+    md: In this lab, you successfully deployed a full-stack Todo application on Amazon EKS. You built Docker images for a React frontend and Flask backend, pushed them to Docker Hub, and created Kubernetes manifests for all components including PostgreSQL, the backend API, and the frontend. The frontend was exposed to the internet using a LoadBalancer Service. This demonstrated a clean pattern for deploying web applications on EKS with health checks, resource limits, and a proper separation of frontend, backend, and database tiers.

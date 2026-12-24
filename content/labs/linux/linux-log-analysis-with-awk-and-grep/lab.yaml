@@ -1,0 +1,395 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-log-analysis-with-awk-and-grep
+  title: Log Analysis with `awk` and `grep`
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Log Analysis with `awk` and `grep`'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Log Analysis with `awk` and `grep`): components — FILE app.log; ENGINE grep; RESULT output. Action: see the step text.'
+  - type: text
+    md: A production server generates thousands of log lines per minute. Raw logs contain everything — successful requests, errors, slow responses, and suspicious activity all mixed together. Reading them line by line is impossible. The job of a log analyst is to write targeted queries that reduce thousands of lines to the handful that actually matter.
+  - type: text
+    md: In this lab, we use `grep` and `awk` — the two tools best suited for this job — to analyze a set of server access logs, extract patterns, identify bottlenecks, and produce a formatted weekly report.
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Filter logs by status code, endpoint, and IP using `grep`
+    - Parse structured log records with `awk`
+    - Count, group, and rank log entries by field value
+    - Compute metrics like error rates and average response time
+    - Build a complete log analysis report using pipes and `tee`
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/log-arch.svg
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (log-arch.svg), preserved from the source lab.
+- id: step-2-the-scenario-weekly-log-review-at-po
+  title: 'The Scenario: Weekly Log Review at `Poridhi.io`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-2-the-scenario-weekly-log-review-at.svg
+    alt: 'Animated diagram for “The Scenario: Weekly Log Review at `Poridhi.io`” (Log Analysis with `awk` and `grep`): components — FILE app.log; ENGINE grep; RESULT output. Action: see the step text.'
+  - type: text
+    md: 'The Poridhi.io API server has been running for a week. Every Monday, the ops team answers four questions before opening their backlog:'
+  - type: list
+    items:
+    - Which endpoints are getting the most traffic?
+    - Which IPs are making the most requests?
+    - How many errors occurred, and which endpoints are failing?
+    - What is the average response time — and are any endpoints slow?
+  - type: text
+    md: You have the week's access logs. Your job is to answer each question using `grep` and `awk`, then save the results as a report.
+  - type: table
+    header:
+    - What
+    - Purpose
+    rows:
+    - - '`loglab/access.log`'
+      - One week of server access logs
+    - - '`grep`'
+      - Filter by status code, endpoint, or IP
+    - - '`awk`'
+      - Count by field, rank by frequency, compute response time averages
+    - - '`loglab/report.txt`'
+      - Final summary report saved with `tee`
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/log-example.svg
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (log-example.svg), preserved from the source lab.
+- id: step-3-part-1-understanding-the-log-format
+  title: 'Part 1: Understanding the Log Format'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-3-part-1-understanding-the-log-forma.svg
+    alt: 'Animated diagram for “Part 1: Understanding the Log Format” (Log Analysis with `awk` and `grep`): components — FILE upload; ENGINE grep; RESULT output. Action: IP METHOD ENDPOINT STATUS RESPONSE_TIME.'
+  - type: text
+    md: 'Before querying data, understand its structure. Each line in the access log follows this format:'
+  - type: code
+    lang: text
+    code: IP METHOD ENDPOINT STATUS RESPONSE_TIME
+  - type: text
+    md: 'Example:'
+  - type: code
+    lang: text
+    code: 192.168.1.12 POST /api/upload 500 891ms
+  - type: table
+    header:
+    - Field
+    - '`awk` position'
+    - Meaning
+    rows:
+    - - IP address
+      - '`$1`'
+      - Client that sent the request
+    - - HTTP method
+      - '`$2`'
+      - GET, POST, DELETE, etc.
+    - - Endpoint
+      - '`$3`'
+      - The API path
+    - - Status code
+      - '`$4`'
+      - 200 = OK, 4xx = client error, 500 = server error
+    - - Response time
+      - '`$5`'
+      - Duration including `ms` suffix (e.g. `145ms`)
+  - type: text
+    md: Knowing the field positions lets you write `awk` rules without any guesswork.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-1.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-1.png), preserved from the source lab.
+- id: step-4-part-2-setting-up-the-environment
+  title: 'Part 2: Setting Up the Environment'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-4-part-2-setting-up-the-environment.svg
+    alt: 'Animated diagram for “Part 2: Setting Up the Environment” (Log Analysis with `awk` and `grep`): components — FILE access.log; ENGINE grep; RESULT output. Action: mkdir -p loglab.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Create the Working Directory'
+  - type: command
+    lang: bash
+    code: mkdir -p loglab
+  - type: heading
+    level: 3
+    text: 'Step 2: Generate the Access Log'
+  - type: command
+    lang: bash
+    code: 'cat > loglab/access.log << ''EOF''
+
+      192.168.1.10 GET /api/users 200 14ms
+
+      192.168.1.11 GET /api/orders 200 22ms
+
+      192.168.1.12 POST /api/upload 500 891ms
+
+      192.168.1.10 GET /api/users 200 12ms
+
+      192.168.1.13 DELETE /api/session 200 8ms
+
+      192.168.1.14 GET /api/reports 200 134ms
+
+      192.168.1.12 POST /api/upload 500 903ms
+
+      192.168.1.15 GET /api/users 200 10ms
+
+      192.168.1.16 GET /api/orders 200 19ms
+
+      192.168.1.10 GET /api/reports 200 128ms
+
+      192.168.1.17 POST /api/login 200 45ms
+
+      192.168.1.18 GET /api/users 200 11ms
+
+      192.168.1.11 POST /api/login 401 33ms
+
+      192.168.1.19 GET /api/orders 200 24ms
+
+      192.168.1.12 POST /api/upload 500 1024ms
+
+      192.168.1.20 GET /api/users 200 9ms
+
+      192.168.1.21 GET /api/reports 200 141ms
+
+      192.168.1.10 DELETE /api/session 200 7ms
+
+      192.168.1.22 GET /api/users 200 13ms
+
+      192.168.1.23 POST /api/login 200 42ms
+
+      192.168.1.11 GET /api/orders 404 15ms
+
+      192.168.1.24 GET /api/users 200 8ms
+
+      192.168.1.12 POST /api/upload 500 987ms
+
+      192.168.1.25 GET /api/reports 200 119ms
+
+      192.168.1.14 GET /api/users 200 11ms
+
+      192.168.1.10 POST /api/login 200 38ms
+
+      192.168.1.26 GET /api/orders 200 21ms
+
+      192.168.1.27 GET /api/users 200 10ms
+
+      192.168.1.12 POST /api/upload 500 1102ms
+
+      192.168.1.28 GET /api/reports 200 136ms
+
+      192.168.1.10 GET /api/users 200 9ms
+
+      192.168.1.11 GET /api/orders 404 18ms
+
+      192.168.1.29 POST /api/upload 500 874ms
+
+      192.168.1.30 GET /api/users 200 12ms
+
+      192.168.1.10 GET /api/reports 200 122ms
+
+      192.168.1.12 POST /api/upload 500 1201ms
+
+      192.168.1.31 GET /api/orders 200 23ms
+
+      192.168.1.32 GET /api/users 200 14ms
+
+      192.168.1.11 POST /api/login 401 29ms
+
+      192.168.1.10 GET /api/users 200 10ms
+
+      EOF'
+  - type: text
+    md: 'Verify the file:'
+  - type: command
+    lang: bash
+    code: wc -l loglab/access.log
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-2.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-3.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-4.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-5.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-6.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-6.png), preserved from the source lab.
+- id: step-5-part-3-filtering-logs-with-grep
+  title: 'Part 3: Filtering Logs with `grep`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-5-part-3-filtering-logs-with-grep.svg
+    alt: 'Animated diagram for “Part 3: Filtering Logs with `grep`” (Log Analysis with `awk` and `grep`): components — FILE access.log; ENGINE grep; RESULT output. Action: grep " 500 " loglab/access.log.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Filter by Status Code'
+  - type: text
+    md: 'Get all 500 server errors:'
+  - type: command
+    lang: bash
+    code: grep " 500 " loglab/access.log
+  - type: text
+    md: The spaces around `500` prevent false matches against IP addresses or response times that might contain `500`.
+  - type: text
+    md: 'Get all non-200 responses (errors and other codes):'
+  - type: command
+    lang: bash
+    code: grep -v " 200 " loglab/access.log
+  - type: text
+    md: Here, `-v` inverts the match — returning lines that do NOT contain ` 200 `.
+  - type: heading
+    level: 3
+    text: 'Step 2: Filter by Endpoint or IP'
+  - type: text
+    md: 'Find all requests to `/api/upload`:'
+  - type: command
+    lang: bash
+    code: grep "/api/upload" loglab/access.log
+  - type: text
+    md: 'Find all failed login attempts:'
+  - type: command
+    lang: bash
+    code: grep "/api/login" loglab/access.log | grep -v " 200 "
+  - type: text
+    md: Piping two `grep` commands narrows the result in two passes — first by endpoint, then by status.
+  - type: heading
+    level: 3
+    text: 'Step 3: Count Error Events'
+  - type: command
+    lang: bash
+    code: '# Total 500 errors
+
+      grep -c " 500 " loglab/access.log
+
+
+      # Total 4xx errors
+
+      grep -cE " 4[0-9]{2} " loglab/access.log'
+  - type: text
+    md: '`-E` enables extended regex — `4[0-9]{2}` matches any three-digit code starting with 4.'
+  - type: text
+    md: '**Why it matters**: `grep` quickly isolates the events you care about before handing the result to `awk`. On a 10-million-line log, filtering first makes a significant difference.'
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/awk-count.svg
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (awk-count.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-7.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-8.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-9.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-9.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-10.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-10.png), preserved from the source lab.
+- id: step-6-part-4-analyzing-logs-with-awk
+  title: 'Part 4: Analyzing Logs with `awk`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-6-part-4-analyzing-logs-with-awk.svg
+    alt: 'Animated diagram for “Part 4: Analyzing Logs with `awk`” (Log Analysis with `awk` and `grep`): components — FILE access.log; ENGINE grep; RESULT output. Action: awk ''{count[$3]++} END {for (ep in count) print count[ep],….'
+  - type: heading
+    level: 3
+    text: 'Step 1: Count Requests per Endpoint'
+  - type: command
+    lang: bash
+    code: awk '{count[$3]++} END {for (ep in count) print count[ep], ep}' loglab/access.log | sort -rn
+  - type: text
+    md: For each line, `count[$3]++` increments the counter for that endpoint. The `END` block runs after all lines are processed and prints every entry. `sort -rn` ranks from highest to lowest.
+  - type: heading
+    level: 3
+    text: 'Step 2: Find the Top Clients by Request Volume'
+  - type: command
+    lang: bash
+    code: awk '{count[$1]++} END {for (ip in count) print count[ip], ip}' loglab/access.log | sort -rn | head -5
+  - type: text
+    md: Here, we count by IP address (`$1`) instead of endpoint. The top IPs might indicate heavy users or potential abuse. `head -5` limits the output to the top 5 clients.
+  - type: text
+    md: An IP with unusually high traffic might indicate a scraper, a misconfigured retry loop, or a legitimate heavy user that needs rate-limiting.
+  - type: heading
+    level: 3
+    text: 'Step 3: Count Errors per Endpoint'
+  - type: text
+    md: Which endpoints are producing 500 errors?
+  - type: command
+    lang: bash
+    code: awk '$4 == 500 {count[$3]++} END {for (ep in count) print count[ep], ep}' loglab/access.log | sort -rn
+  - type: text
+    md: Here, `$4 == 500` is a row filter — only lines where the status field equals 500 are counted. This quickly identifies which endpoints are failing most often.
+  - type: heading
+    level: 3
+    text: 'Step 4: Calculate Average Response Time per Endpoint'
+  - type: text
+    md: 'Response times are stored as `891ms` — strip the `ms` suffix using `gsub` before doing arithmetic:'
+  - type: command
+    lang: bash
+    code: "awk '{gsub(/ms/, \"\", $5); sum[$3] += $5; count[$3]++} END {for (ep in sum) printf \"%.1fms  %s\\n\", sum[ep]/count[ep], ep}' \\\n  loglab/access.log | sort -rn"
+  - type: text
+    md: '`gsub(/ms/, "", $5)` removes `ms` from field 5 in-place, converting `891ms` to `891` so arithmetic works. `sum[$3] += $5` accumulates total response time per endpoint, while `count[$3]++` counts requests. The `END` block computes and prints the average response time for each endpoint.'
+  - type: text
+    md: '**Why it matters**: `awk` turns a raw log into a statistical summary in a single pass. The same technique works on any structured log — nginx, Apache, application logs — as long as you know the field positions.'
+  - type: image
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/original/image-11.png
+    alt: Original screenshot from the Log Analysis with `awk` and `grep` lab (image-11.png), preserved from the source lab.
+- id: step-7-part-5-building-the-weekly-report
+  title: 'Part 5: Building the Weekly Report'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-7-part-5-building-the-weekly-report.svg
+    alt: 'Animated diagram for “Part 5: Building the Weekly Report” (Log Analysis with `awk` and `grep`): components — FILE access.log; ENGINE grep; RESULT output. Action: {.'
+  - type: text
+    md: 'Combine everything into one report that answers all four questions from the scenario. Use `tee` to display and save simultaneously:'
+  - type: command
+    lang: bash
+    code: "{\n  echo \"=== Weekly Access Log Report ===\"\n\n  echo \"\"\n  echo \"--- Total Requests ---\"\n  wc -l < loglab/access.log\n\n  echo \"\"\n  echo \"--- Top 5 Endpoints by Traffic ---\"\n  awk '{count[$3]++} END {for (ep in count) print count[ep], ep}' loglab/access.log | sort -rn | head -5\n\n  echo \"\"\n  echo \"--- Top 5 Clients by Request Volume ---\"\n  awk '{count[$1]++} END {for (ip in count) print count[ip], ip}' loglab/access.log | sort -rn | head -5\n\n  echo \"\"\n  echo \"--- Error Count by Status Code ---\"\n  awk '$4 != 200 {count[$4]++} END {for (code in count) print count[code], code}' loglab/access.log | sort -rn\n\n  echo \"\"\n  echo \"--- Average Response Time by Endpoint ---\"\n  awk '{gsub(/ms/, \"\", $5); sum[$3] += $5; count[$3]++} END {for (ep in sum) printf \"%.1fms  %s\\n\", sum[ep]/count[ep], ep}' \\\n    loglab/access.log | sort -rn\n\n} | tee loglab/report.txt"
+  - type: text
+    md: 'Verify the report was saved:'
+  - type: command
+    lang: bash
+    code: cat loglab/report.txt
+  - type: text
+    md: '**Why it matters**: A single command block that generates a formatted, saved report is more useful than running individual queries and reading output manually. Once built, this becomes a script you run every Monday morning — or a cron job that runs automatically.'
+- id: step-8-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-log-analysis-with-awk-and-grep/images/animated/step-8-conclusion.svg
+    alt: 'Animated recap diagram for “Log Analysis with `awk` and `grep`”: Introduction → The Scenario: Weekly Log Review at `Poridhi.io` → Part 1: Understanding the Log Format → Part 2: Setting Up the Environment.'
+  - type: text
+    md: 'In this lab, we turned raw access logs into a structured weekly report using only two tools:'
+  - type: list
+    items:
+    - '`grep` filtered the log down to specific status codes, endpoints, and IPs'
+    - '`awk` parsed the structured fields, counted occurrences, and computed response time averages'
+    - Combining them with pipes and `tee` produced a single, reusable reporting command
+  - type: text
+    md: Real log analysis at scale follows exactly this pattern — filter first with `grep` to reduce volume, then process the filtered output with `awk` to extract meaning. The commands you built here translate directly to nginx logs, Apache logs, or any other line-structured log format.

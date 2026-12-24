@@ -1,0 +1,149 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-exploring-docker-image-layers-and-size-manag
+  title: Exploring Docker Image Layers and Size Management
+  category: docker
+  module: docker
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Exploring Docker Image Layers and Size Management'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-exploring-docker-image-layers-and-size-manag/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Exploring Docker Image Layers and Size Management): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: see the step text.'
+  - type: text
+    md: Docker images are built from layers, where each layer represents a set of filesystem changes. The size of an image on disk is the sum of the sizes of its component layers. Docker allows you to commit changes to a running container, creating new image layers.
+  - type: text
+    md: This lab will guide you through these concepts with hands-on practices, focusing on creating and modifying a Docker image with ubuntu as the base image. You will install and remove software within containers, observe the changes in image sizes, and understand the impact of Docker's Union File System (UFS) on image size.
+  - type: text
+    md: '![alt text]( https://github.com/poridhiEng/poridhi-labs/blob/main/Poridhi%20Labs/Docker%20Labs/Docker%20in%20Action/Chapter%2007/5/images/image.png?raw=true)'
+  - type: image
+    image: /labs/docker/docker-exploring-docker-image-layers-and-size-manag/images/original/image.png
+    alt: Original screenshot from the Exploring Docker Image Layers and Size Management lab (image.png), preserved from the source lab.
+- id: step-2-task-building-and-modifying-docker-i
+  title: 'Task: Building and Modifying Docker Images'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-exploring-docker-image-layers-and-size-manag/images/animated/step-2-task-building-and-modifying-docker.svg
+    alt: 'Animated diagram for “Task: Building and Modifying Docker Images” (Exploring Docker Image Layers and Size Management): components — FILE Dockerfile + context; ENGINE docker build; RESULT nginx:latest. Action: see the step text.'
+  - type: text
+    md: Here, you will create a Docker image from the official Ubuntu image, install Git within a container, and commit the changes to create a new image. You will then modify this image by removing Git and observe how Docker manages image layers and size.
+- id: step-3-steps
+  title: 'Steps:'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-exploring-docker-image-layers-and-size-manag/images/animated/step-3-steps.svg
+    alt: 'Animated diagram for “Steps:” (Exploring Docker Image Layers and Size Management): components — FILE Dockerfile + context; ENGINE docker build; RESULT ubuntu. Action: docker pull ubuntu.'
+  - type: text
+    md: '**Pull the Ubuntu Image:**'
+  - type: text
+    md: Pull the `ubuntu` image from Docker Hub.
+  - type: command
+    lang: sh
+    code: docker pull ubuntu
+  - type: text
+    md: This command fetches the latest `ubuntu` image from Docker Hub and stores it in your local Docker repository.
+  - type: text
+    md: '**Create a Container and Install Git:**'
+  - type: text
+    md: Create a container from the `ubuntu` image and install Git.
+  - type: command
+    lang: sh
+    code: 'docker run -d --name ubuntu-git-container ubuntu sleep infinity
+
+      docker exec -it ubuntu-git-container apt-get update
+
+      docker exec -it ubuntu-git-container apt-get install -y git'
+  - type: text
+    md: These commands run a container named `ubuntu-git-container` from the `ubuntu` image and install Git inside the container. The `sleep infinity` command keeps the container running. The `apt-get update` and `apt-get install -y git` commands update the package list and install Git, respectively.
+  - type: text
+    md: '**Commit the Changes to Create a New Image:**'
+  - type: text
+    md: Commit the container to create a new image with Git installed.
+  - type: command
+    lang: sh
+    code: 'docker commit ubuntu-git-container ubuntu-git:1.0
+
+      docker tag ubuntu-git:1.0 ubuntu-git:latest'
+  - type: text
+    md: These commands commit the current state of the `ubuntu-git-container` container to a new image named `ubuntu-git` with a tag `1.0`, and then tag this image as `latest`.
+  - type: text
+    md: '**Check Image Sizes:**'
+  - type: text
+    md: Check the sizes of all the images created.
+  - type: command
+    lang: sh
+    code: docker images
+  - type: text
+    md: 'Expected output:'
+  - type: command
+    lang: bash
+    code: 'term@ubuntu-71gmcp-db867df5c-4ddm9:~$ docker images
+
+      REPOSITORY   TAG       IMAGE ID       CREATED         SIZE
+
+      ubuntu-git   1.0       2c0f3da09652   6 seconds ago   198MB
+
+      ubuntu-git   latest    2c0f3da09652   6 seconds ago   198MB
+
+      ubuntu       latest    17c0145030df   7 days ago      76.2MB'
+  - type: text
+    md: '**Remove Git:**'
+  - type: text
+    md: Create a new container from the `ubuntu-git` image and remove Git.
+  - type: command
+    lang: sh
+    code: docker run --name ubuntu-git-remove --entrypoint /bin/bash ubuntu-git:latest -c "apt-get remove -y git"
+  - type: text
+    md: This command runs a container named `ubuntu-git-remove` from the `ubuntu-git:latest` image with an entrypoint set to `/bin/bash`, and removes Git from the container.
+  - type: text
+    md: '**Commit the Changes to Create a New Image with Git Removed:**'
+  - type: text
+    md: Commit the container to create a new image with Git removed.
+  - type: command
+    lang: sh
+    code: 'docker commit ubuntu-git-remove ubuntu-git:2.0
+
+      docker tag ubuntu-git:2.0 ubuntu-git:latest'
+  - type: text
+    md: These commands commit the current state of the `ubuntu-git-remove` container to a new image named `ubuntu-git:removed` and reassign the `latest` tag to this new image.
+  - type: text
+    md: '**Check Image Sizes:**'
+  - type: text
+    md: Check the sizes of all the images created.
+  - type: command
+    lang: sh
+    code: docker images
+  - type: text
+    md: 'Expected output:'
+  - type: command
+    lang: bash
+    code: 'term@ubuntu-71gmcp-db867df5c-4ddm9:~$ docker images
+
+      REPOSITORY   TAG       IMAGE ID       CREATED          SIZE
+
+      ubuntu-git   2.0       6acdc1e0df8e   7 seconds ago    198MB
+
+      ubuntu-git   latest    6acdc1e0df8e   7 seconds ago    198MB
+
+      ubuntu-git   1.0       2c0f3da09652   51 seconds ago   198MB
+
+      ubuntu       latest    17c0145030df   7 days ago       76.2MB'
+  - type: text
+    md: "Notice that even though you removed Git, the image actually same in size.\n Although you could examine the specific changes with `docker diff`, you should be\n quick to realize that the reason for the increase has to do with the union file system."
+  - type: text
+    md: "Remember, UFS will mark a file as deleted by actually adding a file to the top layer.\n The original file and any copies that existed in other layers will still be present in the\n image.  When a file is deleted, a delete record is written to the top layer, which overshadows\n any versions of that file on lower layers."
+  - type: text
+    md: "It’s important to minimize image size for the sake of the people and systems\n that will be consuming your images. If you can avoid causing long download times and\n significant disk usage with smart image creation, then your consumers will benefit."

@@ -1,0 +1,128 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../api/client';
+import type { LabGroupModule } from '../api/types';
+import { Icon } from '../components/Icon';
+import { LabCard } from './LabCard';
+import './grid.css';
+
+/** S5 module page: meta row, search, Grid/Canvas switch, card grid + MODULES sidebar (S7a). */
+export function ModulePage() {
+  const { group = 'puku-lab-test', module = 'test-labs' } = useParams();
+  const [params, setParams] = useSearchParams();
+  const [data, setData] = useState<LabGroupModule | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const view = params.get('state') === 'canvas' ? 'canvas' : 'grid';
+
+  useEffect(() => {
+    setData(null);
+    setError(null);
+    api
+      .get<LabGroupModule>(`/lab-groups/${group}/${module}`)
+      .then(setData)
+      .catch((e: Error) => setError(e.message));
+  }, [group, module]);
+
+  const labs = useMemo(() => {
+    const all = data?.labs ?? [];
+    const q = query.trim().toLowerCase();
+    return q ? all.filter((l) => `${l.title} ${l.category} ${l.level}`.toLowerCase().includes(q)) : all;
+  }, [data, query]);
+
+  const total = data?.labs.length ?? 0;
+  const minutes = (data?.labs ?? []).reduce((sum, l) => sum + l.durationMin, 0);
+  const budget = total * 40;
+
+  if (error) {
+    return (
+      <div className="page">
+        <div className="empty-state dot-grid">Could not load the lab grid: {error}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page">
+      <div className="crumbs">
+        <Link to="/app/lab-groups">Lab groups</Link>
+        <span className="sep">/</span>
+        <span>{group}</span>
+        <span className="sep">/</span>
+        <span>{module}</span>
+      </div>
+
+      <div className="page-title-row">
+        <span className="chip">{module}</span>
+        <h1 className="page-title">Lab Groups</h1>
+      </div>
+      <p className="page-sub">Choose a lab and start your hands-on learning journey.</p>
+
+      <div className="meta-row">
+        <span>{total} labs</span>
+        <span className="bar" aria-hidden="true">
+          <i style={{ width: total ? '0%' : '0%' }} />
+        </span>
+        <span>0 of {total} labs</span>
+        <span className="machine">
+          <Icon name="clock" size={14} />
+          {budget - minutes}h of {budget}h machine time left
+        </span>
+      </div>
+
+      <div className="toolbar">
+        <div className="segmented" role="group" aria-label="View mode">
+          <button aria-pressed={view === 'grid'} onClick={() => setParams({ state: 'grid' })}>
+            Grid
+          </button>
+          <button aria-pressed={view === 'canvas'} onClick={() => setParams({ state: 'canvas' })}>
+            Canvas
+          </button>
+        </div>
+        <label className="search-field">
+          <Icon name="search" size={15} />
+          <span className="sr-only">Search labs</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search labs"
+            type="search"
+          />
+        </label>
+      </div>
+
+      <div className="lab-layout">
+        <div>
+          {!data ? (
+            <div className="empty-state dot-grid">Loading labs…</div>
+          ) : labs.length === 0 ? (
+            <div className="empty-state dot-grid">No lab matches “{query}”.</div>
+          ) : view === 'canvas' ? (
+            <div className="empty-state dot-grid">
+              Canvas view is post-MVP (S5 grid states). Switch back to Grid.
+            </div>
+          ) : (
+            <div className="lab-grid">
+              {labs.map((lab, i) => (
+                <LabCard key={lab.id} lab={lab} index={i} isNext={i === 0} delayMs={i * 60} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="modules-card" aria-label="Modules">
+          <h2>Modules</h2>
+          <div className="module-name">Puku Lab — {module.replace('-', ' ')}</div>
+          <div className="module-progress">0/{total} completed</div>
+          {(data?.labs ?? []).slice(0, 6).map((lab) => (
+            <Link key={lab.id} className="module-link" to={`/app/labs/${lab.id}`}>
+              <span>{lab.wordmark}</span>
+              <span className="mono">{lab.durationMin}m</span>
+            </Link>
+          ))}
+        </aside>
+      </div>
+    </div>
+  );
+}

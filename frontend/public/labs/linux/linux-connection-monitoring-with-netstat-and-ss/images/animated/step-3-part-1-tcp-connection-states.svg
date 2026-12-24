@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-label="Animated diagram for “Part 1: TCP Connection States” (Connection Monitoring with `netstat` and `ss`): components — NETWORK host interfaces; ENGINE ss / netstat; RESULT connection table. Action: see the step text."><title>Animated diagram for “Part 1: TCP Connection States” (Connection Monitoring with `netstat` and `ss`): components — NETW…</title>
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:2.6px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:16px;font-weight:700;fill:#EEEFE5}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{transform:scale(.94)}100%{transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#94C7A0"/></marker>
+<marker id="arrA" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#B0B3FC"/></marker>
+<marker id="arrW" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L7,4.5 L0,9 Z" fill="#E8B187"/></marker>
+</defs>
+<rect width="800" height="440" fill="url(#hatch)"/>
+<text x="30" y="34" class="ttl">Connection Monitoring with `netstat` and `ss`</text>
+<text x="30" y="56" class="sty">Part 1: TCP Connection States</text>
+<rect x="694" y="16" width="76" height="24" rx="12" fill="#22231F" stroke="#B0B3FC" stroke-width="1.3"/><text x="732" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#B0B3FC">STEP 3</text>
+<g class="pop" style="animation-delay:0.00s"><rect x="30" y="145" width="205" height="170" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#B0B3FC" stroke-width="1.8"/><rect x="30" y="145" width="6" height="170" rx="3" fill="#B0B3FC"/><text x="46" y="164" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#B0B3FC">NETWORK</text><text x="46" y="185" class="lbl" font-size="13">host interfaces</text><circle cx="208" cy="169" r="14" fill="#B0B3FC" opacity="0.18"/><circle cx="208" cy="169" r="14" fill="none" stroke="#B0B3FC" stroke-width="1.6"/><ellipse cx="208" cy="169" rx="6" ry="14" fill="none" stroke="#B0B3FC" stroke-width="1.2"/><path d="M195 169 H221 M198 162 H218 M198 176 H218" stroke="#B0B3FC" stroke-width="1.1" opacity="0.75"/>
+<text x="46" y="204" class="sub mono" font-size="11">eth0 · lo</text>
+<text x="46" y="220" class="sub mono" font-size="11">ip addresses</text>
+</g>
+<g class="pop" style="animation-delay:0.20s"><rect x="300" y="125" width="235" height="210" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#94C7A0" stroke-width="1.8"/><rect x="300" y="125" width="6" height="210" rx="3" fill="#94C7A0"/><text x="316" y="144" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#94C7A0">ENGINE</text><text x="316" y="165" class="lbl" font-size="13">ss / netstat</text><rect x="491" y="137" width="34" height="24" rx="3" fill="#0B0C0A" stroke="#EEEFE5" stroke-width="1.4"/><text x="497" y="151" font-size="10" font-weight="700" fill="#94C7A0">&gt;</text><rect x="505" y="152" width="12" height="2.5" fill="#94C7A0"/><rect x="497" y="156" width="18" height="2.5" fill="#9DA193"/>
+<text x="316" y="184" class="sub mono" font-size="11">LISTEN · ESTAB · TIME-WAIT</text>
+<text x="316" y="200" class="sub mono" font-size="11">who talks to whom</text>
+</g>
+<g class="pop" style="animation-delay:0.40s"><rect x="600" y="155" width="170" height="150" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#94C7A0" stroke-width="1.8"/><rect x="600" y="155" width="6" height="150" rx="3" fill="#94C7A0"/><text x="616" y="174" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#94C7A0">RESULT</text><text x="616" y="195" class="lbl" font-size="12">connection…</text><rect x="727" y="166" width="32" height="22" rx="2" fill="#22232A" stroke="#94C7A0" stroke-width="1.5"/><polyline points="735,177 741,183 752,171" fill="none" stroke="#94C7A0" stroke-width="2.4"/><path d="M743 188 V192 M735 194 H751" stroke="#94C7A0" stroke-width="1.6"/>
+<text x="616" y="214" class="sub mono" font-size="11">local :22 · :80</text>
+<text x="616" y="230" class="sub mono" font-size="11">peer addresses</text>
+</g>
+<path d="M235 230 L300 230" fill="none" stroke="#B0B3FC" stroke-width="1.8" marker-end="url(#arrA)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M235 230 L300 230"/></circle>
+<rect x="237" y="206" width="60" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="267.5" y="220" text-anchor="middle" class="lbl" font-size="11.5" fill="#B0B3FC">reports</text>
+<path d="M535 230 L600 230" fill="none" stroke="#94C7A0" stroke-width="1.8" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M535 230 L600 230"/></circle>
+<rect x="548" y="206" width="40" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="567.5" y="220" text-anchor="middle" class="lbl" font-size="11.5" fill="#94C7A0">rows</text>
+<text x="400" y="424" text-anchor="middle" class="cap" font-size="12" fill="#9DA193">ss/netstat is the host's phone bill — every socket, state and peer address.</text>
+</svg>

@@ -1,0 +1,204 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-files-and-directories
+  title: Linux Fundamentals — Files, Directories and Navigation
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - Navigate the filesystem with pwd/cd/ls
+  - Create and inspect files and directories
+  - Verify your work against the real environment
+steps:
+- id: step-1-navigate
+  title: 'Step 1: Where am I? pwd, cd and ls'
+  checks:
+  - now-in-tmp
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-files-and-directories/images/animated/step-1-step-1-where-am-i-pwd-cd-and-ls.svg
+    alt: 'Animated diagram for “Step 1: Where am I? pwd, cd and ls” (Linux Fundamentals — Files, Directories and Navigation): components — FILE /tmp; FILE /home/student; ACTOR You (terminal). Action: pwd.'
+  - type: checkCard
+  - type: text
+    id: intro
+    md: 'Your terminal starts in your home directory. Three commands orient you:
+
+
+      1. **`pwd`** — print the current (absolute) path.
+
+      2. **`cd`** — change directory.
+
+      3. **`ls`** — list what is here.
+
+      '
+  - type: heading
+    level: 3
+    text: Try it
+  - type: command
+    lang: bash
+    code: pwd
+  - type: output
+    lang: text
+    code: /home/student
+  - type: diagram
+    exhibit: filesystem-tree
+  - type: list
+    items:
+    - '**Absolute vs relative:** `/home/student` never depends on where you stand'
+    - '**`cd ..`** → move one level up'
+    - '**`ls -la`** → include hidden files (dotfiles)'
+  - type: command
+    lang: bash
+    code: cd /tmp && pwd && ls -la
+  - type: callout
+    variant: warning
+    text: Commands run inside YOUR lab environment only — nothing here touches the host.
+  - type: text
+    id: step1-goal
+    md: 'Move into `/tmp` and stay there, then press **Verify** in the card above.
+
+      The check runs `pwd` inside your session and expects `/tmp`.
+
+      '
+- id: step-2-create-files
+  title: 'Step 2: Creating files and directories'
+  checks:
+  - hello-file-exists
+  - hello-file-content
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-files-and-directories/images/animated/step-2-step-2-creating-files-and-director.svg
+    alt: 'Animated diagram for “Step 2: Creating files and directories” (Linux Fundamentals — Files, Directories and Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: mkdir -p /home/student…'
+  - type: checkCard
+  - type: text
+    id: step2-intro
+    md: 'A file starts as an empty entry in the directory tree. `touch` creates it,
+
+      and the `>` redirect writes a command''s output into it.
+
+      '
+  - type: diagram
+    exhibit: create-file
+  - type: heading
+    level: 3
+    text: Make a directory
+  - type: command
+    lang: bash
+    code: mkdir -p /home/student/demo
+  - type: heading
+    level: 3
+    text: Make the file and write into it
+  - type: command
+    lang: bash
+    code: touch /home/student/hello.txt
+  - type: command
+    lang: bash
+    code: echo hello > /home/student/hello.txt
+  - type: text
+    id: step2-check
+    md: 'Expected content is exactly the word `hello` on its own line. Verify when
+
+      `/home/student/hello.txt` exists and contains it.
+
+      '
+  - type: callout
+    variant: info
+    text: '`>` overwrites the file; `>>` appends. Typing the command twice would keep a single `hello` line only with `>`.'
+- id: step-3-inspect-permissions
+  title: 'Step 3: Inspecting files and permissions'
+  checks:
+  - listing-shows-file
+  - hello-file-mode
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-files-and-directories/images/animated/step-3-step-3-inspecting-files-and-permis.svg
+    alt: 'Animated diagram for “Step 3: Inspecting files and permissions” (Linux Fundamentals — Files, Directories and Navigation): components — FILE student; ACTOR Owner; ACTOR Group; ACTOR Others. Action: ls -l /home/student.'
+  - type: checkCard
+  - type: text
+    id: step3-intro
+    md: 'Every file carries a mode. `ls -l` prints it as `rwx` triples; `stat -c %a`
+
+      prints it as octal digits.
+
+      '
+  - type: diagram
+    exhibit: permissions
+  - type: command
+    lang: bash
+    code: ls -l /home/student
+  - type: output
+    lang: text
+    code: -rw-r--r-- 1 student student 5 hello.txt
+  - type: command
+    lang: bash
+    code: stat -c %a /home/student/hello.txt
+  - type: output
+    lang: text
+    code: '644'
+  - type: table
+    header:
+    - Digit
+    - Meaning
+    - Applies to
+    rows:
+    - - '6'
+      - read + write
+      - the owner
+    - - '4'
+      - read only
+      - the group
+    - - '4'
+      - read only
+      - everyone else
+  - type: text
+    id: step3-goal
+    md: 'Make sure `hello.txt` is listed by `ls /home/student` and keeps mode `644`,
+
+      then verify the step.
+
+      '
+- id: step-4-concept
+  title: 'Step 4: Concept check'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-files-and-directories/images/animated/step-4-step-4-concept-check.svg
+    alt: 'Animated recap diagram for “Linux Fundamentals — Files, Directories and Navigation”: Where am I? pwd, cd and ls → Creating files and directories → Inspecting files and permissions → Concept check.'
+  - type: text
+    id: recap
+    md: 'You navigated the tree, created a directory and a file, wrote content into it,
+
+      and read its permissions. Two questions to check the idea stuck.
+
+
+      Completion and understanding are tracked separately.
+
+      '
+  - type: quiz
+    id: quiz-linux-paths
+    question: You are standing in /home/student. What does `cd ..` do?
+    options:
+    - Moves to `/home`
+    - Moves to `/`
+    - Stays in `/home/student`
+    - Deletes the parent directory
+    answer: 0
+  - type: quiz
+    id: quiz-linux-mode
+    question: What does mode `644` mean for `hello.txt`?
+    options:
+    - Owner reads and writes; group and others only read
+    - Everyone can read, write and execute
+    - Only root can read the file
+    - The file is read-only for its owner
+    answer: 0
+conceptCheck:
+  quizBlockIds:
+  - quiz-linux-paths
+  - quiz-linux-mode

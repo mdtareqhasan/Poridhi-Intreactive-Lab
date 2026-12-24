@@ -1,0 +1,244 @@
+"""Lab documents stored in the database (§4.4 author flow).
+
+The database is the source of truth for authored labs, so the VPS needs no writable
+content directory and no redeploy to change a lab. `content/labs/**` on disk is only
+the seed: on startup each missing lab is imported once (and never overwritten, so an
+edit made in the admin panel survives restarts).
+
+Rules enforced here:
+  * every save is validated against `content/schema.py` (unknown keys rejected);
+  * a lab id cannot change once created (the id is the row key and the URL segment);
+  * publishing snapshots the exact YAML into the immutable spec store so a running
+    session stays pinned to the content it started with (§4.4 version pinning).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..checks import registry
+from ..config import settings
+from ..content.loader import SpecError, discover_lab_dirs, load_spec, sha256_of
+from ..content.schema import LabSpec, validate_spec
+from ..models import Lab, LabDocument, LabVersion
+from .profiles import is_publishable
+
+
+class DocumentError(Exception):
+    """Validation / lifecycle failure shown to the author (maps to HTTP 422/409)."""
+
+
+def parse_spec(yaml_text: str) -> LabSpec:
+    try:
+        raw = yaml.safe_load(yaml_text)
+    except yaml.YAMLError as exc:
+        raise DocumentError(f"invalid YAML: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise DocumentError("lab.yaml must be a YAML mapping")
+    try:
+        return validate_spec(raw)
+    except Exception as exc:  # pydantic ValidationError
+        raise DocumentError(str(exc)) from exc
+
+
+def validate_document(spec: LabSpec) -> list[str]:
+    """The same gate the publish endpoint uses (§4.4)."""
+    problems: list[str] = []
+    if not is_publishable(spec.lab.environment.profile):
+        problems.append(f"environment profile {spec.lab.environment.profile!r} is not approved")
+    for step in spec.steps:
+        for check_id in step.checks:
+            if not registry.known(check_id):
+                problems.append(f"step {step.id}: check id {check_id!r} is not registered")
+        for block in step.blocks:
+            if block.type == "diagram" and not (block.exhibit or block.image):
+                problems.append(f"step {step.id}: diagram block needs an exhibit or image id")
+            if block.type == "image" and not block.alt:
+                problems.append(f"step {step.id}: image block needs alt text")
+            if block.type == "quiz":
+                if block.id is None:
+                    problems.append(f"step {step.id}: quiz block needs an id")
+                if block.answer is None:
+                    problems.append(f"step {step.id}: quiz block needs an answer index")
+    return problems
+
+
+def _seed_one(db: Session, lab_dir: Path, order: int) -> LabDocument:
+    spec = load_spec(lab_dir / "lab.yaml")
+    yaml_text = (lab_dir / "lab.yaml").read_text(encoding="utf-8")
+    doc = LabDocument(
+        id=spec.lab.id,
+        title=spec.lab.title,
+        category=spec.lab.category,
+        module=spec.lab.module,
+        yaml_text=yaml_text,
+        status="published",
+        sha256=sha256_of(yaml_text.encode("utf-8")),
+    )
+    db.add(doc)
+    _upsert_lab_row(db, spec, order)
+    return doc
+
+
+def _upsert_lab_row(db: Session, spec: LabSpec, order: int | None = None) -> Lab:
+    row = db.get(Lab, spec.lab.id)
+    if row is None:
+        row = Lab(id=spec.lab.id, slug=spec.lab.id, title=spec.lab.title, order_hint=order or 0)
+        db.add(row)
+    row.slug = spec.lab.id
+    row.title = spec.lab.title
+    row.category = spec.lab.category
+    row.module = spec.lab.module
+    row.level = spec.lab.level
+    row.duration_min = spec.lab.durationMin
+    return row
+
+
+def seed_documents(db: Session) -> int:
+    """Import `content/labs/**` into the DB for labs that are not stored yet."""
+    imported = 0
+    for order, lab_dir in enumerate(discover_lab_dirs(settings.content_root)):
+        spec = load_spec(lab_dir / "lab.yaml")
+        if db.get(LabDocument, spec.lab.id) is None:
+            _seed_one(db, lab_dir, order)
+            imported += 1
+        else:
+            # keep the catalogue row in sync even when the document already exists
+            _upsert_lab_row(db, spec, order)
+    db.commit()
+    return imported
+
+
+def list_documents(db: Session) -> list[dict]:
+    docs = db.scalars(select(LabDocument).order_by(LabDocument.module, LabDocument.title)).all()
+    versions = {
+        (row.lab_id, row.version) for row in db.scalars(select(LabVersion)).all()
+    }
+    out = []
+    for doc in docs:
+        latest = latest_published(db, doc.id)
+        out.append(
+            {
+                "id": doc.id,
+                "title": doc.title,
+                "category": doc.category,
+                "module": doc.module,
+                "status": doc.status,
+                "sha256": doc.sha256,
+                "updatedAt": doc.updated_at.isoformat() if doc.updated_at else None,
+                "updatedBy": doc.updated_by,
+                "latestVersion": latest,
+                "publishedVersion": latest in {v for (lab_id, v) in versions if lab_id == doc.id},
+            }
+        )
+    return out
+
+
+def get_document(db: Session, lab_id: str) -> LabDocument:
+    doc = db.get(LabDocument, lab_id)
+    if doc is None:
+        raise DocumentError(f"document {lab_id!r} not found")
+    return doc
+
+
+def latest_published(db: Session, lab_id: str) -> str | None:
+    row = db.scalars(
+        select(LabVersion)
+        .where(LabVersion.lab_id == lab_id)
+        .order_by(LabVersion.published_at.desc())
+    ).first()
+    return row.version if row else None
+
+
+def save_document(db: Session, lab_id: str, yaml_text: str, user_id: str | None) -> LabDocument:
+    """Create or update a draft. The lab id is the identity — a mismatched id is refused."""
+    spec = parse_spec(yaml_text)
+    if spec.lab.id != lab_id:
+        raise DocumentError(
+            f"lab.id {spec.lab.id!r} must match the document id {lab_id!r}"
+        )
+    doc = db.get(LabDocument, lab_id)
+    if doc is None:
+        doc = LabDocument(id=lab_id, yaml_text=yaml_text)
+        db.add(doc)
+    doc.title = spec.lab.title
+    doc.category = spec.lab.category
+    doc.module = spec.lab.module
+    doc.yaml_text = yaml_text
+    doc.sha256 = sha256_of(yaml_text.encode("utf-8"))
+    doc.status = "draft"
+    doc.updated_at = datetime.now(timezone.utc)
+    doc.updated_by = user_id
+    _upsert_lab_row(db, spec)
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+
+def delete_document(db: Session, lab_id: str) -> None:
+    doc = db.get(LabDocument, lab_id)
+    if doc is None:
+        raise DocumentError(f"document {lab_id!r} not found")
+    db.delete(doc)
+    db.commit()
+
+
+def publish_document(db: Session, doc: LabDocument, version: str, user_id: str | None) -> LabVersion:
+    """Validate, snapshot to the immutable store, record the version (§4.4)."""
+    spec = parse_spec(doc.yaml_text)
+    problems = validate_document(spec)
+    if problems:
+        raise DocumentError("publish blocked: " + "; ".join(problems))
+
+    exists = db.scalar(
+        select(LabVersion).where(LabVersion.lab_id == doc.id, LabVersion.version == version)
+    )
+    if exists is not None:
+        raise DocumentError(f"version {version} already published for {doc.id}")
+
+    dest_root = settings.spec_store / doc.id / version
+    dest_root.mkdir(parents=True, exist_ok=True)
+    (dest_root / "lab.yaml").write_text(doc.yaml_text, encoding="utf-8")
+    (settings.spec_store / doc.id / f"{version}.json").write_text(
+        json.dumps(
+            {
+                "labId": doc.id,
+                "version": version,
+                "files": {"lab.yaml": sha256_of(doc.yaml_text.encode("utf-8"))},
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    digest = sha256_of(doc.yaml_text.encode("utf-8"))
+    row = LabVersion(
+        lab_id=doc.id,
+        version=version,
+        spec_path=str(dest_root / "lab.yaml"),
+        sha256=digest,
+        published_at=datetime.now(timezone.utc),
+        published_by=user_id,
+    )
+    db.add(row)
+    doc.status = "published"
+    db.commit()
+    return row
+
+
+def document_spec(db: Session, lab_id: str, version: str | None = None) -> LabSpec:
+    """Resolve a spec: `?v=` reads the immutable snapshot, otherwise the stored document."""
+    if version:
+        path = settings.spec_store / lab_id / version / "lab.yaml"
+        if not path.exists():
+            raise SpecError(f"version {version} of {lab_id} is not published")
+        return load_spec(path)
+    doc = db.get(LabDocument, lab_id)
+    if doc is None:
+        raise SpecError(f"lab {lab_id!r} has no stored document")
+    return parse_spec(doc.yaml_text)

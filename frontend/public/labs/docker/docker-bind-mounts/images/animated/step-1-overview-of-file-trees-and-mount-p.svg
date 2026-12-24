@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-label="Animated diagram for “Overview of File Trees and Mount Points in Linux” (Docker Bind Mounts): components — FILE example.conf; FILE example.log; FILE /etc/nginx/conf.d/default.conf; PROCESS nginx worker. Action: see the step text."><title>Animated diagram for “Overview of File Trees and Mount Points in Linux” (Docker Bind Mounts): components — FILE example…</title>
+<style>
+ text{font-family:Inter,system-ui,'Segoe UI',sans-serif}
+ .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+ .lbl{font-size:14px;font-weight:700;fill:#EEEFE5;paint-order:stroke fill;stroke:#151614;stroke-width:3px;stroke-linejoin:round}
+ .sub{font-size:11px;font-weight:600;fill:#9DA193;paint-order:stroke fill;stroke:#151614;stroke-width:2.6px;stroke-linejoin:round}
+ .cap{font-size:12px;font-weight:600;fill:#9DA193}
+ .ttl{font-size:16px;font-weight:700;fill:#EEEFE5}
+ .sty{font-size:12px;font-weight:600;fill:#9DA193}
+ @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}} .health{animation:blink 2s ease-in-out infinite}
+ @keyframes popin{0%{transform:scale(.94)}100%{transform:scale(1)}}
+ .pop{animation:popin .5s cubic-bezier(.32,.72,.28,1) both;transform-box:fill-box;transform-origin:center}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#151614"/><circle cx="3" cy="3" r="1.1" fill="#2A2C28"/></pattern>
+<marker id="arr" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#EEEFE5"/></marker>
+<marker id="arrG" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#94C7A0"/></marker>
+<marker id="arrA" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L11,4.5 L0,9 Z" fill="#B0B3FC"/></marker>
+<marker id="arrW" markerWidth="14" markerHeight="14" refX="10" refY="4.5" orient="auto"><path d="M0,0 L7,4.5 L0,9 Z" fill="#E8B187"/></marker>
+</defs>
+<rect width="800" height="440" fill="url(#hatch)"/>
+<text x="30" y="34" class="ttl">Docker Bind Mounts</text>
+<text x="30" y="56" class="sty">Overview of File Trees and Mount Points in Linux</text>
+<rect x="694" y="16" width="76" height="24" rx="12" fill="#22231F" stroke="#B0B3FC" stroke-width="1.3"/><text x="732" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#B0B3FC">STEP 1</text>
+<rect x="25" y="88" width="305" height="245" rx="14" fill="#B0B3FC" fill-opacity="0.11" stroke="#B0B3FC" stroke-width="2.2" stroke-dasharray="9 6"/><text x="39" y="111" font-size="13" font-weight="700" fill="#B0B3FC">Host filesystem</text>
+<rect x="470" y="88" width="305" height="245" rx="14" fill="#8AA8D8" fill-opacity="0.11" stroke="#8AA8D8" stroke-width="2.2" stroke-dasharray="9 6"/><text x="484" y="111" font-size="13" font-weight="700" fill="#8AA8D8">Container · app</text>
+<g class="pop" style="animation-delay:0.00s"><rect x="42" y="128" width="270" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="42" y="128" width="6" height="84" rx="3" fill="#C8CBBE"/><text x="58" y="147" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="58" y="168" class="lbl" font-size="15">example.conf</text><path d="M268 147 L281 147 L284 151 L302 151 L302 167 L268 167 Z" fill="#E8B187" stroke="#151614"/><path d="M268 157 H302" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="58" y="187" class="sub mono" font-size="11">~/example.conf</text>
+<text x="58" y="203" class="sub mono" font-size="11">edited on the host</text>
+</g>
+<g class="pop" style="animation-delay:0.15s"><rect x="42" y="232" width="270" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="42" y="232" width="6" height="84" rx="3" fill="#C8CBBE"/><text x="58" y="251" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="58" y="272" class="lbl" font-size="15">example.log</text><path d="M268 251 L281 251 L284 255 L302 255 L302 271 L268 271 Z" fill="#E8B187" stroke="#151614"/><path d="M268 261 H302" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="58" y="291" class="sub mono" font-size="11">~/example.log</text>
+<text x="58" y="307" class="sub mono" font-size="11">nginx writes access logs</text>
+</g>
+<g class="pop" style="animation-delay:0.30s"><rect x="487" y="128" width="270" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#C8CBBE" stroke-width="1.8"/><rect x="487" y="128" width="6" height="84" rx="3" fill="#C8CBBE"/><text x="503" y="147" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#C8CBBE">FILE</text><text x="503" y="168" class="lbl" font-size="15">/etc/nginx/conf.d/defa…</text><path d="M713 147 L726 147 L729 151 L747 151 L747 167 L713 167 Z" fill="#E8B187" stroke="#151614"/><path d="M713 157 H747" stroke="#151614" stroke-width="1.2" opacity="0.45"/>
+<text x="503" y="187" class="sub mono" font-size="11">mounted from host conf</text>
+</g>
+<g class="pop" style="animation-delay:0.45s"><rect x="487" y="232" width="270" height="84" rx="10" fill="#1C1D1A" fill-opacity="0.97" stroke="#94C7A0" stroke-width="1.8"/><rect x="487" y="232" width="6" height="84" rx="3" fill="#94C7A0"/><text x="503" y="251" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#94C7A0">PROCESS</text><text x="503" y="272" class="lbl" font-size="15">nginx worker</text><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(0 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(45 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(90 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(135 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(180 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(225 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(270 730 257)"/><rect x="727" y="240" width="6" height="9" rx="1.5" fill="#94C7A0" transform="rotate(315 730 257)"/><circle cx="730" cy="257" r="9" fill="#22232A" stroke="#94C7A0" stroke-width="1.6"/><circle cx="730" cy="257" r="3.2" fill="#94C7A0"/>
+<text x="503" y="291" class="sub mono" font-size="11">listens :80 · writes logs</text>
+</g>
+<rect x="348" y="150" width="104" height="140" rx="10" fill="#22232A" stroke="#94C7A0" stroke-width="1.8"/><text x="400" y="178" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#94C7A0">DOCKER RUN</text><text x="400" y="202" text-anchor="middle" class="lbl" font-size="13">--mount</text><text x="400" y="224" text-anchor="middle" class="sub mono" font-size="11">type=bind</text><text x="400" y="244" text-anchor="middle" class="sub mono" font-size="11">src → dst</text>
+<path d="M312 170 L348 170" fill="none" stroke="#B0B3FC" stroke-width="1.8" marker-end="url(#arrA)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M312 170 L348 170"/></circle>
+<rect x="314" y="146" width="33" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="330.0" y="160" text-anchor="middle" class="lbl" font-size="11.5" fill="#B0B3FC">src</text>
+<path d="M452 170 L487 170" fill="none" stroke="#94C7A0" stroke-width="1.8" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M452 170 L487 170"/></circle>
+<rect x="453" y="146" width="33" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="469.5" y="160" text-anchor="middle" class="lbl" font-size="11.5" fill="#94C7A0">dst</text>
+<path d="M452 274 L487 274" fill="none" stroke="#94C7A0" stroke-width="1.8" marker-end="url(#arrG)"/><circle r="4" fill="#94C7A0" stroke="#EEEFE5" stroke-width="1"><animateMotion dur="2.2s" repeatCount="indefinite" path="M452 274 L487 274"/></circle>
+<rect x="432" y="250" width="74" height="19" rx="4" fill="#151614" fill-opacity="0.92"/>
+<text x="469.5" y="264" text-anchor="middle" class="lbl" font-size="11.5" fill="#94C7A0">same file</text>
+<rect x="196" y="338" width="408" height="26" rx="13" fill="#151614" stroke="#94C7A0" stroke-width="1.6"/><text x="400" y="355" text-anchor="middle" font-size="11.5" font-weight="700" fill="#94C7A0">one file · two views · edit once, seen everywhere</text>
+<text x="400" y="424" text-anchor="middle" class="cap" font-size="12" fill="#9DA193">Bind mount = host path grafted into the container at the same moment — not a copy.</text>
+</svg>

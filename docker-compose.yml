@@ -1,0 +1,35 @@
+services:
+  frontend:            # static bundle served by nginx:alpine inside the image
+    build: ./frontend
+    ports: ["127.0.0.1:15174:80"]
+    depends_on: [backend]
+    mem_limit: 64m
+    networks: [puku-net]
+
+  backend:
+    build: ./backend
+    env_file: .env
+    ports: ["127.0.0.1:18081:8000"]
+    volumes:
+      - puku-data:/data
+      - ./content:/content:ro
+      # The backend is the ONLY component that reaches Docker; lab containers get no socket (§9.3).
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      DATABASE_URL: sqlite:////data/puku.db
+      SPEC_STORE: /data/spec-store
+      CONTENT_ROOT: /content
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [puku-net]
+
+networks:
+  puku-net:
+    external: true
+
+volumes:
+  puku-data: {}

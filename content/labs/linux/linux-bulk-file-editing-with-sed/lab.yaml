@@ -1,0 +1,465 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-bulk-file-editing-with-sed
+  title: Bulk File Editing with `sed`
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Bulk File Editing with `sed`'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Bulk File Editing with `sed`): components — FILE app.log; ENGINE sed; RESULT output. Action: see the step text.'
+  - type: text
+    md: 'In previous lab, `sed` output went to a new file using redirection — the original was never touched. That approach works for one-off transformations, but it doesn''t scale. When a dozen configuration files all need the same hostname updated, writing individual redirects for each file is slow and error-prone. `sed` has a built-in solution: the `-i` flag edits files **in-place** — no temporary files, no redirects.'
+  - type: text
+    md: 'In this lab, we focus on three capabilities that make bulk editing practical: in-place substitution, line deletion, and applying the same changes to multiple files at once.'
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Edit files directly in-place using `sed -i`
+    - Create automatic backups before editing with `sed -i.bak`
+    - Delete lines by pattern, blank lines, and comment lines
+    - Apply the same `sed` command to multiple files using a glob
+    - Chain multiple operations and use a sed script file for repeatable edits
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/sed-bulk.svg
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (sed-bulk.svg), preserved from the source lab.
+- id: step-2-the-scenario-preparing-configs-for-r
+  title: 'The Scenario: Preparing Configs for Release at `Poridhi.io`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-2-the-scenario-preparing-configs-for.svg
+    alt: 'Animated diagram for “The Scenario: Preparing Configs for Release at `Poridhi.io`” (Bulk File Editing with `sed`): components — FILE app.log; ENGINE sed; RESULT output. Action: see the step text.'
+  - type: text
+    md: 'The DevOps team is shipping a new release. Three service configuration files have been running with staging settings — staging hostnames, debug flags, blank lines, and developer comments. Before deploying to production, every config needs to be updated consistently:'
+  - type: list
+    items:
+    - All `staging` hostnames replaced with `prod`
+    - Debug and log level settings removed
+    - Comment lines and blank lines stripped out
+  - type: table
+    header:
+    - What
+    - Purpose
+    rows:
+    - - '`deploylab/configs/api.conf`'
+      - API service configuration with staging values
+    - - '`deploylab/configs/worker.conf`'
+      - Worker service configuration with staging values
+    - - '`deploylab/configs/scheduler.conf`'
+      - Scheduler service configuration with staging values
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/sed-sequence.svg
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (sed-sequence.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/sed-backup.svg
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (sed-backup.svg), preserved from the source lab.
+- id: step-3-part-1-the-i-flag-and-how-it-works
+  title: 'Part 1: The `-i` Flag and How It Works'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-3-part-1-the-i-flag-and-how-it-works.svg
+    alt: 'Animated diagram for “Part 1: The `-i` Flag and How It Works” (Bulk File Editing with `sed`): components — FILE ; ENGINE sed; RESULT output. Action: sed ''s/old/new/'' file.conf > updated.conf # writes to a new….'
+  - type: text
+    md: 'In previous lab, `sed` output went to stdout and you redirected it:'
+  - type: command
+    lang: bash
+    code: 'sed ''s/old/new/'' file.conf > updated.conf   # writes to a new file'
+  - type: text
+    md: 'The `-i` flag changes this — `sed` writes the result back into the same file:'
+  - type: command
+    lang: bash
+    code: 'sed -i ''s/old/new/'' file.conf               # modifies file.conf directly'
+  - type: text
+    md: 'When editing files in-place, mistakes can overwrite the original content. Use `-i.bak` when testing a new pattern — it saves the original as a backup file before making any changes:'
+  - type: command
+    lang: bash
+    code: 'sed -i.bak ''s/old/new/'' file.conf           # saves original as file.conf.bak'
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-1.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-1.png), preserved from the source lab.
+- id: step-4-part-2-setting-up-the-environment
+  title: 'Part 2: Setting Up the Environment'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-4-part-2-setting-up-the-environment.svg
+    alt: 'Animated diagram for “Part 2: Setting Up the Environment” (Bulk File Editing with `sed`): components — FILE configs; ENGINE sed; RESULT output. Action: mkdir -p deploylab/configs.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Create the Working Directory'
+  - type: command
+    lang: bash
+    code: mkdir -p deploylab/configs
+  - type: heading
+    level: 3
+    text: 'Step 2: Create the Config Files'
+  - type: command
+    lang: bash
+    code: 'cat > deploylab/configs/api.conf << ''EOF''
+
+      # Poridhi.io API Service Configuration
+
+      # Environment: staging
+
+
+      HOST=staging-host.poridhi.io
+
+      PORT=8080
+
+      DB_HOST=staging-db.poridhi.io
+
+      DB_PORT=5432
+
+      DEBUG=true
+
+      LOG_LEVEL=debug
+
+
+      CACHE_HOST=staging-cache.poridhi.io
+
+      CACHE_PORT=6379
+
+      MAX_CONNECTIONS=50
+
+      EOF'
+  - type: command
+    lang: bash
+    code: 'cat > deploylab/configs/worker.conf << ''EOF''
+
+      # Poridhi.io Worker Service Configuration
+
+      # Environment: staging
+
+
+      HOST=staging-host.poridhi.io
+
+      PORT=9000
+
+      DB_HOST=staging-db.poridhi.io
+
+      DB_PORT=5432
+
+      DEBUG=true
+
+      LOG_LEVEL=debug
+
+
+      QUEUE_HOST=staging-queue.poridhi.io
+
+      QUEUE_PORT=5672
+
+      WORKER_THREADS=4
+
+      EOF'
+  - type: command
+    lang: bash
+    code: 'cat > deploylab/configs/scheduler.conf << ''EOF''
+
+      # Poridhi.io Scheduler Service Configuration
+
+      # Environment: staging
+
+
+      HOST=staging-host.poridhi.io
+
+      PORT=9500
+
+      DB_HOST=staging-db.poridhi.io
+
+      DB_PORT=5432
+
+      DEBUG=true
+
+      LOG_LEVEL=debug
+
+
+      INTERVAL_SECONDS=30
+
+      MAX_RETRIES=3
+
+      EOF'
+  - type: text
+    md: 'Verify the files were created:'
+  - type: command
+    lang: bash
+    code: ls -l deploylab/configs/
+  - type: text
+    md: 'Look at one file to confirm its contents:'
+  - type: command
+    lang: bash
+    code: cat deploylab/configs/api.conf
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-2.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-3.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-4.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-5.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-5.png), preserved from the source lab.
+- id: step-5-part-3-in-place-substitution
+  title: 'Part 3: In-Place Substitution'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-5-part-3-in-place-substitution.svg
+    alt: 'Animated diagram for “Part 3: In-Place Substitution” (Bulk File Editing with `sed`): components — FILE g; ENGINE sed; RESULT output. Action: sed ''s/staging/prod/g'' deploylab/configs/api.conf.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Preview Before Editing'
+  - type: text
+    md: 'Before modifying any file in-place, run `sed` without `-i` first to confirm the output looks correct:'
+  - type: command
+    lang: bash
+    code: sed 's/staging/prod/g' deploylab/configs/api.conf
+  - type: text
+    md: The `g` flag replaces all occurrences per line, not just the first. Here it updates every value that contains `staging` — hostnames, the environment comment, and the DB and cache hosts.
+  - type: heading
+    level: 3
+    text: 'Step 2: Edit In-Place'
+  - type: text
+    md: 'Once the output looks correct, apply it in-place:'
+  - type: command
+    lang: bash
+    code: 'sed -i ''s/staging/prod/g'' deploylab/configs/api.conf
+
+      cat deploylab/configs/api.conf'
+  - type: text
+    md: The file now contains `prod` throughout. No redirect, no new file — `api.conf` was modified directly.
+  - type: heading
+    level: 3
+    text: 'Step 3: Edit with a Backup'
+  - type: text
+    md: 'For `worker.conf`, create a backup before editing:'
+  - type: command
+    lang: bash
+    code: 'sed -i.bak ''s/staging/prod/g'' deploylab/configs/worker.conf
+
+      ls deploylab/configs/'
+  - type: text
+    md: '`worker.conf.bak` holds the original content. To see exactly what changed:'
+  - type: command
+    lang: bash
+    code: diff deploylab/configs/worker.conf.bak deploylab/configs/worker.conf
+  - type: text
+    md: '`diff` marks old lines with `<` and new lines with `>`.'
+  - type: callout
+    variant: warning
+    text: '**Note:** Here, we can see that the `diff` command exited with status 1, which indicates that differences were found between the two files. This is the expected behavior of the `diff` command when comparing files that are not identical.'
+  - type: text
+    md: '**Why it matters**: Always preview first. Use `-i.bak` when testing an unfamiliar pattern — the backup costs almost nothing and prevents having to recreate a file from scratch if something goes wrong.'
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-6.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-7.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-8.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-9.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-9.png), preserved from the source lab.
+- id: step-6-part-4-deleting-lines
+  title: 'Part 4: Deleting Lines'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-6-part-4-deleting-lines.svg
+    alt: 'Animated diagram for “Part 4: Deleting Lines” (Bulk File Editing with `sed`): components — FILE api.conf; ENGINE sed; RESULT output. Action: sed ''/^DEBUG=/d; /^LOG_LEVEL=/d'' deploylab/configs/api.conf.'
+  - type: text
+    md: '`sed` deletes lines using the `d` command. The pattern before `d` selects which lines to remove. The pattern `sed ''/pattern/d''` deletes every line where the pattern matches.'
+  - type: heading
+    level: 3
+    text: 'Step 1: Delete Lines Matching a Pattern'
+  - type: text
+    md: 'Remove `DEBUG` and `LOG_LEVEL` settings from `api.conf`:'
+  - type: command
+    lang: bash
+    code: '# Preview first
+
+      sed ''/^DEBUG=/d; /^LOG_LEVEL=/d'' deploylab/configs/api.conf'
+  - type: text
+    md: 'Apply in-place:'
+  - type: command
+    lang: bash
+    code: 'sed -i ''/^DEBUG=/d; /^LOG_LEVEL=/d'' deploylab/configs/api.conf
+
+      cat deploylab/configs/api.conf'
+  - type: text
+    md: '`^DEBUG=` matches lines that **start with** `DEBUG=` — the `^` anchor prevents accidental matches if the string appears inside a value elsewhere in the file.'
+  - type: heading
+    level: 3
+    text: 'Step 2: Delete Blank Lines'
+  - type: text
+    md: 'The file still has empty lines between sections. Remove them:'
+  - type: command
+    lang: bash
+    code: 'sed -i ''/^$/d'' deploylab/configs/api.conf
+
+      cat deploylab/configs/api.conf'
+  - type: text
+    md: '`^$` matches lines that are empty from start (`^`) to end (`$`) — no characters between them.'
+  - type: heading
+    level: 3
+    text: 'Step 3: Delete Comment Lines'
+  - type: text
+    md: 'Strip all lines that begin with `#`:'
+  - type: command
+    lang: bash
+    code: 'sed -i ''/^#/d'' deploylab/configs/api.conf
+
+      cat deploylab/configs/api.conf'
+  - type: text
+    md: '`api.conf` now contains only key-value pairs — no comments, no blank lines, no debug settings. This is the clean format production config parsers expect.'
+  - type: text
+    md: '**Why it matters**: Deleting by pattern is safer than deleting by line number. Deleting line 7 breaks the moment someone adds a line above it. Deleting `/^DEBUG=/` works correctly regardless of where the line appears.'
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-10.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-10.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-11.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-11.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-12.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-12.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/original/image-13.png
+    alt: Original screenshot from the Bulk File Editing with `sed` lab (image-13.png), preserved from the source lab.
+- id: step-7-part-5-editing-multiple-files
+  title: 'Part 5: Editing Multiple Files'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-7-part-5-editing-multiple-files.svg
+    alt: 'Animated diagram for “Part 5: Editing Multiple Files” (Bulk File Editing with `sed`): components — FILE g; ENGINE sed; RESULT output. Action: sed -i ''s/staging/prod/g'' deploylab/configs/*.conf.'
+  - type: text
+    md: At this point, `api.conf` is fully cleaned. `worker.conf` has `prod` values but still has debug settings, blank lines, and comments. `scheduler.conf` still has the original staging values from setup.
+  - type: heading
+    level: 3
+    text: 'Step 1: Apply a Change to All Matching Files'
+  - type: text
+    md: 'Pass a glob to `sed -i` to process all `.conf` files at once:'
+  - type: command
+    lang: bash
+    code: sed -i 's/staging/prod/g' deploylab/configs/*.conf
+  - type: text
+    md: 'Verify all three files were updated:'
+  - type: command
+    lang: bash
+    code: grep "poridhi.io" deploylab/configs/*.conf
+  - type: text
+    md: '`grep` on multiple files prefixes each match with the filename — easy to confirm every file was updated and no staging values remain.'
+  - type: heading
+    level: 3
+    text: 'Step 2: Chain Multiple Operations Across All Files'
+  - type: text
+    md: 'Clean up debug settings, blank lines, and comments in all files at once:'
+  - type: command
+    lang: bash
+    code: sed -i '/^DEBUG=/d; /^LOG_LEVEL=/d; /^$/d; /^#/d' deploylab/configs/*.conf
+  - type: text
+    md: 'Verify the results:'
+  - type: command
+    lang: bash
+    code: 'cat deploylab/configs/worker.conf
+
+      cat deploylab/configs/scheduler.conf'
+  - type: text
+    md: Four operations applied to all three files in a single command.
+  - type: heading
+    level: 3
+    text: 'Step 3: Use a Sed Script File'
+  - type: text
+    md: 'When a command grows beyond two or three operations, inline semicolons become hard to read and maintain. Write the operations to a `.sed` script file and pass it with `-f`:'
+  - type: command
+    lang: bash
+    code: 'cat > deploylab/cleanup.sed << ''EOF''
+
+      s/staging/prod/g
+
+      /^DEBUG=/d
+
+      /^LOG_LEVEL=/d
+
+      /^$/d
+
+      /^#/d
+
+      EOF'
+  - type: text
+    md: 'Create a fresh test config to demonstrate it:'
+  - type: command
+    lang: bash
+    code: 'cat > deploylab/configs/test.conf << ''EOF''
+
+      # Poridhi.io Test Service Configuration
+
+      # Environment: staging
+
+
+      HOST=staging-host.poridhi.io
+
+      PORT=7000
+
+      DB_HOST=staging-db.poridhi.io
+
+      DEBUG=true
+
+      LOG_LEVEL=debug
+
+
+      MAX_RETRIES=5
+
+      EOF'
+  - type: text
+    md: 'Apply all operations from the script file in one command:'
+  - type: command
+    lang: bash
+    code: 'sed -i -f deploylab/cleanup.sed deploylab/configs/test.conf
+
+      cat deploylab/configs/test.conf'
+  - type: text
+    md: '`-f` reads operations from the file instead of the command line. All five operations — substitution plus four deletions — run in a single pass.'
+  - type: text
+    md: '**Why it matters**: A sed script file is the standard way to manage complex, reusable sets of transformations. The same script can be version-controlled and applied to any number of files. Applying it to a hundred configs takes the same effort as applying it to one — this is what separates ad-hoc editing from a repeatable deployment process.'
+- id: step-8-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-bulk-file-editing-with-sed/images/animated/step-8-conclusion.svg
+    alt: 'Animated recap diagram for “Bulk File Editing with `sed`”: Introduction → The Scenario: Preparing Configs for Release at `Poridhi.io` → Part 1: The `-i` Flag and How It Works → Part 2: Setting Up the Environment.'
+  - type: text
+    md: 'In this lab, we extended `sed` from single-file output to a bulk editing tool:'
+  - type: list
+    items:
+    - '`-i` edits files directly without creating new files'
+    - '`-i.bak` saves the original as a backup before editing — use this when testing new patterns'
+    - 'The `d` command deletes lines by pattern: matching content, blank lines, or comment markers'
+    - Passing a glob (`*.conf`) to `sed -i` applies the same edit to every matching file at once
+    - A sed script file with `-f` packages multiple operations into a reusable, version-controllable artifact
+  - type: text
+    md: '`sed` is a stream-oriented tool that processes input line by line, so most commands scale from small files to very large ones without modification. While it typically does not load entire files into memory, certain commands can accumulate multiple lines, so memory usage depends on the script. Combined with glob expansion and script files, `sed` is a fast and scriptable tool for large-scale text processing and configuration management.'

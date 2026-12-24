@@ -1,0 +1,56 @@
+{
+  "image": "puku-linux-basic:dev",
+  "network": "puku-net",
+  "build_seconds": 1.95,
+  "runs": [
+    {
+      "label": "puku-spike-1",
+      "boot_ms": 929,
+      "create_ms": 690,
+      "command_sequence_ms": 1694,
+      "mem_usage": "1016KiB / 1GiB",
+      "hardening": [
+        "1073741824",
+        "500000000",
+        "256",
+        "true",
+        "[\"ALL\"]",
+        "[\"no-new-privileges\"]",
+        "\"1000:1000\""
+      ]
+    },
+    {
+      "label": "puku-spike-2",
+      "boot_ms": 979,
+      "create_ms": 709,
+      "command_sequence_ms": 1697,
+      "mem_usage": "888KiB / 1GiB",
+      "hardening": [
+        "1073741824",
+        "500000000",
+        "256",
+        "true",
+        "[\"ALL\"]",
+        "[\"no-new-privileges\"]",
+        "\"1000:1000\""
+      ]
+    },
+    {
+      "label": "puku-spike-3",
+      "boot_ms": 941,
+      "create_ms": 715,
+      "command_sequence_ms": 1595,
+      "mem_usage": "940KiB / 1GiB",
+      "hardening": [
+        "1073741824",
+        "500000000",
+        "256",
+        "true",
+        "[\"ALL\"]",
+        "[\"no-new-privileges\"]",
+        "\"1000:1000\""
+      ]
+    }
+  ],
+  "note": "boot_ms = docker run start -> shell responsive; see docs/18-architecture-decisions.md ADR-001"
+}

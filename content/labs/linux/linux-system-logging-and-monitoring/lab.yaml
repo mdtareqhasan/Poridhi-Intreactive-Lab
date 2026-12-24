@@ -1,0 +1,699 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-system-logging-and-monitoring
+  title: System Logging and Monitoring
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: System Logging and Monitoring'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: see the step text.'
+  - type: text
+    md: Every action on a Linux system leaves a trace. When a service starts or stops, when a user authenticates, when the kernel detects a hardware fault, when a daemon encounters an error — all of it gets recorded. These records are called **logs**, and they are the most reliable source of truth you have when something goes wrong.
+  - type: text
+    md: 'System logging in Linux is handled by two complementary systems: **systemd-journald**, which captures structured logs from every service and the kernel into a binary journal, and **rsyslog**, which writes human-readable text files under `/var/log/`. Learning to navigate both — and to manage log files before they consume your disk — is a core skill for any Linux administrator.'
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Navigate the `/var/log` directory and understand what lives there
+    - Use `journalctl` to query the systemd journal with powerful filters
+    - Use `tail -f` to monitor logs in real time
+    - Use `logger` to write custom messages to syslog
+    - Filter and analyze log files using `grep`
+    - Configure log rotation with `logrotate` to manage log file sizes
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/Logging.svg
+    alt: Original screenshot from the System Logging and Monitoring lab (Logging.svg), preserved from the source lab.
+- id: step-2-the-scenario-apptrack-is-down
+  title: 'The Scenario: AppTrack Is Down'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-2-the-scenario-apptrack-is-down.svg
+    alt: 'Animated diagram for “The Scenario: AppTrack Is Down” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: see the step text.'
+  - type: text
+    md: '**AppTrack** is a lightweight API server that tracks user activity for a web platform. It runs as a `systemd` service and writes its own application logs to `/var/log/apptrack/apptrack.log`.'
+  - type: text
+    md: 'Last night, it went silent. No responses, no errors returned to users — just nothing. You need to figure out:'
+  - type: list
+    items:
+    - When did it go down?
+    - What was happening just before it crashed?
+    - How do we prevent this from happening again?
+  - type: text
+    md: 'To investigate, we will build the environment ourselves. Here is what we will create:'
+  - type: table
+    header:
+    - What
+    - Purpose
+    rows:
+    - - '`/var/log/apptrack/apptrack.log`'
+      - A log file showing AppTrack's startup, normal operation, warnings, and final crash
+    - - System journal entries
+      - Crash messages injected via `logger` to practice `journalctl` filtering
+    - - '`/etc/logrotate.d/apptrack`'
+      - A rotation config to keep the log file from growing out of control
+  - type: text
+    md: Each piece maps directly to the commands we will learn next.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-18.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-18.png), preserved from the source lab.
+- id: step-3-part-1-the-linux-logging-architectur
+  title: 'Part 1: The Linux Logging Architecture'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-3-part-1-the-linux-logging-architect.svg
+    alt: 'Animated diagram for “Part 1: The Linux Logging Architecture” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: ls -lh /var/log/.'
+  - type: text
+    md: Before we dive into incident investigation, let's understand where Linux stores its logs and why.
+  - type: text
+    md: 'Linux logging works at two levels:'
+  - type: table
+    header:
+    - Layer
+    - What it is
+    - Key location
+    rows:
+    - - '**Kernel logs**'
+      - Messages from the Linux kernel itself
+      - '`dmesg`, (or `/var/log/kern.log` if available)'
+    - - '**System logs**'
+      - Messages from services, daemons, and userspace
+      - '`/var/log/syslog`(if rsyslog is configured), `journalctl`'
+  - type: text
+    md: Modern Linux systems use **systemd-journald** to collect logs from all sources and store them in a structured binary journal. Older-style text-based logging is handled by **rsyslog**, which writes to files under `/var/log/`.
+  - type: text
+    md: '**Think of it like this:** `journald` is a smart, indexed database of everything that happened on your system, while `/var/log/` files are the plain text printouts you can grep through.'
+  - type: heading
+    level: 3
+    text: Exploring `/var/log`
+  - type: text
+    md: 'Let''s start by seeing what''s in the central log directory:'
+  - type: command
+    lang: bash
+    code: ls -lh /var/log/
+  - type: text
+    md: 'You''ll see a collection of files and folders. The exact contents vary by distribution and configuration, but here are common ones:'
+  - type: table
+    header:
+    - File / Directory
+    - What it contains
+    - Availability
+    rows:
+    - - '`syslog`'
+      - General system messages from most services
+      - rsyslog-based systems
+    - - '`auth.log`'
+      - Authentication events — logins, sudo usage, SSH attempts
+      - Debian/Ubuntu with rsyslog
+    - - '`kern.log`'
+      - Kernel-only log messages
+      - Systems with rsyslog
+    - - '`dpkg.log`'
+      - Package installation and removal history
+      - Debian/Ubuntu systems
+    - - '`apt/`'
+      - APT package manager logs
+      - Debian/Ubuntu systems
+    - - '`journal/`'
+      - The systemd binary journal data
+      - systemd-based systems
+    - - '`wtmp`'
+      - Login/logout history (binary format)
+      - Most systems
+    - - '`btmp`'
+      - Failed login attempts (binary format)
+      - Most systems
+    - - '`lastlog`'
+      - Last login time for each user (binary format)
+      - Most systems
+  - type: text
+    md: '**Note:** In minimal or containerized environments, many traditional log files may not exist. If you don''t see `syslog`, `auth.log`, or `kern.log`, your system likely uses only the systemd journal or has limited logging configured.'
+  - type: text
+    md: '**To check what log files are actually available on your system:**'
+  - type: command
+    lang: bash
+    code: sudo find /var/log -type f -name "*.log" 2>/dev/null
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-2.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-2.png), preserved from the source lab.
+- id: step-4-part-2-creating-the-test-environment
+  title: 'Part 2: Creating the Test Environment'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-4-part-2-creating-the-test-environme.svg
+    alt: 'Animated diagram for “Part 2: Creating the Test Environment” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: sudo mkdir -p /var/log/apptrack.'
+  - type: text
+    md: Now let's set up our AppTrack scenario. We'll create the log directory, generate a realistic log file, and register a failing service so `journalctl` has something to show us.
+  - type: heading
+    level: 3
+    text: 'Step 1: Create the AppTrack Log Directory'
+  - type: command
+    lang: bash
+    code: sudo mkdir -p /var/log/apptrack
+  - type: heading
+    level: 3
+    text: 'Step 2: Generate the AppTrack Log File'
+  - type: text
+    md: 'This command creates a realistic log file that shows AppTrack starting up, running normally, developing memory issues, and finally crashing. Copy and run the entire block:'
+  - type: command
+    lang: bash
+    code: 'sudo tee /var/log/apptrack/apptrack.log > /dev/null << ''EOF''
+
+      2026-03-10 22:01:05 [INFO]  AppTrack v2.3.1 starting up
+
+      2026-03-10 22:01:05 [INFO]  Loading configuration from /etc/apptrack/config.yaml
+
+      2026-03-10 22:01:06 [INFO]  Database connection established (host=db-01, port=5432)
+
+      2026-03-10 22:01:06 [INFO]  Cache layer initialized (Redis 127.0.0.1:6379)
+
+      2026-03-10 22:01:07 [INFO]  HTTP server listening on 0.0.0.0:8080
+
+      2026-03-10 22:01:07 [INFO]  Worker pool started (workers=8)
+
+      2026-03-10 22:05:12 [INFO]  Processed 1200 requests (avg latency: 14ms)
+
+      2026-03-10 22:15:44 [INFO]  Processed 5800 requests (avg latency: 16ms)
+
+      2026-03-10 22:30:21 [INFO]  Processed 12400 requests (avg latency: 15ms)
+
+      2026-03-10 23:00:09 [INFO]  Processed 28900 requests (avg latency: 17ms)
+
+      2026-03-10 23:45:33 [WARN]  Memory usage at 72% (threshold: 80%)
+
+      2026-03-10 23:45:33 [WARN]  Request queue depth increasing (depth=312)
+
+      2026-03-10 23:51:07 [WARN]  Memory usage at 81% — exceeded soft threshold
+
+      2026-03-10 23:51:07 [WARN]  Slow query detected: SELECT * FROM events WHERE user_id=? (took 4821ms)
+
+      2026-03-10 23:51:45 [WARN]  Slow query detected: SELECT * FROM events WHERE user_id=? (took 5103ms)
+
+      2026-03-10 23:52:10 [WARN]  Request queue depth critical (depth=1847)
+
+      2026-03-10 23:52:33 [ERROR] Worker #3 timed out processing request (timeout=30s)
+
+      2026-03-10 23:52:45 [ERROR] Worker #7 timed out processing request (timeout=30s)
+
+      2026-03-10 23:53:01 [ERROR] Worker #1 timed out processing request (timeout=30s)
+
+      2026-03-10 23:53:14 [ERROR] Database connection pool exhausted (pool_size=20, waiting=48)
+
+      2026-03-10 23:53:14 [ERROR] Failed to acquire DB connection after 10s — dropping request
+
+      2026-03-10 23:53:15 [ERROR] Failed to acquire DB connection after 10s — dropping request
+
+      2026-03-10 23:53:20 [WARN]  Memory usage at 94% — approaching hard limit
+
+      2026-03-10 23:53:29 [ERROR] Cache write failure: Redis connection refused (ECONNREFUSED)
+
+      2026-03-10 23:53:29 [ERROR] Cache write failure: Redis connection refused (ECONNREFUSED)
+
+      2026-03-10 23:53:31 [CRITICAL] Memory usage at 99% — emergency shutdown initiated
+
+      2026-03-10 23:53:31 [CRITICAL] Flushing in-flight requests (in-flight=1204)
+
+      2026-03-10 23:53:32 [CRITICAL] Flush incomplete — 847 requests lost
+
+      2026-03-10 23:53:32 [CRITICAL] AppTrack terminated abnormally (exit code: 137)
+
+      EOF'
+  - type: text
+    md: 'Now verify the log was created:'
+  - type: command
+    lang: bash
+    code: wc -l /var/log/apptrack/apptrack.log
+  - type: text
+    md: You should see `29 /var/log/apptrack/apptrack.log`. We now have a 29-line log that tells the full story of AppTrack's last moments.
+  - type: heading
+    level: 3
+    text: 'Step 3: Write AppTrack Crash to the System Journal'
+  - type: text
+    md: 'Real services write to the systemd journal when they crash. Let''s simulate that using `logger`, which lets you inject messages into the system log from the command line:'
+  - type: command
+    lang: bash
+    code: 'sudo logger -t apptrack -p daemon.err "AppTrack service crashed — exit code 137 (OOM kill)"
+
+      sudo logger -t apptrack -p daemon.warn "AppTrack: memory limit exceeded before shutdown"
+
+      sudo logger -t apptrack -p daemon.info "AppTrack: service restart scheduled in 30 seconds"'
+  - type: text
+    md: 'Breaking down the `logger` flags:'
+  - type: table
+    header:
+    - Flag
+    - Meaning
+    rows:
+    - - '`-t apptrack`'
+      - Tag these messages as coming from "apptrack"
+    - - '`-p daemon.err`'
+      - 'Set priority: facility `daemon`, level `err`'
+    - - '`-p daemon.warn`'
+      - 'Set priority: facility `daemon`, level `warn`'
+    - - '`-p daemon.info`'
+      - 'Set priority: facility `daemon`, level `info`'
+  - type: text
+    md: '**Why it matters**: `logger` is incredibly useful in shell scripts. When your backup script runs, you want it to write its status somewhere you can check later — `logger` is how you do that.'
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-3.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-4.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-5.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-5.png), preserved from the source lab.
+- id: step-5-part-3-reading-the-apptrack-log-file
+  title: 'Part 3: Reading the AppTrack Log File'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-5-part-3-reading-the-apptrack-log-fi.svg
+    alt: 'Animated diagram for “Part 3: Reading the AppTrack Log File” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: cat /var/log/apptrack/apptrack.log.'
+  - type: text
+    md: Now let's put on our detective hat. The AppTrack log file is our primary evidence.
+  - type: heading
+    level: 3
+    text: Viewing the Full Log
+  - type: command
+    lang: bash
+    code: cat /var/log/apptrack/apptrack.log
+  - type: text
+    md: Reading the whole file gives us the complete picture, but in production, logs can be millions of lines. We need to be smarter.
+  - type: heading
+    level: 3
+    text: Viewing the End of the Log
+  - type: text
+    md: 'The most recent entries — where the crash happened — are at the bottom. Use `tail` to jump straight there:'
+  - type: command
+    lang: bash
+    code: tail -15 /var/log/apptrack/apptrack.log
+  - type: text
+    md: This shows us the last 15 lines — the critical window when everything fell apart.
+  - type: heading
+    level: 3
+    text: Real-Time Log Monitoring with `tail -f`
+  - type: text
+    md: 'The `-f` flag (follow) keeps the file open and prints new lines as they''re written. This is how you watch a live system:'
+  - type: command
+    lang: bash
+    code: tail -f /var/log/apptrack/apptrack.log
+  - type: text
+    md: 'Now open a **second terminal** and append a new entry to simulate a live service writing a log:'
+  - type: command
+    lang: bash
+    code: echo "2026-03-11 02:47:13 [INFO]  AppTrack restarted — resuming normal operation" | sudo tee -a /var/log/apptrack/apptrack.log
+  - type: text
+    md: The first terminal instantly shows the new line the moment it's written. This is the standard technique for watching any live log — nginx, postgres, your own application.
+  - type: text
+    md: Press `Ctrl+C` to exit `tail -f`.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-6.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-7.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-8.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-9.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-9.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-10.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-10.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-11.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-11.png), preserved from the source lab.
+- id: step-6-part-4-filtering-logs-with-grep
+  title: 'Part 4: Filtering Logs with `grep`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-6-part-4-filtering-logs-with-grep.svg
+    alt: 'Animated diagram for “Part 4: Filtering Logs with `grep`” (System Logging and Monitoring): components — FILE apptrack.log; ENGINE grep; RESULT output. Action: grep "ERROR" /var/log/apptrack/apptrack.log.'
+  - type: text
+    md: Now let's find exactly what went wrong. `grep` is your most powerful tool for slicing through log files.
+  - type: heading
+    level: 3
+    text: Finding All Errors
+  - type: command
+    lang: bash
+    code: grep "ERROR" /var/log/apptrack/apptrack.log
+  - type: text
+    md: This shows every line tagged `[ERROR]`. Already we can see the DB connection pool exhaustion and the Redis connection failures.
+  - type: heading
+    level: 3
+    text: Finding Critical Events Only
+  - type: command
+    lang: bash
+    code: grep "CRITICAL" /var/log/apptrack/apptrack.log
+  - type: text
+    md: 'Four CRITICAL lines tell the exact story: memory hit 99%, emergency shutdown was initiated, the flush was incomplete, and the process died with exit code 137.'
+  - type: callout
+    variant: warning
+    text: '**Note:** Exit code 137 means the process was killed by signal 9 (SIGKILL). On Linux, the OOM (Out of Memory) killer uses SIGKILL to terminate processes when the system runs out of RAM. This is a smoking gun.'
+  - type: heading
+    level: 3
+    text: Showing Context Around a Match
+  - type: text
+    md: 'Sometimes you want to see what happened just before and after an error. Use `-B` (before) and `-A` (after):'
+  - type: command
+    lang: bash
+    code: grep -B 3 -A 2 "CRITICAL" /var/log/apptrack/apptrack.log
+  - type: text
+    md: '`-B 3` shows 3 lines before each CRITICAL match, `-A 2` shows 2 lines after. Now you can see the memory was already at 94% just 11 seconds before the crash.'
+  - type: heading
+    level: 3
+    text: Finding the Timeline of Warnings
+  - type: command
+    lang: bash
+    code: grep "WARN" /var/log/apptrack/apptrack.log
+  - type: text
+    md: 'The warnings give us the early warning signs: memory crossed 72% at 23:45, slow queries appeared at 23:51, and the request queue started backing up. There were 8 minutes of warning signs before the crash — plenty of time for an alert to have fired.'
+  - type: heading
+    level: 3
+    text: Case-Insensitive Search
+  - type: command
+    lang: bash
+    code: grep -i "memory" /var/log/apptrack/apptrack.log
+  - type: text
+    md: The `-i` flag makes the search case-insensitive, catching "Memory", "MEMORY", and "memory" all at once. This is useful when logs from different services use different capitalisation conventions.
+  - type: heading
+    level: 3
+    text: Counting Occurrences
+  - type: text
+    md: How many errors were there total?
+  - type: command
+    lang: bash
+    code: grep -c "ERROR" /var/log/apptrack/apptrack.log
+  - type: text
+    md: '`-c` returns a count instead of the matching lines. Quick way to gauge the severity of an incident.'
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-12.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-12.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-13.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-13.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-14.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-14.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-15.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-15.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-16.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-16.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-17.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-17.png), preserved from the source lab.
+- id: step-7-part-5-investigating-with-journalctl
+  title: 'Part 5: Investigating with `journalctl`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-7-part-5-investigating-with-journalc.svg
+    alt: 'Animated diagram for “Part 5: Investigating with `journalctl`” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: sudo journalctl -n 30.'
+  - type: text
+    md: While the AppTrack log file is our application-specific record, `journalctl` gives us access to the **entire system journal** — including kernel messages, service lifecycle events, and everything else systemd captured.
+  - type: heading
+    level: 3
+    text: View the Full Journal (Recent Entries)
+  - type: command
+    lang: bash
+    code: sudo journalctl -n 30
+  - type: text
+    md: '`-n 30` shows the last 30 entries across the entire system. You''ll see a mix of services and kernel messages — this is the bird''s-eye view of what everyone on the system was doing at the time.'
+  - type: heading
+    level: 3
+    text: Filter by Tag (Our AppTrack Messages)
+  - type: text
+    md: 'Remember the messages we wrote with `logger -t apptrack`? Let''s retrieve them:'
+  - type: command
+    lang: bash
+    code: sudo journalctl -t apptrack
+  - type: text
+    md: '`-t` filters by the syslog identifier (tag). This pulls only the three messages we injected: the crash, the memory warning, and the restart notice.'
+  - type: heading
+    level: 3
+    text: Filter by Time Window
+  - type: text
+    md: 'An important distinction to understand: the timestamps inside `/var/log/apptrack/apptrack.log` are just **text we wrote into a file**. The systemd journal, however, records the real system time at which each event actually occurred. This means our `logger` messages were stamped with today''s time — not the fictional 2026-03-10 dates in the log file.'
+  - type: text
+    md: 'To retrieve entries from around when you ran the `logger` commands, use a relative time:'
+  - type: command
+    lang: bash
+    code: sudo journalctl --since "5 minutes ago"
+  - type: text
+    md: 'Or narrow it to just the AppTrack tag in that window:'
+  - type: command
+    lang: bash
+    code: sudo journalctl -t apptrack --since "10 minutes ago"
+  - type: text
+    md: '`--since` and `--until` accept both relative expressions (`"1 hour ago"`, `"yesterday"`) and absolute timestamps (`"2026-03-11 14:00:00"`). In a real incident, you would use the absolute form to pin the exact window — but that only works when the journal entries themselves were recorded during that window.'
+  - type: heading
+    level: 3
+    text: Common Time Shortcuts
+  - type: command
+    lang: bash
+    code: '# Everything since the system booted
+
+      sudo journalctl -b
+
+
+      # Last hour only
+
+      sudo journalctl --since "1 hour ago"
+
+
+      # Since yesterday
+
+      sudo journalctl --since yesterday'
+  - type: heading
+    level: 3
+    text: Filter by Priority Level
+  - type: text
+    md: 'Log messages have priority levels from 0 (emergency) to 7 (debug). To see only errors and above:'
+  - type: command
+    lang: bash
+    code: sudo journalctl -p err
+  - type: table
+    header:
+    - Priority
+    - Level
+    - What it means
+    rows:
+    - - '0'
+      - '`emerg`'
+      - System is unusable
+    - - '1'
+      - '`alert`'
+      - Action must be taken immediately
+    - - '2'
+      - '`crit`'
+      - Critical conditions
+    - - '3'
+      - '`err`'
+      - Error conditions
+    - - '4'
+      - '`warning`'
+      - Warning conditions
+    - - '5'
+      - '`notice`'
+      - Normal but significant
+    - - '6'
+      - '`info`'
+      - Informational
+    - - '7'
+      - '`debug`'
+      - Debug-level messages
+  - type: text
+    md: '`-p err` shows all messages at priority `err` and higher (err, crit, alert, emerg). In a post-incident review, this gives you the shortest list of things that were actually breaking.'
+  - type: heading
+    level: 3
+    text: Follow the Journal in Real Time
+  - type: text
+    md: 'Just like `tail -f`, `journalctl` can follow new entries live:'
+  - type: command
+    lang: bash
+    code: sudo journalctl -f
+  - type: text
+    md: 'Open a second terminal and write another logger message to watch it appear instantly:'
+  - type: command
+    lang: bash
+    code: 'sudo logger -t apptrack -p daemon.info "AppTrack health check: OK (latency=12ms)"'
+  - type: text
+    md: Press `Ctrl+C` to stop following.
+  - type: heading
+    level: 3
+    text: View Journal Disk Usage
+  - type: text
+    md: 'The journal doesn''t grow forever — it has size limits. Check how much space it''s currently using:'
+  - type: command
+    lang: bash
+    code: sudo journalctl --disk-usage
+  - type: text
+    md: '**Why it matters**: On a busy production server, the journal can consume significant disk space. Knowing its size helps you plan disk provisioning and set appropriate retention limits.'
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/Log-sequence.svg
+    alt: Original screenshot from the System Logging and Monitoring lab (Log-sequence.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-19.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-19.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-20.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-20.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-21.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-21.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/image-22.png
+    alt: Original screenshot from the System Logging and Monitoring lab (image-22.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-system-logging-and-monitoring/images/original/life-log.svg
+    alt: Original screenshot from the System Logging and Monitoring lab (life-log.svg), preserved from the source lab.
+- id: step-8-part-6-log-rotation-with-logrotate
+  title: 'Part 6: Log Rotation with `logrotate`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-8-part-6-log-rotation-with-logrotate.svg
+    alt: 'Animated diagram for “Part 6: Log Rotation with `logrotate`” (System Logging and Monitoring): components — PROCESS services; ENGINE journald / syslog; FILE /var/log/*.log. Action: which logrotate.'
+  - type: text
+    md: Imagine AppTrack runs for a year. Its log file would grow to gigabytes. The solution is **log rotation** — automatically archiving old logs and starting fresh ones on a schedule.
+  - type: heading
+    level: 3
+    text: 'Step 1: Install logrotate'
+  - type: text
+    md: '`logrotate` is not pre-installed on all systems. Check first, then install if needed:'
+  - type: command
+    lang: bash
+    code: which logrotate
+  - type: text
+    md: 'If the command returns nothing, install it:'
+  - type: command
+    lang: bash
+    code: sudo apt update && sudo apt install -y logrotate
+  - type: text
+    md: 'Verify the installation:'
+  - type: command
+    lang: bash
+    code: logrotate --version
+  - type: heading
+    level: 3
+    text: 'Step 2: View the Default Configuration'
+  - type: command
+    lang: bash
+    code: sudo cat /etc/logrotate.conf
+  - type: text
+    md: 'You should see output like this:'
+  - type: text
+    md: 'Here is what each active setting does:'
+  - type: table
+    header:
+    - Setting
+    - Meaning
+    rows:
+    - - '`weekly`'
+      - Rotate log files once a week
+    - - '`su root adm`'
+      - Run logrotate as the `root` user with the `adm` group — matches the default ownership of `/var/log/`
+    - - '`rotate 4`'
+      - Keep 4 archived copies before deleting the oldest (4 weeks of history)
+    - - '`create`'
+      - After rotation, create a new empty log file in place of the old one
+    - - '`#compress`'
+      - Compression is disabled globally — individual configs in `/etc/logrotate.d/` can override this
+    - - '`include /etc/logrotate.d`'
+      - Load per-application rotation configs from this directory — this is where our AppTrack config will live
+  - type: heading
+    level: 3
+    text: 'Step 3: Create a logrotate Config for AppTrack'
+  - type: command
+    lang: bash
+    code: "sudo tee /etc/logrotate.d/apptrack > /dev/null << 'EOF'\n/var/log/apptrack/apptrack.log {\n    daily\n    rotate 7\n    compress\n    delaycompress\n    missingok\n    notifempty\n    create 0640 root adm\n    postrotate\n        # Signal apptrack to reopen its log file after rotation\n        systemctl kill --kill-who=main --signal=USR1 apptrack.service 2>/dev/null || true\n    endscript\n}\nEOF"
+  - type: text
+    md: 'This tells logrotate to:'
+  - type: list
+    items:
+    - Rotate the AppTrack log **daily**
+    - Keep **7 days** of history
+    - '**Compress** archived copies'
+    - Create the new log with permissions **0640** owned by **root:adm**
+    - After rotation, send a **USR1 signal** to AppTrack so it reopens its log file handle
+  - type: heading
+    level: 3
+    text: Verify the Configuration
+  - type: command
+    lang: bash
+    code: sudo logrotate --debug /etc/logrotate.d/apptrack
+  - type: text
+    md: 'You should see output like this:'
+  - type: text
+    md: 'Here is what each part of this output tells you:'
+  - type: table
+    header:
+    - Output line
+    - What it means
+    rows:
+    - - '`warning: logrotate in debug mode does nothing`'
+      - Confirms this is a dry run — no files are touched
+    - - '`reading config file /etc/logrotate.d/apptrack`'
+      - Config was found and loaded successfully
+    - - '`state file does not exist`'
+      - First time running — logrotate has no rotation history yet
+    - - '`rotating pattern: after 1 days (7 rotations)`'
+      - Confirms your `daily` and `rotate 7` settings were read correctly
+    - - '`log does not need rotating`'
+      - The log was already rotated within the last 24 hours — nothing to do
+  - type: callout
+    variant: warning
+    text: '**Note:** The "log does not need rotating" message is expected. Since we just created the log file, logrotate sees it as recently rotated and skips it. To force a rotation regardless, use `--force` in the next step.'
+  - type: heading
+    level: 3
+    text: Trigger a Manual Rotation
+  - type: command
+    lang: bash
+    code: sudo logrotate --force /etc/logrotate.d/apptrack
+  - type: text
+    md: 'Now check the log directory:'
+  - type: command
+    lang: bash
+    code: ls -lh /var/log/apptrack/
+  - type: text
+    md: 'You should see:'
+  - type: list
+    items:
+    - '`apptrack.log` — a new, empty log file (fresh start)'
+    - '`apptrack.log.1` — the rotated archive (or `apptrack.log.1.gz` if compression ran)'
+  - type: text
+    md: '**Why it matters**: Without log rotation, a busy server will eventually fill its disk with old log files, causing services to crash. Log rotation is a critical piece of any production system — and neglecting it is a very common cause of late-night production incidents.'
+- id: step-9-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-system-logging-and-monitoring/images/animated/step-9-conclusion.svg
+    alt: 'Animated recap diagram for “System Logging and Monitoring”: Introduction → The Scenario: AppTrack Is Down → Part 1: The Linux Logging Architecture → Part 2: Creating the Test Environment.'
+  - type: text
+    md: In this lab, we took a hands-on journey through the Linux logging stack. We started with an unexplained outage, generated a realistic log file to simulate the incident, and then used the full toolkit of Linux logging tools to reconstruct exactly what happened. The commands you practiced here — `journalctl`, `tail -f`, `grep`, `logger`, and `logrotate` — are the first tools any Linux engineer reaches for when something goes wrong.

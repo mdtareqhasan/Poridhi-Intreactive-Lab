@@ -1,0 +1,388 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-user-modification
+  title: Linux User Modification
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Linux User Modification'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
+  - type: text
+    md: This lab provides hands-on experience with Linux user modification commands. You'll learn how to create, modify, and manage user accounts and their attributes in a Linux environment. These skills are essential for system administrators who need to adjust user settings in multi-user environments.
+  - type: text
+    md: 'By the end of this lab, you will be able to:'
+  - type: list
+    items:
+    - Create new users and modify their attributes
+    - Change usernames, shells, and home directories
+    - Add users to different groups
+    - Modify user password settings and account expiration
+    - Change user permissions and security settings
+    - Delete and manage user accounts
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/usermod.svg
+    alt: Original screenshot from the Linux User Modification lab (usermod.svg), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image.png
+    alt: Original screenshot from the Linux User Modification lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-1.png
+    alt: Original screenshot from the Linux User Modification lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-2.png
+    alt: Original screenshot from the Linux User Modification lab (image-2.png), preserved from the source lab.
+- id: step-2-part-1-creating-users-and-groups
+  title: 'Part 1: Creating Users and Groups'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-2-part-1-creating-users-and-groups.svg
+    alt: 'Animated diagram for “Part 1: Creating Users and Groups” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd -m testuser.'
+  - type: heading
+    level: 3
+    text: Creating a New User
+  - type: text
+    md: The `useradd` command creates a new user account.
+  - type: command
+    lang: bash
+    code: '# Create a new user named "testuser"
+
+      sudo useradd -m testuser
+
+
+      # Verify the user was created
+
+      grep testuser /etc/passwd'
+  - type: heading
+    level: 3
+    text: Creating a New Group
+  - type: text
+    md: The `groupadd` command creates a new group.
+  - type: command
+    lang: bash
+    code: '# Create a new group named "testgroup"
+
+      sudo groupadd testgroup
+
+
+      # Verify the group was created
+
+      grep testgroup /etc/group'
+  - type: heading
+    level: 3
+    text: Adding a User to a Group
+  - type: text
+    md: You can add users to groups with the `usermod` command and the `-G` (append to groups) or `-g` (primary group) options.
+  - type: command
+    lang: bash
+    code: '# Add "testuser" to "testgroup"
+
+      sudo usermod -a -G testgroup testuser
+
+
+      # Verify the user is now in the group
+
+      groups testuser'
+  - type: text
+    md: Here, we can see that the user `testuser` is now a member of the group `testgroup`.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-3.png
+    alt: Original screenshot from the Linux User Modification lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-4.png
+    alt: Original screenshot from the Linux User Modification lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-5.png
+    alt: Original screenshot from the Linux User Modification lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-6.png
+    alt: Original screenshot from the Linux User Modification lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-7.png
+    alt: Original screenshot from the Linux User Modification lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-8.png
+    alt: Original screenshot from the Linux User Modification lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-9.png
+    alt: Original screenshot from the Linux User Modification lab (image-9.png), preserved from the source lab.
+- id: step-3-part-2-modifying-user-attributes
+  title: 'Part 2: Modifying User Attributes'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-3-part-2-modifying-user-attributes.svg
+    alt: 'Animated diagram for “Part 2: Modifying User Attributes” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo usermod -s /bin/bash testuser.'
+  - type: heading
+    level: 3
+    text: Changing the Default Shell
+  - type: text
+    md: You can modify a user's login shell with `usermod -s`.
+  - type: command
+    lang: bash
+    code: '# Change the default shell for "testuser" to /bin/bash
+
+      sudo usermod -s /bin/bash testuser
+
+
+      # Verify the change
+
+      grep testuser /etc/passwd'
+  - type: text
+    md: Here, we can see that the default shell for the user `testuser` has been changed to `/bin/bash` from `/bin/sh`.
+  - type: heading
+    level: 3
+    text: Changing a Username
+  - type: text
+    md: The `usermod -l` option allows you to change a user's login name.
+  - type: command
+    lang: bash
+    code: '# Change the username from "testuser" to "newuser"
+
+      sudo usermod -l newuser testuser
+
+
+      # Verify the change
+
+      grep newuser /etc/passwd'
+  - type: heading
+    level: 3
+    text: Changing a User's Home Directory
+  - type: text
+    md: You can change a user's home directory with `usermod -d`.
+  - type: command
+    lang: bash
+    code: '# Change the home directory and move the contents
+
+      sudo usermod -d /home/newuser -m newuser
+
+
+      # Verify the change
+
+      grep newuser /etc/passwd'
+  - type: text
+    md: We can also check the home directory of the user by using the `ls -la` command.
+  - type: command
+    lang: bash
+    code: ls -la /home/newuser
+  - type: heading
+    level: 3
+    text: Setting or Changing a User's Password
+  - type: text
+    md: The `passwd` command sets or changes user passwords.
+  - type: command
+    lang: bash
+    code: '# Set password for "newuser"
+
+      sudo passwd newuser'
+  - type: heading
+    level: 3
+    text: Setting Account Expiration Date
+  - type: text
+    md: The `usermod -e` option sets an expiration date for an account.
+  - type: command
+    lang: bash
+    code: '# Set account expiration for "newuser" to December 31, 2025
+
+      sudo usermod -e 2025-12-31 newuser
+
+
+      # Verify the change
+
+      sudo chage -l newuser'
+  - type: heading
+    level: 3
+    text: Changing User's UID
+  - type: text
+    md: The `usermod -u` option changes a user's UID.
+  - type: command
+    lang: bash
+    code: '# Change "newuser" UID to 1100
+
+      sudo usermod -u 1100 newuser
+
+
+      # Verify the change
+
+      id newuser'
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-10.png
+    alt: Original screenshot from the Linux User Modification lab (image-10.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-11.png
+    alt: Original screenshot from the Linux User Modification lab (image-11.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-12.png
+    alt: Original screenshot from the Linux User Modification lab (image-12.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-13.png
+    alt: Original screenshot from the Linux User Modification lab (image-13.png), preserved from the source lab.
+- id: step-4-part-3-additional-user-modifications
+  title: 'Part 3: Additional User Modifications'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-4-part-3-additional-user-modificatio.svg
+    alt: 'Animated diagram for “Part 3: Additional User Modifications” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo usermod -L newuser.'
+  - type: heading
+    level: 3
+    text: Locking and Unlocking User Accounts
+  - type: text
+    md: You can temporarily disable user login with `usermod -L` and re-enable with `usermod -U`.
+  - type: command
+    lang: bash
+    code: '# Lock the account
+
+      sudo usermod -L newuser
+
+
+      # Verify the account is locked
+
+      sudo passwd -S newuser'
+  - type: text
+    md: The "L" indicates the account is locked (if it were unlocked, you'd see "P" for password)
+  - type: text
+    md: Now, let's unlock the account.
+  - type: command
+    lang: bash
+    code: '# Unlock the account
+
+      sudo usermod -U newuser
+
+
+      # Verify the account is unlocked
+
+      sudo passwd -S newuser'
+  - type: text
+    md: Here, we can see "P" instead of "L" indicating the account is unlocked.
+  - type: heading
+    level: 3
+    text: Setting Password Aging Information
+  - type: text
+    md: The `chage` command manages password aging.
+  - type: command
+    lang: bash
+    code: '# Force password change on next login
+
+      sudo chage -d 0 newuser
+
+
+      # Set maximum password age to 90 days
+
+      sudo chage -M 90 newuser
+
+
+      # Verify changes
+
+      sudo chage -l newuser'
+  - type: heading
+    level: 3
+    text: Changing a User's Comment/GECOS Field
+  - type: text
+    md: The `usermod -c` option changes the comment field.
+  - type: command
+    lang: bash
+    code: '# Change the comment field
+
+      sudo usermod -c "Test User Account" newuser
+
+
+      # Verify the change
+
+      grep newuser /etc/passwd'
+- id: step-5-part-4-deleting-users-and-groups
+  title: 'Part 4: Deleting Users and Groups'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-5-part-4-deleting-users-and-groups.svg
+    alt: 'Animated diagram for “Part 4: Deleting Users and Groups” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo userdel -r newuser.'
+  - type: heading
+    level: 3
+    text: Removing a User
+  - type: text
+    md: The `userdel` command removes users.
+  - type: command
+    lang: bash
+    code: '# Remove user account and home directory
+
+      sudo userdel -r newuser'
+  - type: heading
+    level: 3
+    text: Removing a Group
+  - type: text
+    md: The `groupdel` command removes groups.
+  - type: command
+    lang: bash
+    code: '# Remove a group
+
+      sudo groupdel testgroup'
+  - type: image
+    image: /labs/linux/linux-user-modification/images/original/image-14.png
+    alt: Original screenshot from the Linux User Modification lab (image-14.png), preserved from the source lab.
+- id: step-6-part-5-advanced-user-management
+  title: 'Part 5: Advanced User Management'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-6-part-5-advanced-user-management.svg
+    alt: 'Animated diagram for “Part 5: Advanced User Management” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/:. Action: sudo useradd -m -d /home/customuser -s /bin/ba…'
+  - type: heading
+    level: 3
+    text: Creating Users with Custom Settings
+  - type: text
+    md: The `useradd` command can create users with specific attributes.
+  - type: command
+    lang: bash
+    code: sudo useradd -m -d /home/customuser -s /bin/bash -g users -G sudo -c "Custom User" -e 2025-12-31 customuser
+  - type: text
+    md: 'Here''s what each option does:'
+  - type: list
+    items:
+    - '`sudo`: Runs the command with administrative (superuser) privileges'
+    - '`useradd`: The base command to create a new user'
+    - '`-m`: Creates the user''s home directory if it doesn''t already exist'
+    - '`-d /home/customuser`: Sets the user''s home directory path to `/home/customuser`'
+    - '`-s /bin/bash`: Sets the user''s login shell to bash'
+    - '`-g users`: Sets the user''s primary group to "users"'
+    - '`-G sudo`: Adds the user to additional (supplementary) groups "sudo"'
+    - Being in the "sudo" group typically allows the user to run commands with superuser privileges
+    - '`-c "Custom User"`: Sets the comment/GECOS field (typically used for the user''s full name)'
+    - '`-e 2025-12-31`: Sets an expiration date for the account (December 31, 2025)'
+    - '`customuser`: The login name for the new user being created'
+  - type: text
+    md: This single command creates a complete user account with a customized home directory, specific shell, group memberships, a descriptive comment, and an expiration date - all in one step rather than creating a basic user first and then modifying them with separate commands.
+  - type: text
+    md: 'Verify the user was created with all settings:'
+  - type: command
+    lang: bash
+    code: 'id customuser
+
+      grep customuser /etc/passwd
+
+      sudo chage -l customuser'
+  - type: text
+    md: Here, the user `customuser` has been created with all the specified attributes mentioned explicitly in the command.
+- id: step-7-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-user-modification/images/animated/step-7-conclusion.svg
+    alt: 'Animated recap diagram for “Linux User Modification”: Introduction → Part 1: Creating Users and Groups → Part 2: Modifying User Attributes → Part 3: Additional User Modifications.'
+  - type: text
+    md: This lab provided hands-on experience with Linux user modification commands. You've learned how to create, modify, and manage user accounts with various attributes. These skills are essential for effective system administration in Linux environments. Always verify your changes after implementation and exercise caution when modifying user accounts in production systems.

@@ -1,0 +1,647 @@
+# Imported from docs/linux labs via the README importer rules (§20.3), module-grouped as `linux`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: linux-performance-analysis
+  title: Linux Performance Analysis
+  category: linux
+  module: linux
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Linux Performance Analysis'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: see the step text.'
+  - type: text
+    md: Ever wondered what's going on under the hood of your Linux system? Whether you're a sysadmin, developer, or just a curious tech enthusiast, understanding system performance is key to keeping things running smoothly. In this lab, we'll dive into a hands-on exploration of Linux performance analysis using a suite of powerful, built-in tools.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/arch.png
+    alt: Original screenshot from the Linux Performance Analysis lab (arch.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-24.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-24.png), preserved from the source lab.
+- id: step-2-1-uptime-a-quick-pulse-check-on-syst
+  title: 1. `uptime` - A Quick Pulse Check on System Load
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-2-1-uptime-a-quick-pulse-check-on-sy.svg
+    alt: 'Animated diagram for “1. `uptime` - A Quick Pulse Check on System Load” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: uptime.'
+  - type: text
+    md: Imagine you want to know how busy the system is. The `uptime` command is like asking, "How's the workload been?"
+  - type: command
+    lang: bash
+    code: uptime
+  - type: text
+    md: This command gives you a snapshot of system load averages over the last 1, 5, and 15 minutes. These numbers represent the number of processes either running or waiting for CPU time, plus those blocked on I/O operations (like disk or network). If your system has 4 CPUs, a load average of 4 means it's fully utilized. Higher than 4? You might have a bottleneck.
+  - type: text
+    md: '**Why it matters**: Load averages help you gauge whether your system is keeping up with demand. A sudden spike could indicate a rogue process or an overloaded application.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-25.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-25.png), preserved from the source lab.
+- id: step-3-2-dmesg-tail-peeking-at-the-system-s
+  title: 2. `dmesg | tail` - Peeking at the System's Diary
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-3-2-dmesg-tail-peeking-at-the-system.svg
+    alt: 'Animated diagram for “2. `dmesg | tail` - Peeking at the System''s Diary” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: dmesg | tail.'
+  - type: text
+    md: 'Think of `dmesg` as the system''s logbook, where the kernel scribbles notes about important events. By piping it to `tail`, we get the last 10 entries:'
+  - type: command
+    lang: bash
+    code: dmesg | tail
+  - type: text
+    md: These messages can reveal critical issues, like hardware failures or the dreaded **Out of Memory (OOM) killer** kicking in when the system runs out of RAM. The OOM killer is like a bouncer at a crowded club—it terminates processes to free up memory.
+  - type: text
+    md: '**Why it matters**: Checking recent kernel messages helps you catch problems early, like memory exhaustion or driver issues, before they spiral out of control.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-26.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-26.png), preserved from the source lab.
+- id: step-4-3-vmstat-1-a-window-into-virtual-mem
+  title: 3. `vmstat 1` - A Window into Virtual Memory
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-4-3-vmstat-1-a-window-into-virtual-m.svg
+    alt: 'Animated diagram for “3. `vmstat 1` - A Window into Virtual Memory” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ vmstat 1.'
+  - type: text
+    md: 'The `vmstat` command is like a dashboard for your system''s memory and CPU activity. By adding `1`, it refreshes every second, giving you a real-time view:'
+  - type: command
+    lang: bash
+    code: $ vmstat 1
+  - type: text
+    md: 'Here are the key columns to watch:'
+  - type: table
+    header:
+    - Column
+    - Meaning
+    - Red Flag
+    rows:
+    - - '**r**'
+      - Processes waiting for CPU
+      - Higher than CPU count = CPU overload
+    - - '**free**'
+      - Free memory (KB)
+      - Very low = memory pressure
+    - - '**si, so**'
+      - Swap in/out per second
+      - Non-zero = system is swapping, likely out of memory
+    - - '**us**'
+      - User CPU time (%)
+      - High = heavy application load
+    - - '**sy**'
+      - System CPU time (%)
+      - '>20% = kernel doing too much work (I/O issues?)'
+    - - '**id**'
+      - Idle CPU (%)
+      - Low = system is busy
+    - - '**wa**'
+      - Wait I/O (%)
+      - High = disk or network bottleneck
+  - type: text
+    md: '**Why it matters**: `vmstat` helps you spot CPU saturation, memory shortages, or I/O bottlenecks. For example, if `wa` is high, your disk might be slowing things down.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-27.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-27.png), preserved from the source lab.
+- id: step-5-4-mpstat-p-all-1-zooming-in-on-each
+  title: 4. `mpstat -P ALL 1` - Zooming in on Each CPU
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-5-4-mpstat-p-all-1-zooming-in-on-eac.svg
+    alt: 'Animated diagram for “4. `mpstat -P ALL 1` - Zooming in on Each CPU” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ mpstat -P ALL 1.'
+  - type: text
+    md: 'If `vmstat` is a dashboard, `mpstat -P ALL 1` is a per-CPU magnifying glass. It shows usage stats for each processor, updating every second:'
+  - type: command
+    lang: bash
+    code: $ mpstat -P ALL 1
+  - type: text
+    md: 'Key metrics include:'
+  - type: list
+    items:
+    - '**%usr**: Time spent on user applications.'
+    - '**%sys**: Time spent in the kernel (system calls, I/O).'
+    - '**%iowait**: Time waiting for I/O to complete.'
+    - '**%idle**: Time the CPU is twiddling its thumbs.'
+  - type: text
+    md: In the sample output, we can see that all 4 CPUs combined were only ~3.5% busy, with 95.76% idle. This system is chilling!
+  - type: text
+    md: '**Why it matters**: Uneven CPU usage could point to a misconfigured application or a single-threaded process hogging one core. `mpstat` helps you pinpoint the issue.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-28.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-28.png), preserved from the source lab.
+- id: step-6-5-pidstat-1-who-s-eating-all-the-cpu
+  title: 5. `pidstat 1` - Who's Eating All the CPU?
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-6-5-pidstat-1-who-s-eating-all-the-c.svg
+    alt: 'Animated diagram for “5. `pidstat 1` - Who''s Eating All the CPU?” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ pidstat 1.'
+  - type: text
+    md: 'Now, let''s get granular with `pidstat 1`, which shows CPU usage per process, refreshing every second:'
+  - type: command
+    lang: bash
+    code: $ pidstat 1
+  - type: text
+    md: 'Key columns:'
+  - type: list
+    items:
+    - '**UID**: User ID (0 = root).'
+    - '**PID**: Process ID.'
+    - '**%usr**: CPU used in user space.'
+    - '**%system**: CPU used in kernel space.'
+    - '**%CPU**: Total CPU usage.'
+    - '**Command**: The process name.'
+  - type: text
+    md: This is like catching a sneaky process red-handed. For example, a web server eating 80% CPU might need optimization.
+  - type: text
+    md: '**Why it matters**: `pidstat` lets you identify resource-hungry processes, helping you decide whether to optimize, kill, or renice them.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-29.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-29.png), preserved from the source lab.
+- id: step-7-6-iostat-xz-1-disk-i-o-under-the-mic
+  title: 6. `iostat -xz 1` - Disk I/O Under the Microscope
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-7-6-iostat-xz-1-disk-i-o-under-the-m.svg
+    alt: 'Animated diagram for “6. `iostat -xz 1` - Disk I/O Under the Microscope” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ iostat -xz 1.'
+  - type: text
+    md: 'Disk performance can make or break your system. `iostat -xz 1` gives you detailed I/O stats, updated every second:'
+  - type: command
+    lang: bash
+    code: $ iostat -xz 1
+  - type: text
+    md: 'It has two sections:'
+  - type: heading
+    level: 3
+    text: '`avg-cpu`'
+  - type: text
+    md: Shows CPU usage, similar to `mpstat`. In a sample, the CPU was 95.28% idle with minimal I/O wait—nice and relaxed.
+  - type: heading
+    level: 3
+    text: '`Device` (e.g., `vda` disk)'
+  - type: text
+    md: 'Key metrics for the disk:'
+  - type: list
+    items:
+    - '**r/s, w/s**: Reads and writes per second (e.g., 14.87 reads, 785.99 writes).'
+    - '**rkB/s, wkB/s**: Read/write throughput (e.g., 68.83 KB/s read, 212.60 KB/s write).'
+    - '**r_await, w_await**: Average wait time for reads/writes (e.g., 0.07 ms—super fast).'
+    - '**aqu-sz**: Queue length (0.08 = no backlog).'
+    - '**%util**: Disk utilization (1.97% = almost idle).'
+  - type: text
+    md: '**Why it matters**: High write activity or long wait times could indicate a stressed disk. Low utilization and fast response times, like in our example, mean your disk is happy.'
+  - type: text
+    md: '---'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-30.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-30.png), preserved from the source lab.
+- id: step-8-7-free-m-checking-memory-health
+  title: 7. `free -m` - Checking Memory Health
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-8-7-free-m-checking-memory-health.svg
+    alt: 'Animated diagram for “7. `free -m` - Checking Memory Health” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ free -m.'
+  - type: text
+    md: 'Memory is the lifeblood of your system. The `free -m` command shows memory usage in megabytes:'
+  - type: command
+    lang: bash
+    code: $ free -m
+  - type: text
+    md: 'What to look for:'
+  - type: list
+    items:
+    - '**Buffers/cached**: Shouldn''t be near zero. These are used for file system caching, which speeds up disk access.'
+    - '**Swap usage**: Non-zero swap means your system is running out of RAM.'
+    - '**-/+ buffers/cache**: This line shows "available" memory more accurately.'
+  - type: text
+    md: '**Why it matters**: Low free memory or active swapping signals memory pressure, which can slow your system to a crawl.'
+  - type: text
+    md: '---'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-31.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-31.png), preserved from the source lab.
+- id: step-9-8-sar-n-dev-1-network-performance-in
+  title: 8. `sar -n DEV 1` - Network Performance Insights
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-9-8-sar-n-dev-1-network-performance.svg
+    alt: 'Animated diagram for “8. `sar -n DEV 1` - Network Performance Insights” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ sar -n DEV 1.'
+  - type: text
+    md: 'Networks can be bottlenecks too. `sar -n DEV 1` shows network interface stats, refreshing every second:'
+  - type: command
+    lang: bash
+    code: $ sar -n DEV 1
+  - type: text
+    md: 'Key metrics:'
+  - type: list
+    items:
+    - '**rxkB/s, txkB/s**: Received/transmitted throughput in KB/s.'
+    - '**rxpck/s, txpck/s**: Packet rates.'
+    - '**%ifutil**: Network utilization (when available).'
+  - type: text
+    md: For context, a 1 Gbps network maxes out at ~125,000 KB/s, and 10 Gbps at ~1,250,000 KB/s.
+  - type: text
+    md: '**Why it matters**: High throughput or packet rates could indicate heavy network usage, like a backup job or streaming service.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-32.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-32.png), preserved from the source lab.
+- id: step-10-9-sar-n-tcp-etcp-1-keeping-tabs-on-t
+  title: 9. `sar -n TCP,ETCP 1` - Keeping Tabs on TCP Health
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-10-9-sar-n-tcp-etcp-1-keeping-tabs-on.svg
+    alt: 'Animated diagram for “9. `sar -n TCP,ETCP 1` - Keeping Tabs on TCP Health” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ sar -n TCP,ETCP 1.'
+  - type: text
+    md: 'TCP connections are the backbone of networked applications. `sar -n TCP,ETCP 1` monitors them:'
+  - type: command
+    lang: bash
+    code: $ sar -n TCP,ETCP 1
+  - type: text
+    md: 'Key metrics:'
+  - type: table
+    header:
+    - Metric
+    - Meaning
+    - Watch For
+    rows:
+    - - '**active/s**'
+      - Outbound connections per second
+      - High = heavy client activity
+    - - '**passive/s**'
+      - Inbound connections per second
+      - High = busy server
+    - - '**retrans/s**'
+      - Retransmissions per second
+      - '>0 = network or server issues'
+  - type: text
+    md: Red flags include high retransmissions (network problems) or excessive connection rates (potential DoS).
+  - type: text
+    md: '**Why it matters**: TCP issues can degrade application performance or signal an attack. Monitoring helps you stay proactive.'
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-33.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-33.png), preserved from the source lab.
+- id: step-11-10-top-the-real-time-performance-hub
+  title: 10. `top` - The Real-Time Performance Hub
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-11-10-top-the-real-time-performance-h.svg
+    alt: 'Animated diagram for “10. `top` - The Real-Time Performance Hub” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: $ top.'
+  - type: text
+    md: 'Finally, `top` is your all-in-one performance monitor, like a live TV broadcast of your system''s activity:'
+  - type: command
+    lang: bash
+    code: $ top
+  - type: text
+    md: It shows CPU, memory, and per-process stats in real time. You can sort processes by CPU or memory usage, spot outliers, and even kill rogue processes directly.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-3.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-3.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-4.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-4.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-1.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-5.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-6.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-6.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-7.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-8.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-8.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-10.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-10.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-11.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-11.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-14.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-14.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-13.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-13.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-22.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-22.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-16.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-16.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-18.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-18.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-17.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-17.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-19.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-19.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-20.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-20.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-21.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-21.png), preserved from the source lab.
+  - type: image
+    image: /labs/linux/linux-performance-analysis/images/original/image-23.png
+    alt: Original screenshot from the Linux Performance Analysis lab (image-23.png), preserved from the source lab.
+- id: step-12-stress-testing-dive-into-performance
+  title: 'Stress-Testing: Dive into Performance Analysis'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-12-stress-testing-dive-into-performan.svg
+    alt: 'Animated diagram for “Stress-Testing: Dive into Performance Analysis” (Linux Performance Analysis): components — NETWORK host interfaces; ENGINE ss / netstat; RESULT connection table. Action: sudo apt update.'
+  - type: text
+    md: In this section, we’ll take through a hands-on lab where we push a Linux system to its limits—hammering the CPU, stressing memory, clogging the disk, and saturating the network.
+  - type: heading
+    level: 3
+    text: Setting Up the Lab
+  - type: text
+    md: Before we start stressing our system, we need to set up the right tools. We’ll install tools to both stress the system and monitor its performance. All of these commands will be run on **`Poridhi`** Labs VM.
+  - type: command
+    lang: bash
+    code: '# Update package lists and install tools
+
+      sudo apt update
+
+      sudo apt install -y stress-ng sysstat iperf3 fio htop
+
+
+      # Enable and start sysstat for performance data collection
+
+      sudo systemctl enable sysstat
+
+      sudo systemctl start sysstat'
+  - type: text
+    md: 'Here’s what we’re installing:'
+  - type: list
+    items:
+    - '**stress-ng**: A versatile stress-testing tool to push CPU, memory, disk, and network.'
+    - '**sysstat**: Provides commands like `sar` and `mpstat` for detailed system stats.'
+    - '**iperf3**: Measures network bandwidth.'
+    - '**fio**: Tests disk I/O performance.'
+    - '**htop**: A colorful, interactive version of `top` for process monitoring.'
+  - type: text
+    md: With our toolkit ready, let’s jump into the scenarios!
+  - type: heading
+    level: 3
+    text: 'Scenario 1: Cranking Up the CPU Heat'
+  - type: text
+    md: In this scenario, we’re going to stress the CPU and see how the CPU handles max load. We’ll use `stress-ng` to simulate heavy CPU usage and monitor the system’s response.
+  - type: text
+    md: 'Before stressing the CPU, let’s check the system’s idle state using these commands in separate terminals:'
+  - type: command
+    lang: bash
+    code: '# Terminal 1: Overall system stats
+
+      watch -n 1 ''uptime; echo "---"; vmstat 1 1; echo "---"; mpstat 1 1''
+
+
+      # Terminal 2: Per-process CPU usage
+
+      pidstat 1
+
+
+      # Terminal 3: Per-CPU utilization
+
+      mpstat -P ALL 1'
+  - type: text
+    md: 'Here’s what we see:'
+  - type: list
+    items:
+    - '**`uptime`**: Load averages are low (e.g., 2.19, 1.01, 0.42), meaning the system is barely working.'
+    - '**`vmstat`**: CPU is ~90% idle, with minimal user (`us`) and system (`sy`) activity.'
+    - '**`mpstat -P ALL`**: All cores are ~95% idle. The system is practically napping!'
+  - type: text
+    md: This baseline tells us the system is healthy and ready for action.
+  - type: heading
+    level: 3
+    text: 'Step 2: Stress the CPU'
+  - type: text
+    md: 'Let’s crank things up with `stress-ng`, which will spawn one CPU-hogging process per core:'
+  - type: command
+    lang: bash
+    code: stress-ng --cpu $(nproc) --timeout 300s --metrics-brief
+  - type: text
+    md: This command runs for 300 seconds, keeping each core at 100% utilization. It’s like asking your CPU to solve a million math problems at once!
+  - type: heading
+    level: 3
+    text: 'Step 3: Monitoring During Stress'
+  - type: text
+    md: 'Now, let’s check our monitoring terminals:'
+  - type: list
+    items:
+    - '**`uptime`**: Load averages climb (e.g., 3.52, 1.71, 0.84). The system is feeling the pressure!'
+    - '**`mpstat -P ALL`**: All cores are now ~100% busy, with some kernel activity on one core.'
+    - '**`pidstat`**: Shows four `stress-ng-cpu` processes, each eating ~100% of a core. These are our culprits!'
+  - type: heading
+    level: 3
+    text: 'Step 4: Post-Stress Analysis'
+  - type: text
+    md: Once the 300 seconds are up, the system calms down. Check the monitors again to confirm the load averages drop and CPUs return to mostly idle. This confirms the system handled the stress and recovered gracefully.
+  - type: text
+    md: '**Why it matters**: High CPU load is common in compute-heavy tasks like video encoding or machine learning. Monitoring helps you confirm the system is maxed out and identify which processes are responsible.'
+  - type: heading
+    level: 3
+    text: 'Scenario 2: Memory Pressure & OOM Killer'
+  - type: text
+    md: Now, let’s see how the system copes when memory is scarce. It’s like filling a backpack to the brim and seeing if it bursts!
+  - type: text
+    md: 'Open a terminal to watch memory usage:'
+  - type: command
+    lang: bash
+    code: watch -n 1 'free -m; echo "---"; vmstat 1 1'
+  - type: text
+    md: This shows free memory and swap activity in real time. At baseline, you’ll likely see plenty of free memory and no swap usage.
+  - type: text
+    md: 'Let’s start gently by consuming 80% of available memory:'
+  - type: command
+    lang: bash
+    code: stress-ng --vm 1 --vm-bytes 80% --vm-keep --timeout 300s
+  - type: text
+    md: This spawns one process that hogs 80% of RAM for 300 seconds. Check `free -m`—you’ll see free memory drop, but the system should stay stable since it’s not maxed out.
+  - type: heading
+    level: 3
+    text: 'Step 3: Go Extreme (Trigger OOM)'
+  - type: text
+    md: 'Now, let’s push the limits with two processes eating 95% of memory each:'
+  - type: command
+    lang: bash
+    code: stress-ng --vm 2 --vm-bytes 95% --timeout 120s
+  - type: text
+    md: This command spawns **2 memory-hogging processes**, each attempting to consume **up to 95% of available memory**, for **120 seconds**.
+  - type: text
+    md: 'When memory runs out, Linux’s **Out of Memory (OOM) killer** steps in like a referee, terminating processes to free up RAM. Check for OOM activity:'
+  - type: command
+    lang: bash
+    code: sudo dmesg | tail -f
+  - type: text
+    md: In our test, the OOM killer terminated a `stress-ng-vm` process (PID 84005) that was using ~3.8 GB of RAM. The kernel’s **OOM reaper** quickly freed the memory, stabilizing the system.
+  - type: text
+    md: '**Why it matters**: Memory exhaustion can crash applications or slow the system to a crawl. Monitoring memory and checking for OOM events helps you understand when and why the system is struggling.'
+  - type: heading
+    level: 3
+    text: 'Scenario 3: Disk I/O Overload'
+  - type: text
+    md: Disks can be a major bottleneck, especially for database servers or file-heavy workloads. Let’s clog the disk and see what happens.
+  - type: heading
+    level: 3
+    text: 'Step 1: Baseline I/O Metrics'
+  - type: text
+    md: 'Before stressing, check disk activity:'
+  - type: command
+    lang: bash
+    code: iostat -xz 1
+  - type: command
+    lang: bash
+    code: vmstat 1
+  - type: text
+    md: At baseline, you’ll likely see low read/write rates and minimal I/O wait (`wa` in `vmstat`).
+  - type: heading
+    level: 3
+    text: 'Step 2: Stress the Disk'
+  - type: text
+    md: 'Let’s stress the disk with four I/O-intensive processes:'
+  - type: command
+    lang: bash
+    code: stress-ng --io 4 --timeout 300s --metrics-brief
+  - type: text
+    md: This simulates heavy disk activity with small, frequent reads and writes.
+  - type: heading
+    level: 3
+    text: 'Step 3: Monitor During Stress'
+  - type: text
+    md: 'Check `iostat -xz 1` again. You might see:'
+  - type: list
+    items:
+    - High writes per second (`w/s`), but low write throughput (`wkB/s`).
+    - Disk utilization (`%util`) at 100%.
+    - High kernel CPU usage (`%system`) and some I/O wait (`%iowait`).
+  - type: text
+    md: This happens because `stress-ng --io` performs tiny, frequent writes, overwhelming the disk scheduler.
+  - type: text
+    md: 'To identify the culprits, install and run `iotop`:'
+  - type: command
+    lang: bash
+    code: 'sudo apt install iotop
+
+      iotop'
+  - type: text
+    md: You’ll see `stress-ng` processes dominating disk I/O.
+  - type: text
+    md: '**Why it matters**: Disk bottlenecks can slow down applications like databases or web servers. Monitoring I/O stats helps you pinpoint whether the disk is the weak link.'
+  - type: heading
+    level: 3
+    text: 'Scenario 4: Network Saturation'
+  - type: text
+    md: Finally, let’s flood the network to test its limits. Think of this as a digital traffic jam!
+  - type: heading
+    level: 3
+    text: 'Step 1: Baseline Network Metrics'
+  - type: text
+    md: 'Monitor network activity with `sar` and `ss`:'
+  - type: command
+    lang: bash
+    code: 'sar -n DEV 1
+
+      sar -n TCP,ETCP 1'
+  - type: text
+    md: 'Monitor network connections:'
+  - type: command
+    lang: bash
+    code: ss -tuln
+  - type: text
+    md: 'This command displays **listening and open sockets** (`ss`) for:'
+  - type: list
+    items:
+    - '`-t`: TCP sockets'
+    - '`-u`: UDP sockets'
+    - '`-l`: Listening sockets'
+    - '`-n`: Show IPs and ports numerically (not resolving names)'
+  - type: text
+    md: 'You can also use `iftop` for real-time bandwidth monitoring:'
+  - type: command
+    lang: bash
+    code: 'sudo apt install iftop
+
+      iftop'
+  - type: text
+    md: 'At baseline, you might see:'
+  - type: list
+    items:
+    - Low throughput (`rxkB/s`, `txkB/s`) and packet rates (`rxpck/s`, `txpck/s`).
+    - No TCP retransmissions (`retrans/s` = 0).
+    - Listening sockets (e.g., SSH on port 22, a web app on 8080).
+  - type: heading
+    level: 3
+    text: 'Step 2: Stress the Network'
+  - type: text
+    md: We’ll use two methods to generate network load.
+  - type: text
+    md: 'In one terminal, start an `iperf3` server:'
+  - type: command
+    lang: bash
+    code: iperf3 -s -p 5001
+  - type: text
+    md: 'In another, run a client to flood the network with four parallel streams for 300 seconds:'
+  - type: command
+    lang: bash
+    code: iperf3 -c localhost -p 5001 -t 300 -P 4
+  - type: text
+    md: Check `sar -n DEV 1` and `iftop`—you’ll see high throughput and packet rates.
+  - type: text
+    md: 'Alternatively, use `stress-ng` to open 10 socket connections:'
+  - type: command
+    lang: bash
+    code: stress-ng --sock 10 --timeout 300s
+  - type: text
+    md: This simulates a busy server handling multiple connections.
+  - type: heading
+    level: 3
+    text: 'Step 3: Analyze During Stress'
+  - type: text
+    md: 'With `iperf3` or `stress-ng` running, check:'
+  - type: list
+    items:
+    - '**`sar -n DEV 1`**: High `rxkB/s` and `txkB/s` indicate heavy traffic.'
+    - '**`sar -n TCP,ETCP 1`**: Look for retransmissions (`retrans/s` > 0), which suggest network issues.'
+    - '**`ss -tuln`**: Confirms open sockets.'
+    - '**`iftop`**: Shows real-time bandwidth usage.'
+  - type: text
+    md: In our test, `iperf3` pushed significant traffic with no errors, and `stress-ng` created socket activity without retransmissions. The network held up well!
+  - type: text
+    md: '**Why it matters**: Network saturation can degrade services like web servers or file transfers. Monitoring helps you confirm network capacity and detect issues like packet loss.'
+- id: step-13-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/linux/linux-performance-analysis/images/animated/step-13-conclusion.svg
+    alt: 'Animated recap diagram for “Linux Performance Analysis”: Introduction → 1. `uptime` - A Quick Pulse Check on System Load → 2. `dmesg | tail` - Peeking at the System''s Diary → 3. `vmstat 1` - A Window into Virtual Memory.'
+  - type: text
+    md: In this lab, we have seen how to stress the system and monitor its performance. We have seen how to identify performance bottlenecks and how to fix them.

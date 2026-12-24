@@ -1,0 +1,350 @@
+specVersion: 1
+lab:
+  id: aws-eks-with-aws-load-balancers-network-load-bal
+  title: 'EKS with AWS Load Balancers: Network Load Balancer'
+  category: aws
+  module: aws
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: EKS with AWS Load Balancers: Network Load Balancer'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: text
+    md: In this lab, we will set up an Amazon EKS (Elastic Kubernetes Service) cluster and expose an Apache HTTP Server using a Network Load Balancer (NLB). This exercise will demonstrate how to deploy a containerized Apache application to EKS and make it accessible through an NLB, which is ideal for handling high-volume TCP traffic with minimal latency.
+- id: step-2-task-description
+  title: '**Task Description**'
+  checks: []
+  blocks:
+  - type: text
+    md: 'In this lab, we will:'
+  - type: list
+    items:
+    - Create an EKS Cluster
+    - Create a Node Group
+    - Deploy an Apache HTTP Server on EKS
+    - Expose the Apache Server Using Network Load Balancer
+    - Test the Deployment
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/nlb.svg
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (nlb.svg), preserved from the source lab.'
+- id: step-3-overall-architecture
+  title: Overall Architecture
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nlb-arch.svg
+    alt: Browser traffic enters the Layer 4 Network Load Balancer with static IP and health checks, forwarded to healthy Apache pods.
+  - type: text
+    md: The Network Load Balancer (NLB) distributes TCP/UDP traffic across multiple targets, such as Apache servers in an EKS cluster, ensuring high availability and low latency. It operates at Layer 4, providing static IP addresses, automatic scaling, and health checks to route traffic only to healthy instances. Ideal for high-performance applications needing fixed IPs and secure private connectivity, the NLB helps maintain consistent traffic distribution and scalability.
+- id: step-4-prerequisites
+  title: Prerequisites
+  checks: []
+  blocks:
+  - type: text
+    md: '**1. Install `eksctl` (if not already installed):**'
+  - type: list
+    items:
+    - Download eksctl
+  - type: command
+    lang: sh
+    code: '  curl --silent --location "https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz" | tar xz -C /tmp'
+  - type: list
+    items:
+    - Move eksctl to `/usr/local/bin`
+  - type: command
+    lang: sh
+    code: '  sudo mv /tmp/eksctl /usr/local/bin'
+  - type: list
+    items:
+    - Verify the Installation
+  - type: command
+    lang: sh
+    code: '  eksctl version'
+  - type: text
+    md: '**2. Install `kubectl` (if not already installed):**'
+  - type: list
+    items:
+    - Download the kubectl Binary
+  - type: command
+    lang: sh
+    code: '  curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"'
+  - type: list
+    items:
+    - Make the Binary Executable and Move the kubectl binary to `/usr/local/bin`
+  - type: command
+    lang: sh
+    code: "  chmod +x kubectl\n  sudo mv kubectl /usr/local/bin/"
+  - type: list
+    items:
+    - Verify the Installation
+  - type: command
+    lang: sh
+    code: '  kubectl version --client'
+  - type: text
+    md: '**3. Install `aws cli` (if not already installed):**'
+  - type: list
+    items:
+    - Download the AWS CLI Installer
+  - type: command
+    lang: bash
+    code: '  curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"'
+  - type: list
+    items:
+    - Unzip the Installer
+  - type: command
+    lang: bash
+    code: '  unzip awscliv2.zip'
+  - type: list
+    items:
+    - Run the Installer and Verify the Installation
+  - type: command
+    lang: bash
+    code: "  sudo ./aws/install\n  aws --version"
+  - type: text
+    md: '**4. Configure the AWS CLI**'
+  - type: list
+    items:
+    - Configure AWS CLI. You will be prompted to enter your AWS Access Key ID, Secret Access Key, default region, and output format.
+  - type: command
+    lang: sh
+    code: '  aws configure'
+  - type: text
+    md: Provide access-key, secret-key, region(`ap-southeast-1`).
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-1.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-1.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-2.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-2.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-3.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-3.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-4.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-4.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-5.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-5.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-6.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-6.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-8.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-8.png), preserved from the source lab.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-7.png
+    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-7.png), preserved from the source lab.'
+- id: step-5-step-by-step-guide
+  title: Step by step guide
+  checks: []
+  blocks:
+  - type: heading
+    level: 3
+    text: 'Step 01: Create an EKS Cluster Without a Node Group'
+  - type: list
+    items:
+    - '**Create an EKS Cluster Without a Node Group:**'
+  - type: text
+    md: 'Execute the following command to create an EKS cluster:'
+  - type: command
+    lang: bash
+    code: "   eksctl create cluster \\\n   --name lab-05-cluster \\\n   --version 1.34 \\\n   --region ap-southeast-1 \\\n   --zones ap-southeast-1a,ap-southeast-1b \\\n   --without-nodegroup"
+  - type: list
+    items:
+    - '**Name**: Specifies the name of your EKS cluster (`lab-05-cluster`).'
+    - '**Version**: Kubernetes version to use (`1.34`).'
+    - '**Region**: AWS region (`ap-southeast-1`).'
+    - '**Zones**: Availability zones to be used (`ap-southeast-1a`, `ap-southeast-1b`).'
+    - '**Without Node Group**: Creates the cluster without any associated node groups.'
+  - type: list
+    items:
+    - '**Monitor the Creation:**'
+  - type: list
+    items:
+    - The command will initiate the creation of the necessary VPC components, such as subnets, route tables, and NAT gateways, along with the EKS control plane. It may take a few minutes `(8-10 minutes)` to complete.
+    - If the creation is successful, you will see messages indicating that the cluster has been successfully created.
+  - type: list
+    items:
+    - 'Go to the AWS management console, check out the created resources (VPC and resource map):'
+  - type: list
+    items:
+    - Go to `EKS > Clusters` and check the created cluster
+  - type: heading
+    level: 3
+    text: 'Step 2: Create NodeGroup Using `eksctl`'
+  - type: text
+    md: After creating the EKS cluster, you can add a node group that will consist of EC2 instances acting as worker nodes. We will follow the following step in our lab.
+  - type: list
+    items:
+    - Use the command below to create NodeGroup
+  - type: command
+    lang: bash
+    code: "    eksctl create nodegroup \\\n    --cluster=lab-05-cluster \\\n    --name=eks-node-group \\\n    --region=ap-southeast-1 \\\n    --node-type=t3.medium \\\n    --managed \\\n    --nodes=2 \\\n    --nodes-min=1 \\\n    --nodes-max=2 \\\n    --node-private-networking"
+  - type: text
+    md: This command creates a managed node group named `eks-node-group` in the `lab-05-cluster` Amazon EKS cluster, located in the `ap-southeast-1` AWS region. The node group uses `t3.medium` EC2 instances, with a desired number of 2 nodes. The node group will automatically scale between a minimum of 1 node and a maximum of 2 nodes based on demand.
+  - type: list
+    items:
+    - '**Wait for Node Group Creation:**'
+  - type: text
+    md: 'Once created, the node group will automatically join the cluster. You can verify this by checking the Nodes section in the EKS Console:'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nodegroup-add.svg
+    alt: 'Cluster with no nodes runs nothing: eksctl create nodegroup adds Ready EC2 nodes.'
+  - type: heading
+    level: 3
+    text: 'Step 03: Update kubeconfig to Connect to Your Cluster'
+  - type: text
+    md: 'Open a terminal on your local machine and do the following:'
+  - type: list
+    items:
+    - 'Run the following command to update your kubeconfig file to connect to your cluster:'
+  - type: command
+    lang: sh
+    code: '  aws eks --region ap-southeast-1 update-kubeconfig --name lab-05-cluster'
+  - type: list
+    items:
+    - 'Confirm the connection:'
+  - type: command
+    lang: sh
+    code: '  kubectl get nodes'
+  - type: text
+    md: You should see the worker nodes in a "Ready" state.
+  - type: heading
+    level: 3
+    text: 'Step 04: Deploy an Apache HTTP Server on EKS'
+  - type: list
+    items:
+    - '**Create a project directory:**'
+  - type: command
+    lang: bash
+    code: "    mkdir eks-lab-05\n    cd eks-lab-05"
+  - type: list
+    items:
+    - '**Create a `Dockerfile` to Containerize the Apache HTTP Server:**'
+  - type: code
+    lang: Dockerfile
+    code: "    # Use the official Apache HTTP server image from the Docker Hub\n    FROM httpd:2.4\n\n    # Copy a custom index.html file to the Apache server directory\n    COPY ./index.html /usr/local/apache2/htdocs/"
+  - type: list
+    items:
+    - '**Create a `index.html` file with some sample content:**'
+  - type: code
+    lang: html
+    code: "    <!DOCTYPE html>\n    <html>\n    <head>\n        <title>Apache HTTP Server</title>\n    </head>\n    <body>\n        <h1>Hello, World!</h1>\n        <p>This is a simple Apache HTTP server running on EKS.</p>\n    </body>\n    </html>"
+  - type: list
+    items:
+    - '**Create a `Makefile` to build, tag and push the docker image:**'
+  - type: text
+    md: Make sure to update `<USERNAME>` in the Makefile below and login into `Dockerhub` using `docker login -u <dockerhub-user-name>`.
+  - type: code
+    lang: Makefile
+    code: "    # Variables\n    DOCKER_USERNAME = <USERNAME>\n    IMAGE_NAME = apache-server\n    TAG = latest\n    \n    # Build the Docker image\n    build:\n        docker build -t $(IMAGE_NAME) .\n    \n    # Tag the Docker image\n    tag:\n        docker tag $(IMAGE_NAME):$(TAG) $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n    \n    # Push the Docker image to Docker Hub (or your preferred registry)\n    push:\n        docker push $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n    \n    # Combined command to build, tag, and push the Docker image\n    all: build tag push\n    \n    # Clean up local images (optional)\n    clean:\n        docker rmi $(IMAGE_NAME):$(TAG) $(DOCKER_USERNAME)/$(IMAGE_NAME):$(TAG)\n    \n    .PHONY: build tag push all clean"
+  - type: text
+    md: '**NOTE:** Make sure to login into `Dockerhub`'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/apache-build.svg
+    alt: Dockerfile httpd:2.4 copies index.html into the image; make all builds, tags and pushes apache-server to Docker Hub.
+  - type: list
+    items:
+    - '**Run the Makefile command:**'
+  - type: command
+    lang: sh
+    code: '    make all'
+  - type: list
+    items:
+    - '**Create a Kubernetes Deployment YAML File `apache-deployment.yaml`:**'
+  - type: code
+    lang: yaml
+    code: "    apiVersion: apps/v1\n    kind: Deployment\n    metadata:\n      name: apache-deployment\n    spec:\n      replicas: 2\n      selector:\n        matchLabels:\n          app: apache-server\n      template:\n        metadata:\n          labels:\n            app: apache-server\n        spec:\n          containers:\n          - name: apache-container\n            image: minhaz71/apache-server:latest\n            ports:\n            - containerPort: 80"
+  - type: text
+    md: Update the image name to the one you just pushed to dockerhub.
+  - type: list
+    items:
+    - '**Apply the Deployment:**'
+  - type: command
+    lang: sh
+    code: '    kubectl apply -f apache-deployment.yaml'
+  - type: list
+    items:
+    - '**Verify the Deployment:**'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/deploy-apache.svg
+    alt: 'Apache deployment with 2 replicas: both httpd pods Running after apply.'
+  - type: command
+    lang: sh
+    code: "    kubectl get deployments\n    kubectl get pods"
+  - type: heading
+    level: 3
+    text: 'Step 05: Expose the Apache Server Using a Network Load Balancer'
+  - type: list
+    items:
+    - '**Create a Kubernetes Service YAML File `apache-service-nlb.yaml`:**'
+  - type: code
+    lang: yaml
+    code: "    apiVersion: v1\n    kind: Service\n    metadata:\n      name: apache-service\n      annotations:\n        service.beta.kubernetes.io/aws-load-balancer-type: \"nlb\"\n    spec:\n      selector:\n        app: apache-server\n      ports:\n        - protocol: TCP\n          port: 80\n          targetPort: 80\n      type: LoadBalancer"
+  - type: text
+    md: 'The annotation `service.beta.kubernetes.io/aws-load-balancer-type: "nlb"` tells Kubernetes to provision an AWS Network Load Balancer instead of the default Classic Load Balancer.'
+  - type: list
+    items:
+    - '**Apply the Service Configuration:**'
+  - type: command
+    lang: sh
+    code: '    kubectl apply -f apache-service-nlb.yaml'
+  - type: list
+    items:
+    - '**Verify the Service:**'
+  - type: command
+    lang: sh
+    code: '    kubectl get services'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nlb-service.svg
+    alt: Service annotation aws-load-balancer-type nlb provisions an NLB; describe service shows its DNS ingress.
+  - type: list
+    items:
+    - '**Wait for the NLB to be provisioned:**'
+  - type: text
+    md: 'It may take a few minutes for the NLB to be fully provisioned. You can check the status by running:'
+  - type: command
+    lang: sh
+    code: '    kubectl describe service apache-service'
+  - type: text
+    md: Look for the `LoadBalancer Ingress` field to get the NLB DNS name.
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nlb-targets.svg
+    alt: 'NLB target group uses instance targets: traffic lands on EC2 nodes, which forward to the pod NodePort.'
+  - type: heading
+    level: 3
+    text: 'Step 06: Test the Deployment'
+  - type: list
+    items:
+    - '**Access the Apache HTTP Server:**'
+  - type: text
+    md: 'Open a web browser and navigate to:'
+  - type: code
+    lang: text
+    code: '   http://<external-ip-or-dns-name>'
+  - type: diagram
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/test-cleanup.svg
+    alt: Browser loads the Apache page through the NLB address; clean up with eksctl delete cluster afterwards.
+  - type: list
+    items:
+    - '**Clean Up**'
+  - type: text
+    md: 'After completing the lab, clean up your resources:'
+  - type: command
+    lang: sh
+    code: '   eksctl delete cluster --name lab-05-cluster --region ap-southeast-1'
+- id: step-6-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: text
+    md: In this lab, we successfully deployed an Apache HTTP Server on Amazon EKS and exposed it using a Network Load Balancer (NLB). The NLB operates at Layer 4, providing low-latency TCP traffic distribution across our application pods. This setup demonstrates how to leverage AWS load balancing capabilities with Kubernetes to create highly available and scalable web applications.

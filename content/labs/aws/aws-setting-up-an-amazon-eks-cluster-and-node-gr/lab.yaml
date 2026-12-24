@@ -1,0 +1,255 @@
+specVersion: 1
+lab:
+  id: aws-setting-up-an-amazon-eks-cluster-and-node-gr
+  title: Setting Up an Amazon EKS Cluster and Node Group Using `eksctl`
+  category: aws
+  module: aws
+  level: beginner
+  durationMin: 60
+  environment:
+    profile: linux-basic
+  objectives:
+  - 'Understand and practice: Setting Up an Amazon EKS Cluster and Node Group Using `eksctl`'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: text
+    md: Amazon Elastic Kubernetes Service (EKS) provides a fully managed Kubernetes environment, integrating seamlessly with AWS services. This guide walks you through setting up an EKS cluster and adding a node group using `eksctl`.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/template.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (template.png), preserved from the source lab.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-2.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-2.png), preserved from the source lab.
+- id: step-2-what-is-eksctl
+  title: What is eksctl?
+  checks: []
+  blocks:
+  - type: text
+    md: '`eksctl` is a simple command-line tool for creating and managing Kubernetes clusters on Amazon EKS. It is an open-source project developed and maintained by Weaveworks. The primary goal of `eksctl` is to provide an automated and streamlined way to deploy and manage EKS clusters, reducing the complexity and manual effort involved in the process. With `eksctl`, you can easily create and manage EKS clusters, node groups, and other related resources using simple commands.'
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/eksctl-vs-console.svg
+    alt: eksctl create cluster --without-nodegroup from a laptop terminal creating a control-plane-only cluster with no nodes yet.
+- id: step-3-prerequisites
+  title: Prerequisites
+  checks: []
+  blocks:
+  - type: text
+    md: 'Before you begin, ensure the following:'
+  - type: list
+    items:
+    - '**AWS CLI**: Installed and configured.'
+    - '**IAM User/Role**: Ensure the IAM user or role has necessary permissions to create and manage EKS clusters and EC2 instances.'
+    - AWS CLI installed and configured on your local machine.
+    - '`kubectl` (Kubernetes CLI) installed.'
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image.png), preserved from the source lab.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-1.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-1.png), preserved from the source lab.
+- id: step-4-configure-aws-cli
+  title: Configure AWS CLI
+  checks: []
+  blocks:
+  - type: text
+    md: 'Configure AWS CLI with the necessary credentials. Run the following command and follow the prompts to configure it:'
+  - type: command
+    lang: bash
+    code: aws configure
+  - type: text
+    md: This command sets up your AWS CLI with the necessary credentials, region, and output format.
+  - type: text
+    md: You will find the `AWS Access key` and `AWS Seceret Access key` on Lab description page,where you generated the credentials.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-3.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-3.png), preserved from the source lab.
+- id: step-5-installing-kubectl
+  title: Installing `kubectl`
+  checks: []
+  blocks:
+  - type: text
+    md: 'Download the kubectl Binary using:'
+  - type: command
+    lang: sh
+    code: curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+  - type: text
+    md: 'Make the Binary Executable and Move the kubectl binary to `/usr/local/bin`:'
+  - type: command
+    lang: sh
+    code: 'chmod +x kubectl
+
+      sudo mv kubectl /usr/local/bin/'
+  - type: text
+    md: 'Verify the Installation:'
+  - type: command
+    lang: sh
+    code: kubectl version --client
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-4.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-4.png), preserved from the source lab.
+- id: step-6-installing-eksctl
+  title: Installing `eksctl`
+  checks: []
+  blocks:
+  - type: text
+    md: '`eksctl` is a command-line utility that simplifies the creation and management of EKS clusters. Follow the very simple steps below to install `eksctl`.'
+  - type: command
+    lang: bash
+    code: 'curl --location "https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_$(uname -s)_amd64.tar.gz" | tar xz -C /tmp
+
+      sudo mv /tmp/eksctl /usr/local/bin'
+  - type: text
+    md: 'After installation, you can verify that `eksctl` is correctly installed by running:'
+  - type: command
+    lang: bash
+    code: eksctl version
+  - type: text
+    md: This should display the version of `eksctl` installed on your system.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-10.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-10.png), preserved from the source lab.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-5.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-5.png), preserved from the source lab.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-6.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-6.png), preserved from the source lab.
+- id: step-7-step-1-create-an-eks-cluster
+  title: 'Step 1: Create an EKS Cluster'
+  checks: []
+  blocks:
+  - type: text
+    md: 'To create an EKS cluster in your desired region, run the following command:'
+  - type: command
+    lang: bash
+    code: "eksctl create cluster \\\n  --name <cluster-name> \\\n  --version <kubernetes-version> \\\n  --region <aws-region> \\\n  --zones <availability-zones> \\\n  --without-nodegroup"
+  - type: text
+    md: The command creates an Amazon EKS cluster with the specified name, Kubernetes version, AWS region, and availability zones, without creating any worker node groups initially.
+  - type: heading
+    level: 3
+    text: 'Example:'
+  - type: command
+    lang: bash
+    code: "eksctl create cluster \\\n  --name poridhi-cluster \\\n  --version 1.34 \\\n  --region ap-southeast-1 \\\n  --zones ap-southeast-1a,ap-southeast-1b \\\n  --without-nodegroup"
+  - type: text
+    md: This command creates an Amazon EKS cluster named `poridhi-cluster` using Kubernetes version 1.30 in the `ap-southeast-1` AWS region. The cluster spans two availability zones, `ap-southeast-1a` and `ap-southeast-1b`, and is created without any initial worker node groups.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/cfn-stacks.svg
+    alt: 'eksctl launches two CloudFormation stacks: cluster stack (VPC, IAM, EKS) and nodegroup stack (EC2 nodes).'
+  - type: heading
+    level: 3
+    text: 'Verification:'
+  - type: text
+    md: 'Once the cluster is created, verify its existence with:'
+  - type: command
+    lang: bash
+    code: eksctl get cluster
+  - type: text
+    md: This command lists all existing EKS clusters, providing details such as cluster names, regions, and statuses. It will take approximately 10 to 20 minutes to create the cluster.
+  - type: text
+    md: You can also verify that the cluster has been created successfully by using the AWS Console. Navigate to the `CloudFormation` section to check the status of your cluster's stack and ensure it shows as successfully created.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/cluster-created.svg
+    alt: CloudFormation stack CREATE_COMPLETE creating VPC, subnets and NAT for the poridhi-cluster control plane.
+  - type: text
+    md: You can also view the resources of the cluster that has been created.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-7.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-7.png), preserved from the source lab.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-8.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-8.png), preserved from the source lab.
+- id: step-8-step-2-add-a-node-group
+  title: 'Step 2: Add a Node Group'
+  checks: []
+  blocks:
+  - type: text
+    md: After creating the EKS cluster, you can add a node group that will consist of EC2 instances acting as worker nodes.
+  - type: text
+    md: 'Run the following command to create a node group:'
+  - type: command
+    lang: bash
+    code: "eksctl create nodegroup \\\n  --cluster=<cluster-name> \\\n  --name=<nodegroup-name> \\\n  --region=<aws-region> \\\n  --node-type=<instance-type> \\\n  --managed \\\n  --nodes=<desired-node-count> \\\n  --nodes-min=<minimum-node-count> \\\n  --nodes-max=<maximum-node-count> \\\n  --node-private-networking"
+  - type: text
+    md: 'Replace the following placeholders with your specific values:'
+  - type: list
+    items:
+    - '**`<cluster-name>`**: Name of your existing EKS cluster.'
+    - '**`<nodegroup-name>`**: Name to assign to the node group.'
+    - '**`<aws-region>`**: AWS region where your EKS cluster is located.'
+    - '**`<instance-type>`**: EC2 instance type for the nodes in the node group.'
+    - '**`<desired-node-count>`**: Number of nodes to start with in the node group.'
+    - '**`<minimum-node-count>`**: Minimum number of nodes to maintain in the node group (used for auto-scaling).'
+    - '**`<maximum-node-count>`**: Maximum number of nodes that can be scaled up in the node group (used for auto-scaling).'
+    - '**`<node-private-networking>`**: Creates a managed node group with private networking, where the nodes are placed in private subnets and do not receive public IP addresses.'
+  - type: heading
+    level: 3
+    text: 'Example:'
+  - type: command
+    lang: bash
+    code: "eksctl create nodegroup \\\n  --cluster=poridhi-cluster \\\n  --name=poridhi-nodes \\\n  --region=ap-southeast-1 \\\n  --node-type=t2.small \\\n  --managed \\\n  --nodes=2 \\\n  --nodes-min=1 \\\n  --nodes-max=2 \\\n  --node-private-networking"
+  - type: text
+    md: This command creates a managed node group named `poridhi-nodes` in the `poridhi-cluster` Amazon EKS cluster, located in the `ap-southeast-1` AWS region. The node group uses `t2.small` EC2 instances, with a desired number of 2 nodes. The node group will automatically scale between a minimum of 1 node and a maximum of 2 nodes based on demand.
+  - type: heading
+    level: 3
+    text: Verification
+  - type: text
+    md: You can verify that the nodegroup has been created successfully by using the AWS Console. Navigate to the `CloudFormation` section to check the status of your nodegroup's stack and ensure it shows as successfully created.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/nodegroup-private.svg
+    alt: Managed node group of two EC2 nodes in private subnets with no public IP, egress via NAT.
+  - type: text
+    md: You can also view the resources of the nodegroup that has been created.
+- id: step-9-step-3-configure-kubectl
+  title: 'Step 3: Configure `kubectl`'
+  checks: []
+  blocks:
+  - type: text
+    md: 'To manage your EKS cluster with `kubectl`, update the `kubeconfig` file with the following command:'
+  - type: command
+    lang: bash
+    code: aws eks --region <your-region-code> update-kubeconfig --name <your-eks-cluster>
+  - type: heading
+    level: 3
+    text: 'Example:'
+  - type: command
+    lang: bash
+    code: aws eks --region ap-southeast-1 update-kubeconfig --name poridhi-cluster
+  - type: text
+    md: This ensures that `kubectl` is correctly configured to communicate with your EKS cluster.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/kubeconfig-switch.svg
+    alt: aws eks update-kubeconfig writes the active context into ~/.kube/config so kubectl talks to the new cluster.
+  - type: image
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/original/image-9.png
+    alt: Original screenshot from the Setting Up an Amazon EKS Cluster and Node Group Using `eksctl` lab (image-9.png), preserved from the source lab.
+- id: step-10-step-4-verify-the-setup
+  title: 'Step 4: Verify the Setup'
+  checks: []
+  blocks:
+  - type: text
+    md: 'Finally, verify that your nodes are up and running by checking their status:'
+  - type: command
+    lang: bash
+    code: kubectl get nodes
+  - type: text
+    md: You should see a list of nodes from your node group, confirming that the EKS cluster and node group are successfully set up.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/verify-nodes.svg
+    alt: eksctl get cluster and kubectl get nodes both verify the poridhi-cluster and its Ready nodes.
+  - type: diagram
+    image: /labs/aws/aws-setting-up-an-amazon-eks-cluster-and-node-gr/images/animated/recap-eksctl.svg
+    alt: 'Four eksctl moves: install tools, create cluster, add node group, verify nodes.'
+- id: step-11-conclusion
+  title: Conclusion
+  checks: []
+  blocks:
+  - type: text
+    md: By following these steps, you can efficiently create an Amazon EKS cluster and node group using `eksctl`. This streamlines the deployment and scaling of containerized applications on AWS.
+  - type: text
+    md: Congratulations on successfully setting up your AWS EKS cluster! 🎉 Take pride in your achievement and continue to explore and innovate.
+  - type: text
+    md: Stay curious and keep learning.
