@@ -25,10 +25,12 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    networks: [puku-net]
+    networks: [puku-net, puku-lab-net]
 
 networks:
   puku-net:
+    external: true
+  puku-lab-net:
     external: true
 
 volumes:
