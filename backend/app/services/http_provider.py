@@ -32,6 +32,34 @@ def _entries() -> list[tuple[str, str, str, str]]:
     return out
 
 
+def _explain(exc: Exception, label: str) -> str:
+    """Turn an HTTP failure into something a deployer can act on.
+
+    The raw `Client error '400 Bad Request' for url '...'` line hides the provider's own
+    message, which is the only thing that says *why* (bad key vs unknown model vs bad
+    body). Include the response body, and name the env vars to fix.
+    """
+    response = getattr(exc, "response", None)
+    if response is None:
+        return str(exc)
+    status = getattr(response, "status_code", 0)
+    detail = ""
+    try:
+        detail = response.text
+    except Exception:
+        detail = ""
+    detail = " ".join(detail.split())[:300]
+    hint = {
+        400: f"check {label} AI_MODEL/AI_BASE_URL",
+        401: f"the {label} API key was rejected — check AI_API_KEY/AI_BACKUP_API_KEY",
+        403: f"the {label} key has no access — check AI_API_KEY/AI_BACKUP_API_KEY",
+        404: f"{label} endpoint or model does not exist — check AI_MODEL/AI_BASE_URL",
+        429: f"{label} rate limit or quota exceeded — retry later",
+    }.get(status, "")
+    suffix = f" ({hint})" if hint else ""
+    return f"HTTP {status}{suffix}: {detail}" if detail else f"HTTP {status}{suffix}"
+
+
 class HttpProvider(AIProvider):
     name = "http"
 
@@ -44,12 +72,12 @@ class HttpProvider(AIProvider):
             try:
                 return self._call(url, model, key, ctx, mode, json_mode=True)
             except Exception as exc:
-                errors.append(f"{label}: {exc}")
+                errors.append(f"{label}: {_explain(exc, label)}")
             # Some providers/models reject response_format — retry plain before giving up on this entry.
             try:
                 return self._call(url, model, key, ctx, mode, json_mode=False)
             except Exception as exc:
-                errors.append(f"{label} (no-json-mode): {exc}")
+                errors.append(f"{label} (no-json-mode): {_explain(exc, label)}")
         raise ProviderUnavailable("all AI providers failed: " + "; ".join(errors))
 
     def _call(self, url: str, model: str, key: str, ctx: AiContext, mode: str, *, json_mode: bool) -> AiResponse:
