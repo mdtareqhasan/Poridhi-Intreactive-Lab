@@ -6,6 +6,8 @@ interface Props {
   commands: string[];
   lastResult?: CheckResponse | null;
   pending?: boolean;
+  /** Number of registered check ids on this step; 0 = guide-only (nothing to execute). */
+  checkCount?: number;
   onVerify?: () => void;
   onCopy?: (cmd: string) => void;
 }
@@ -30,9 +32,10 @@ const STATUS_DOT: Record<string, string> = {
  * Verification Status card (S7b + §2.4 amendment) — this IS the §9 CheckCard.
  * Verify → POST checks → chip/dot states update from evidence.
  */
-export function CheckCard({ step, commands, lastResult, pending, onVerify, onCopy }: Props) {
+export function CheckCard({ step, commands, lastResult, pending, checkCount, onVerify, onCopy }: Props) {
   const status = step?.status ?? 'not_started';
   const label = STATUS_LABEL[status] ?? 'Not Started';
+  const guideOnly = checkCount === 0;
 
   return (
     <div className="check-card">
@@ -40,12 +43,19 @@ export function CheckCard({ step, commands, lastResult, pending, onVerify, onCop
         <span className="check-label">Verification Status:</span>
         <span className={`check-chip check-${status}`}>
           <span className={`dot ${STATUS_DOT[status] ?? ''}`} />
-          {label}
+          {guideOnly ? 'Reading step' : label}
         </span>
-        <button className="btn btn-primary check-verify" disabled={pending} onClick={onVerify}>
-          {pending ? 'Checking…' : 'Verify'}
-        </button>
+        {!guideOnly && (
+          <button className="btn btn-primary check-verify" disabled={pending} onClick={onVerify}>
+            {pending ? 'Checking…' : 'Verify'}
+          </button>
+        )}
       </div>
+      {guideOnly && (
+        <div className="micro" style={{ marginTop: 6 }}>
+          This step has no machine checks — read it, run any commands in the terminal, then continue.
+        </div>
+      )}
 
       {commands.length > 0 && (
         <div className="check-objectives">
@@ -66,9 +76,14 @@ export function CheckCard({ step, commands, lastResult, pending, onVerify, onCop
       {lastResult && (
         <div className="check-evidence">
           <div className="micro">
-            Attempt {lastResult.attempt} · {lastResult.passed ? 'all checks passed' : 'not passed yet'}
+            Attempt {lastResult.attempt} ·{' '}
+            {lastResult.manual
+              ? 'no machine checks for this step — reading step, follow the guide'
+              : lastResult.passed
+                ? 'all checks passed'
+                : 'not passed yet'}
           </div>
-          {lastResult.results.map((r) => (
+          {!lastResult.manual && lastResult.results.map((r) => (
             <details key={r.checkId} className="evidence-row">
               <summary>
                 <span className={`dot ${r.status === 'pass' ? 'dot-success' : 'dot-danger'}`} />

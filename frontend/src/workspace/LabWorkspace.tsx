@@ -130,6 +130,12 @@ export function LabWorkspace() {
         const res = await api.post<CheckResponse>(`/sessions/${session.id}/checks`, { stepId });
         setChecks((c) => ({ ...c, [stepId]: res }));
         await refreshSession(session.id);
+        if (res.manual) {
+          // Guide-only step: nothing to execute, nothing to fail. Do not open the AI
+          // debug panel — there is no failing check to discuss.
+          toast('This step has no machine checks — follow the guide and continue', 'ok');
+          return;
+        }
         if (res.passed) {
           setPassedSteps((p) => new Set(p).add(stepId));
           toast('All checks passed for this step', 'ok');

@@ -122,6 +122,9 @@ export interface CheckResponse {
   passed: boolean;
   attempt: number;
   results: CheckResult[];
+  /** True when the step declares no check ids (guide-only content): nothing to run. */
+  manual?: boolean;
+  reason?: string;
 }
 
 export interface AiResponse {

@@ -20,6 +20,8 @@ export interface RenderCtx {
   onQuiz?: (blockId: string, choice: number) => Promise<boolean>;
   /** Commands shown in the step's Verification Status card. */
   stepCommands: string[];
+  /** Registered check ids on this step; 0 = guide-only (no Verify button). */
+  checkCount?: number;
 }
 
 /** §4.3 registry — switch on block.type; unknown types render an explicit card, never vanish. */
@@ -109,6 +111,7 @@ export function BlockRenderer({ block, ctx }: { block: Block; ctx: RenderCtx }) 
           commands={ctx.stepCommands}
           lastResult={ctx.lastCheck ?? null}
           pending={ctx.checkPending}
+          checkCount={ctx.checkCount}
           onVerify={() => ctx.onVerify?.(ctx.stepId)}
           onCopy={ctx.onCopy}
         />

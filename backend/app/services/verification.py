@@ -44,6 +44,22 @@ def check_step(db: Session, session: SessionRow, step_id: str, check_ids: list[s
         progress.started_at = progress.started_at or utcnow()
 
     outcomes = registry.run_checks(session.container_ref, check_ids)
+    # Guide-only steps (content whose step declares no check ids, e.g. the Docker/AWS
+    # labs from the docs import) have nothing to execute. They are *not* verified —
+    # but they must not be marked failed either, or the student is stuck on a step
+    # that can never pass. The API returns passed=False plus an explicit
+    # `manual: true` + empty results so the UI can say "reading step".
+    if not check_ids:
+        progress.status = "in_progress" if progress.status != "passed" else progress.status
+        db.commit()
+        return {
+            "stepId": step_id,
+            "passed": False,
+            "attempt": attempt,
+            "results": [],
+            "manual": True,
+            "reason": "this step has no machine checks — follow the guide and continue",
+        }
     results: list[dict] = []
     for outcome in outcomes:
         evidence = dict(outcome.evidence)

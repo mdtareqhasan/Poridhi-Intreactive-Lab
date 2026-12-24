@@ -122,6 +122,7 @@ export function GuidePane({
               onToast,
               onQuiz,
               stepCommands: stepCommands(specStep.blocks),
+              checkCount: specStep.checks.length,
             };
             const isLast = stepIdx === spec.steps.length - 1;
             return (
