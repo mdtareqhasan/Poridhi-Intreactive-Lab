@@ -34,6 +34,13 @@ class DocumentError(Exception):
     """Validation / lifecycle failure shown to the author (maps to HTTP 422/409)."""
 
 
+def _invalidate_listing() -> None:
+    """Any document write makes the cached grid stale; drop it (import cycle-safe)."""
+    from . import catalog
+
+    catalog.invalidate_listing()
+
+
 def parse_spec(yaml_text: str) -> LabSpec:
     try:
         raw = yaml.safe_load(yaml_text)
@@ -178,6 +185,7 @@ def save_document(db: Session, lab_id: str, yaml_text: str, user_id: str | None)
     _upsert_lab_row(db, spec)
     db.commit()
     db.refresh(doc)
+    _invalidate_listing()
     return doc
 
 
@@ -187,6 +195,7 @@ def delete_document(db: Session, lab_id: str) -> None:
         raise DocumentError(f"document {lab_id!r} not found")
     db.delete(doc)
     db.commit()
+    _invalidate_listing()
 
 
 def publish_document(db: Session, doc: LabDocument, version: str, user_id: str | None) -> LabVersion:
@@ -228,6 +237,7 @@ def publish_document(db: Session, doc: LabDocument, version: str, user_id: str |
     db.add(row)
     doc.status = "published"
     db.commit()
+    _invalidate_listing()
     return row
 
 

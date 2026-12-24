@@ -72,6 +72,12 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
         return
 
     await websocket.send_text(json.dumps({"t": "state", "state": "running"}))
+    # Prime the surface: an empty PTY emits no prompt until something is typed, which
+    # looks like a dead terminal. A newline makes the shell draw its prompt.
+    try:
+        await asyncio.to_thread(docker.exec_write, sock, b"\n")
+    except Exception:  # pragma: no cover - best effort only
+        log.warning("terminal prompt priming failed", exc_info=True)
 
     async def pump_client() -> None:
         while True:
@@ -83,7 +89,17 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
                 await websocket.close(code=4401)
                 return
             if frame["t"] == "input":
-                await asyncio.to_thread(docker.exec_write, sock, str(frame.get("data", "")).encode())
+                data = str(frame.get("data", "")).encode()
+                if not data:
+                    continue
+                try:
+                    await asyncio.to_thread(docker.exec_write, sock, data)
+                except Exception as exc:
+                    # The exec socket is gone (container stopped, PTY closed). Ending the
+                    # pump lets the client reconnect with a fresh ticket instead of the
+                    # connection hanging open with input silently dropped.
+                    log.warning("terminal input failed: %s", exc)
+                    return
             elif frame["t"] == "resize":
                 await asyncio.to_thread(
                     docker.exec_resize, exec_id, int(frame.get("cols", 80)), int(frame.get("rows", 24))
@@ -92,7 +108,13 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     async def pump_pty() -> None:
         loop = asyncio.get_running_loop()
         while True:
-            data = await loop.run_in_executor(None, sock.recv, 8192)
+            try:
+                data = await loop.run_in_executor(None, sock.recv, 8192)
+            except Exception as exc:
+                # EOF on a named pipe / socket surfaces as an exception, not b"" — that
+                # is the normal end of a shell session, not a crash.
+                log.info("terminal pty closed: %s", exc)
+                return
             if not data:
                 return
             for chunk in terminal_gateway.chunk_output(data):
@@ -108,6 +130,12 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             exc = task.exception()
             if exc and not isinstance(exc, WebSocketDisconnect):
                 log.warning("terminal pump ended: %s", exc)
+        # Drop the client too, so it reconnects with a fresh ticket instead of holding a
+        # half-open socket whose input goes nowhere.
+        try:
+            await websocket.close(code=1000)
+        except Exception:
+            pass
     finally:
         for task in (client_task, pty_task):
             task.cancel()

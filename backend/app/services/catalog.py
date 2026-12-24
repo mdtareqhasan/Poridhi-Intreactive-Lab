@@ -18,6 +18,18 @@ from ..models import Lab, LabDocument, LabVersion
 # made /lab-groups take tens of seconds, leaving the grid visibly empty).
 _SPEC_CACHE: dict[Path, tuple[int, int, LabSpec]] = {}
 
+# The grid is hit on every page load and used to re-parse all ~58 lab documents per
+# request (≈2.5 s of CPU here, worse on a 1-vCPU VPS). Invalidate on any document write
+# via `invalidate_listing()` and keep the cache short-lived for out-of-band edits.
+_LISTING_CACHE: dict[str, object] = {"key": None, "value": None, "at": 0.0}
+_LISTING_TTL_SECONDS = 60.0
+
+
+def invalidate_listing() -> None:
+    _LISTING_CACHE["key"] = None
+    _LISTING_CACHE["value"] = None
+    _LISTING_CACHE["at"] = 0.0
+
 
 def _load_cached(path: Path) -> LabSpec:
     st = path.stat()
@@ -74,7 +86,17 @@ def latest_version(db: Session, lab_id: str) -> str | None:
 
 def group_listing(db: Session) -> list[dict]:
     """Grid data for the module page (S5): labs grouped by {group, module}."""
+    import time
+
     from . import documents
+
+    cache_key = _listing_key(db)
+    if (
+        cache_key is not None
+        and _LISTING_CACHE["key"] == cache_key
+        and (time.monotonic() - float(_LISTING_CACHE["at"])) < _LISTING_TTL_SECONDS
+    ):
+        return _LISTING_CACHE["value"]  # type: ignore[return-value]
 
     labs = db.scalars(select(Lab).order_by(Lab.order_hint)).all()
     documents_map = {
@@ -94,11 +116,11 @@ def group_listing(db: Session) -> list[dict]:
             except FileNotFoundError:
                 continue
         published = latest_version(db, lab.id)
-        key = ("puku-lab-test", lab.module)
+        group_key = ("puku-lab-test", lab.module)
         entry = groups.setdefault(
-            key,
+            group_key,
             {
-                "group": key[0],
+                "group": group_key[0],
                 "module": lab.module,
                 "title": lab.module.replace("-", " ").title(),
                 "labs": [],
@@ -120,4 +142,22 @@ def group_listing(db: Session) -> list[dict]:
                 "wordmark": (lab.category or "lab").upper()[:12],
             }
         )
-    return list(groups.values())
+    listing = list(groups.values())
+    _LISTING_CACHE.update({"key": cache_key, "value": listing, "at": time.monotonic()})
+    return listing
+
+
+def _listing_key(db: Session) -> tuple | None:
+    """Cheap fingerprint of everything the grid depends on (no YAML parsing)."""
+    try:
+        lab_rows = db.execute(
+            select(Lab.id, Lab.title, Lab.category, Lab.module, Lab.level, Lab.duration_min, Lab.order_hint)
+            .order_by(Lab.order_hint)
+        ).all()
+        doc_rows = db.execute(
+            select(LabDocument.id, LabDocument.sha256, LabDocument.status)
+        ).all()
+        version_rows = db.execute(select(LabVersion.lab_id, LabVersion.version)).all()
+    except Exception:
+        return None
+    return (tuple(lab_rows), tuple(sorted(doc_rows, key=str)), tuple(sorted(version_rows, key=str)))
