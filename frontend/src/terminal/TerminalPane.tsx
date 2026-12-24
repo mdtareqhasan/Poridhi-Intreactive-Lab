@@ -58,6 +58,16 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
     if (termRef.current) termRef.current.options.theme = xtermTheme(theme);
   }, [theme]);
 
+  // Latest callbacks in refs: the WS effect below must NOT re-run when the parent
+  // re-renders with a fresh inline callback identity — that cleanup closed the
+  // socket and reconnected on every render (prompt spam + lost keystrokes).
+  const onWsStateRef = useRef(onWsState);
+  const onTicketErrorRef = useRef(onTicketError);
+  useEffect(() => {
+    onWsStateRef.current = onWsState;
+    onTicketErrorRef.current = onTicketError;
+  });
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -118,14 +128,14 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
 
     function setState(next: WsState) {
       stateRef.current = next;
-      onWsState?.(next);
+      onWsStateRef.current?.(next);
     }
 
     function stopAuthLoop() {
       authFailRef.current += 1;
       setState('closed');
       if (authFailRef.current >= 3) {
-        onTicketError?.('Terminal authorisation failed — reload the lab to reconnect');
+        onTicketErrorRef.current?.('Terminal authorisation failed — reload the lab to reconnect');
       }
     }
 
@@ -134,7 +144,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
     function notifyOnce(message: string) {
       if (authFailRef.current > 0) return;
       authFailRef.current = 1;
-      onTicketError?.(message);
+      onTicketErrorRef.current?.(message);
     }
 
     function scheduleReconnect() {
@@ -153,7 +163,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
           credentials: 'include',
         });
         if (!res.ok) {
-          onTicketError?.(`Terminal ticket failed (${res.status})`);
+          onTicketErrorRef.current?.(`Terminal ticket failed (${res.status})`);
           // Transient (network/5xx/409) failures retry with backoff; a 401/403 will not
           // fix itself, so stop instead of looping.
           if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 409) {
@@ -193,7 +203,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
               notifyOnce(frame.message ?? 'terminal error');
               stopAuthLoop();
             } else {
-              onTicketError?.(frame.message ?? 'terminal error');
+              onTicketErrorRef.current?.(frame.message ?? 'terminal error');
             }
           }
           else if (frame.t === 'state') {
@@ -238,7 +248,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
       }
       wsRef.current = null;
     };
-  }, [sessionId, running, onWsState, onTicketError]);
+  }, [sessionId, running]);
 
   return <div className="terminal-surface" ref={hostRef} />;
 }

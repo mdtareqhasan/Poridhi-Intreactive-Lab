@@ -55,6 +55,10 @@ export function LabWorkspace() {
     });
   }, []);
 
+  // Stable identity: an inline arrow here would re-create TerminalPane's WS
+  // effect on every workspace render and churn the connection.
+  const handleTicketError = useCallback((message: string) => toast(message, 'bad'), [toast]);
+
   /** Spec + session bootstrap. Preview never reaches this component. */
   useEffect(() => {
     let cancelled = false;
@@ -338,7 +342,7 @@ export function LabWorkspace() {
                 sessionId={session?.id ?? null}
                 running={running}
                 onWsState={setWsState}
-                onTicketError={(m) => toast(m, 'bad')}
+                onTicketError={handleTicketError}
               />
             ) : (
               <EditorPane sessionId={session?.id ?? null} />
