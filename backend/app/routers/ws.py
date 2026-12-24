@@ -80,8 +80,13 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             )
             await websocket.close(code=4409)
             return
-        session.last_seen_at = utcnow()
-        db.commit()
+        # Throttle the last_seen write: a reconnect storm must not take a SQLite
+        # write lock on every attempt (that starved the reaper and other writers).
+        now = utcnow()
+        seen = session.last_seen_at
+        if seen is None or (now - seen).total_seconds() > 30:
+            session.last_seen_at = now
+            db.commit()
     finally:
         db.close()
 
