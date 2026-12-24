@@ -56,6 +56,30 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             return
 
         container_ref = session.container_ref
+        if not container_ref:
+            await websocket.send_text(
+                json.dumps({"t": "error", "code": 4409, "message": "session has no container"})
+            )
+            await websocket.close(code=4409)
+            return
+        # Container deleted / host restarted while the row still says running:
+        # mark the session error and close terminally (4409) instead of letting
+        # the client reconnect-loop on repeated 4500 attach failures.
+        container_gone = False
+        try:
+            container_gone = not await asyncio.to_thread(docker.container_running, container_ref)
+        except Exception:
+            container_gone = True
+        if container_gone:
+            session.state = "error"
+            session.error = "lab container no longer exists (deleted or host restarted) — start the lab again"
+            db.commit()
+            db.close()
+            await websocket.send_text(
+                json.dumps({"t": "error", "code": 4409, "message": "lab environment ended — start the lab again"})
+            )
+            await websocket.close(code=4409)
+            return
         session.last_seen_at = utcnow()
         db.commit()
     finally:

@@ -35,6 +35,9 @@ class FakeDocker:
     def list_managed_containers(self, label="puku.session"):
         return []
 
+    def container_running(self, ref):
+        return ref not in self.removed
+
 
 @pytest.fixture()
 def fake_docker(monkeypatch):
@@ -44,6 +47,7 @@ def fake_docker(monkeypatch):
     monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
     monkeypatch.setattr(docker_gateway, "remove", fake.remove)
     monkeypatch.setattr(docker_gateway, "list_managed_containers", fake.list_managed_containers)
+    monkeypatch.setattr(docker_gateway, "container_running", fake.container_running)
     return fake
 
 

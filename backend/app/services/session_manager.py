@@ -127,6 +127,21 @@ def _last_activity(db: Session, session: SessionRow) -> datetime:
     return max(marks) if marks else datetime.now(timezone.utc)
 
 
+def container_alive(session: SessionRow) -> bool:
+    """Is the session's container still there and running?
+
+    The row can outlive its container (manual `docker rm`, a host reboot, a crash).
+    Returning that row to the client gives a session whose terminal can only fail with
+    "No such container", so the caller releases it and provisions a fresh one instead.
+    """
+    if not session.container_ref:
+        return False
+    try:
+        return docker.container_running(session.container_ref)
+    except Exception:
+        return False
+
+
 def release_stale_sessions(db: Session, min_age_min: int) -> list[SessionRow]:
     """End sessions nobody is talking to any more, so the single slot is not held hostage.
 

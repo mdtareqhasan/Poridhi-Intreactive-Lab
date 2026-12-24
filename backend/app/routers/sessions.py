@@ -93,7 +93,11 @@ def create_session(body: CreateSessionIn, db: Session = Depends(get_db), user: U
         )
     )
     if existing:
-        return serialize(existing, db)
+        if session_manager.container_alive(existing):
+            return serialize(existing, db)
+        # The row outlived its container (docker rm, restart). Release it so this
+        # request provisions a fresh one instead of handing back a dead session.
+        session_manager.end(db, existing)
 
     # Nobody is home: release a session whose client vanished before it blocks this user.
     session_manager.release_stale_sessions(db, settings.stale_session_grace_min)
@@ -135,15 +139,27 @@ def create_session(body: CreateSessionIn, db: Session = Depends(get_db), user: U
     return serialize(session, db)
 
 
+def _release_if_container_gone(db: Session, session: SessionRow) -> None:
+    """A running/reconnecting row whose container vanished (deleted, host reboot)
+    must surface as `error`, not as a live session whose terminal can only fail
+    with "No such container" on every reconnect."""
+    if session.state in {"running", "reconnecting"} and not session_manager.container_alive(session):
+        session.state = "error"
+        session.error = "lab container no longer exists (deleted or host restarted) — start the lab again"
+        db.commit()
+
+
 @router.get("/sessions/{session_id}")
 def get_session(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
     session = owned_session(db, session_id, user)
+    _release_if_container_gone(db, session)
     return serialize(session, db)
 
 
 @router.post("/sessions/{session_id}/terminal-ticket")
 def terminal_ticket(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
     session = owned_session(db, session_id, user)
+    _release_if_container_gone(db, session)
     if session.state not in {"running", "reconnecting"}:
         raise HTTPException(status_code=409, detail=f"session is {session.state}")
     return terminal_gateway.issue_ticket(session.id, user.id)

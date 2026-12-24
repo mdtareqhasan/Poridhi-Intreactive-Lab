@@ -322,6 +322,16 @@ def remove(container_ref: str) -> None:
         pass
 
 
+def container_running(container_ref: str) -> bool:
+    """True when the referenced container still exists and is running."""
+    try:
+        container = _docker().containers.get(container_ref)
+        container.reload()
+        return (container.status or "").lower() == "running"
+    except Exception:
+        return False
+
+
 def list_managed_containers(label: str = "puku.session") -> list[tuple[str, dict[str, str]]]:
     """Used by `reconcile_on_startup` (Diagram 18, F5)."""
     try:
