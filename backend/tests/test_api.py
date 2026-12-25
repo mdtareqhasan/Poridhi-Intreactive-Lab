@@ -442,6 +442,14 @@ def test_module_registry_open_reorder_and_delete(client, author_client):
     author_client.delete("/api/admin/labs/net-lab-one")
 
 
+def test_seeded_modules_are_listed_in_the_admin_registry(client, author_client):
+    """The seeded content's modules must show up in the panel, not only on the grid."""
+    listed = {m["id"] for m in author_client.get("/api/admin/modules").json()["modules"]}
+    grid = {g["module"] for g in author_client.get("/api/lab-groups").json()["groups"]}
+    assert {"linux", "basic-docker-concepts", "docker-compose", "kubernetes", "aws"} <= listed
+    assert grid <= listed, "every module on the grid must be editable in the admin registry"
+
+
 def test_module_cascade_delete_removes_its_labs_and_the_module_card(client, author_client):
     """A module created from the panel can be deleted for good, labs included."""
     created = author_client.post(

@@ -286,9 +286,11 @@ def seed_documents(db: Session) -> int:
     """
     imported = 0
     discovered: set[str] = set()
+    seeded_modules: dict[str, tuple[str, int]] = {}
     for order, lab_dir in enumerate(discover_lab_dirs(settings.content_root)):
         spec = load_spec(lab_dir / "lab.yaml")
         discovered.add(spec.lab.id)
+        seeded_modules.setdefault(spec.lab.module, (spec.lab.category, order))
         doc = db.get(LabDocument, spec.lab.id)
         if doc is None:
             _seed_one(db, lab_dir, order)
@@ -311,6 +313,24 @@ def seed_documents(db: Session) -> int:
             if row is not None:
                 db.delete(row)
             db.delete(doc)
+    db.flush()
+    # Every module the seeded content still uses needs a registry row: the admin panel
+    # lists `lab_modules`, so a module with labs but no row is invisible there and its
+    # title/order cannot be edited. A module the author deleted on purpose stays gone
+    # (its labs are gone too, so it is no longer "live").
+    live_modules = {
+        lab.module for lab in db.scalars(select(Lab).where(Lab.id.in_(discovered))).all()
+    } if discovered else set()
+    for slug, (category, order) in sorted(seeded_modules.items(), key=lambda item: item[1][1]):
+        if slug in live_modules and db.get(LabModule, slug) is None:
+            db.add(
+                LabModule(
+                    id=slug,
+                    title=slug.replace("-", " ").title(),
+                    category=category,
+                    order_hint=order,
+                )
+            )
     db.commit()
     _invalidate_listing()
     return imported
