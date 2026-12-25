@@ -7,7 +7,7 @@ import { api } from '../api/client';
 import './AppShell.css';
 
 const NAV = [
-  { to: '/app/lab-groups', label: 'Home', icon: 'home', end: false },
+  { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/app/lab-groups', label: 'Lab groups', icon: 'grid', end: true },
   { to: '/app/progress', label: 'Progress', icon: 'progress', end: false },
   { to: '/app/leaderboard', label: 'Leaderboard', icon: 'trophy', end: false },
@@ -32,7 +32,7 @@ export function AppShell() {
       </a>
       <div className="app-window">
         <header className="app-header">
-          <NavLink to="/app/lab-groups" className="brand" aria-label="Puku home">
+          <NavLink to="/" className="brand" aria-label="Puku home">
             <img className="brand-mark brand-logo-img" src="/logos/puku.svg" alt="" width={17} height={21} />
             <span className="brand-word">
               Puku <span className="brand-word-dim">Labs</span>

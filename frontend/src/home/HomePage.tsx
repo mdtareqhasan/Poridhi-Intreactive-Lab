@@ -6,24 +6,35 @@ import './home.css';
 const MODULES = [
   {
     name: 'linux',
+    slug: 'linux',
     title: 'Linux labs',
     blurb: 'Files, permissions, users, logging — real shells on a real kernel.',
-    count: 21,
+    count: 10,
   },
   {
     name: 'docker',
-    title: 'Docker labs',
-    blurb: 'Images, containers, volumes and compose, built inside your own daemon.',
-    count: 28,
+    slug: 'basic-docker-concepts',
+    title: 'Basic Docker Concepts',
+    blurb: 'Containers, lifecycle and restart policies — real Docker in your terminal.',
+    count: 5,
+  },
+  {
+    name: 'docker',
+    slug: 'docker-compose',
+    title: 'Docker Compose',
+    blurb: 'Multi-container apps with compose files, networks and volumes.',
+    count: 2,
   },
   {
     name: 'kubernetes',
+    slug: 'kubernetes',
     title: 'Kubernetes labs',
     blurb: 'Pods, deployments and cluster workflows you can click through.',
     count: 1,
   },
   {
     name: 'aws',
+    slug: 'aws',
     title: 'AWS EKS labs',
     blurb: 'Cluster setup and app deployment, step by step with live evidence.',
     count: 8,
@@ -158,7 +169,7 @@ export function HomePage() {
           <p className="home-section-sub">Start where you are, then go deeper.</p>
           <div className="home-module-grid">
             {MODULES.map((m) => (
-              <Link className="home-module" key={m.name} to="/app/lab-groups">
+              <Link className="home-module" key={m.slug} to={`/app/lab-groups/puku-lab-test/${m.slug}?state=grid`}>
                 <ModuleLogo name={m.name} size={26} />
                 <div>
                   <h3>{m.title}</h3>
