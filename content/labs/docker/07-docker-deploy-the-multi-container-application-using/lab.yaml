@@ -1,0 +1,235 @@
+# Imported from docs/docker labs via the README importer rules (§20.3), module-grouped as `docker`.
+# Checks are intentionally unwired ([] — author TODO, §20.3) unless already wired in this spec.
+# Per-step component diagrams by scripts/generate_lab_diagrams.py (AWS pattern); originals in images/original/.
+specVersion: 1
+lab:
+  id: docker-deploy-the-multi-container-application-using
+  title: Deploy the multi-container application using Docker Compose
+  category: docker
+  module: docker-compose
+  level: advanced
+  durationMin: 90
+  environment:
+    profile: docker-basic
+  objectives:
+  - 'Understand and practice: Deploy the multi-container application using Docker Compose'
+steps:
+- id: step-1-introduction
+  title: Introduction
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
+  - type: text
+    md: In this session, we will learn how to define services, networks, and volumes in a Docker Compose file and verify the setup by running a simple application.
+  - type: text
+    md: 'We''ll need to set up the directory structure, create the necessary files (`app.py`, `Dockerfile`, `compose.yaml`), and then deploy and verify the application. Here''s a step-by-step guide:'
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-5.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image-5.png), preserved from the source lab.
+- id: step-2-step-1-set-up-directory-structure
+  title: 'Step 1: Set Up Directory Structure'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-2-step-1-set-up-directory-structure.svg
+    alt: 'Animated diagram for “Step 1: Set Up Directory Structure” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: mkdir multi-containe…'
+  - type: text
+    md: 'Create a directory for your project:'
+  - type: command
+    lang: bash
+    code: "   mkdir multi-container\n   cd multi-container"
+- id: step-3-step-2-create-app-py
+  title: 'Step 2: Create `app.py`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-3-step-2-create-app-py.svg
+    alt: 'Animated diagram for “Step 2: Create `app.py`” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: from flask import Flask.'
+  - type: text
+    md: 'Inside the `multi-container` directory, create a file named `app.py`:'
+  - type: code
+    lang: python
+    code: "from flask import Flask\nfrom redis import Redis\n\napp = Flask(__name__)\nredis = Redis(host='redis', port=6379)\n\n@app.route('/')\ndef hello():\n    count = redis.incr('hits')\n    return f'Hello World! This page has been visited {count} times.\\n'\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=8080)"
+  - type: text
+    md: The` app.py` script creates a simple web application using `Flask`. When accessed, it counts the number of visits to the root URL and displays a message with the visit count. This count is stored in a `Redis` database. The script runs a web server to serve the application on port `8080`.
+- id: step-4-step-3-create-dockerfile
+  title: 'Step 3: Create `Dockerfile`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-4-step-3-create-dockerfile.svg
+    alt: 'Animated diagram for “Step 3: Create `Dockerfile`” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: FROM python:3.9-alpine.'
+  - type: text
+    md: 'Create a `Dockerfile` in the same directory:'
+  - type: code
+    lang: Dockerfile
+    code: '# Use the official Python image from the Docker Hub
+
+      FROM python:3.9-alpine
+
+
+      # Set the working directory in the container
+
+      WORKDIR /app
+
+
+      # Copy the current directory contents into the container at /app
+
+      COPY . /app
+
+
+      # Install any needed packages specified in requirements.txt
+
+      RUN pip install flask redis
+
+
+      # Make port 8080 available to the world outside this container
+
+      EXPOSE 8080
+
+
+      # Define environment variable
+
+      ENV NAME World
+
+
+      # Run app.py when the container launches
+
+      CMD ["python", "app.py"]'
+  - type: text
+    md: The `Dockerfile` builds a Docker image for the `web-fe` service in the Docker Compose setup. It uses the official Python 3.9 Alpine image, sets the working directory to `/app`, copies the current directory's contents into the container, installs Flask and Redis, exposes port 8080, and runs the Flask application (`app.py`) when the container starts. This setup ensures the `web-fe` service is ready to serve the application and interact with the Redis service defined in the `compose.yaml` file.
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-4.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image-4.png), preserved from the source lab.
+- id: step-5-step-4-create-compose-yaml
+  title: 'Step 4: Create `compose.yaml`'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-5-step-4-create-compose-yaml.svg
+    alt: 'Animated diagram for “Step 4: Create `compose.yaml`” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: version: ''3.8''.'
+  - type: text
+    md: 'Create a `compose.yaml` file:'
+  - type: code
+    lang: yaml
+    code: "version: '3.8'\n\nservices:\n  web-fe:\n    build: .\n    command: python app.py\n    ports:\n      - target: 8080\n        published: 5001\n    networks:\n      - counter-net\n    volumes:\n      - type: volume\n        source: counter-vol\n        target: /app\n\n  redis:\n    image: \"redis:alpine\"\n    networks:\n      - counter-net\n\nnetworks:\n  counter-net:\n\nvolumes:\n  counter-vol:"
+  - type: text
+    md: 'The `compose.yaml` file defines a multi-container application using Docker Compose. It consists of two services:'
+  - type: list
+    items:
+    - '**web-fe**:'
+    - Builds an image using the current directory's Dockerfile.
+    - Runs a Python script (`app.py`) to serve a Flask application.
+    - Maps port 5001 on the host to port 8080 in the container.
+    - Connects to the `counter-net` network.
+    - Mounts a volume named `counter-vol` to the `/app` directory in the container.
+  - type: list
+    items:
+    - '**redis**:'
+    - Pulls the `redis:alpine` image from Docker Hub.
+    - Connects to the `counter-net` network.
+  - type: text
+    md: The `counter-net` network facilitates communication between the `web-fe` and `redis` services. Additionally, the `counter-vol` volume provides persistent storage for the `web-fe` service.
+  - type: text
+    md: It’s also worth knowing that Compose builds `networks` and `volumes` before deploying `services`. This makes sense, as networks and volumes are lower-level infrastructure objects that are consumed by services (containers).
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image.png), preserved from the source lab.
+- id: step-6-step-5-deploy-the-application
+  title: 'Step 5: Deploy the Application'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-6-step-5-deploy-the-application.svg
+    alt: 'Animated diagram for “Step 5: Deploy the Application” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: docker compose -f compos…'
+  - type: text
+    md: 'With all the files in place, you can now deploy the application using Docker Compose. Run the following command from the `multi-container` directory:'
+  - type: command
+    lang: bash
+    code: docker compose -f compose.yaml up -d
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-1.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image-1.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-2.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image-2.png), preserved from the source lab.
+  - type: image
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-3.png
+    alt: Original screenshot from the Deploy the multi-container application using Docker Compose lab (image-3.png), preserved from the source lab.
+- id: step-7-step-6-verify-the-deployment
+  title: 'Step 6: Verify the Deployment'
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-7-step-6-verify-the-deployment.svg
+    alt: 'Animated diagram for “Step 6: Verify the Deployment” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: docker compose ps.'
+  - type: text
+    md: 'Verify that the services are running:'
+  - type: command
+    lang: bash
+    code: docker compose ps
+  - type: text
+    md: 'You should see two services: `web-fe` and `redis`.'
+  - type: text
+    md: 'Expected output:'
+  - type: text
+    md: 'Check the logs for any errors:'
+  - type: command
+    lang: bash
+    code: docker compose logs
+  - type: text
+    md: 'Expected output:'
+  - type: text
+    md: 'Use the following command:'
+  - type: command
+    lang: bash
+    code: curl localhost:5001
+  - type: text
+    md: You should see the message indicating the number of visits to the page.
+  - type: text
+    md: 'Expected output:'
+  - type: text
+    md: 'List the processes running inside of each service (container):'
+  - type: command
+    lang: bash
+    code: docker compose top
+  - type: text
+    md: 'Use the following command to stop the app without deleting its resources:'
+  - type: command
+    lang: bash
+    code: docker compose stop
+  - type: text
+    md: 'With the app in the stopped state, restart it with the docker compose restart command:'
+  - type: command
+    lang: bash
+    code: docker compose restart
+  - type: text
+    md: 'Verify the volume and network:'
+  - type: list
+    items:
+    - 'List volumes to verify `counter-vol`:'
+  - type: command
+    lang: bash
+    code: '    docker volume ls'
+  - type: list
+    items:
+    - 'List networks to verify `counter-net`:'
+  - type: command
+    lang: bash
+    code: '    docker network ls'
+- id: step-8-cleanup
+  title: Cleanup
+  checks: []
+  blocks:
+  - type: diagram
+    image: /labs/docker/docker-deploy-the-multi-container-application-using/images/animated/step-8-cleanup.svg
+    alt: 'Animated diagram for “Cleanup” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: docker compose down --volumes.'
+  - type: text
+    md: 'When you''re done testing, you can stop and remove the containers, networks, and volumes:'
+  - type: command
+    lang: bash
+    code: docker compose down --volumes
+  - type: text
+    md: This setup allows you to run and verify the multi-container Flask application using Docker Compose, with persistent storage and network configuration as described.

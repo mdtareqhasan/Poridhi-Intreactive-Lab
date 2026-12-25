@@ -32,3 +32,32 @@ Append-only. Never rewrite history — supersede with a new ADR.
 - **Consequences:** Phase 4 may implement the profile as specified. `puku-net` was created as an internal
   bridge network so lab containers cannot reach host services (§9.3). Any future profile needs its own ADR
   with its own numbers; a failed gate leaves that profile unavailable without changing core contracts.
+
+## ADR-002 · `docker-basic` profile: privileged Docker-in-Docker for the simple Docker labs
+
+- **Status:** accepted for the demo deployment (2026-12-24), documented deviation from §7.3.
+- **Context:** the kept Docker labs (Basic Docker Concepts ×5 + Docker Compose ×2) need real
+  `docker`/`docker compose` commands inside the lab terminal. The only approved profile was
+  `linux-basic` (no Docker), so every Docker command failed with "command not found".
+  Mounting the host `docker.sock` into student containers was rejected outright (§9.3:
+  host-root equivalent). Docker-in-Docker is the remaining option and requires a
+  privileged lab container — accepted here only for this one profile, only for these labs,
+  still 1 concurrent session, no host bind-mounts, no published ports.
+- **Measured (local Docker Desktop host):** image `puku-docker-basic:dev` (587 MB, from
+  `docker:27-dind` + bash/curl/git/vim, compose plugin included in the base image);
+  inner dockerd starts with vfs storage; `docker --version` (27.5.1) and
+  `docker compose version` (v2.33.0) pass; nested `docker run --rm nginx:alpine nginx -v`
+  passes with the image preloaded. Limits raised for this profile only: 1536 MiB RAM,
+  1.0 CPU, 1024 pids (plan §12.3 caps apply to `linux-basic`).
+- **Known limitation:** nested image pulls need working DNS inside DinD — the entrypoint
+  writes public resolvers (1.1.1.1/8.8.8.8) into `/etc/resolv.conf` and the gateway passes
+  them as container DNS, because the embedded 127.0.0.11 resolver misbehaves from inside
+  nested Docker. On Docker Desktop the nested pull still fails (Desktop's VM networking
+  blocks direct resolver traffic); on native Linux (the VPS) the same setup is the standard
+  DinD pattern and pulls directly. Verify on the VPS with
+  `docker run --rm nginx:alpine echo ok` before relying on it.
+- **Risk accepted:** a privileged lab container can attack the host kernel/userspace far
+  more easily than `linux-basic`. This is demo-grade isolation, not production sandboxing
+  (§9.3): before any public/multi-student launch, Docker labs need VM-grade isolation
+  (per-student VMs or a sandbox provider) or this profile must be disabled —
+  `approved=false` in `profiles.py` turns it off without touching content or core code.
