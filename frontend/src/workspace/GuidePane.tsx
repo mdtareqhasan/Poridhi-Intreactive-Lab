@@ -50,17 +50,20 @@ export function GuidePane({
   const passed = steps.filter((s) => s.status === 'passed').length;
   const active = steps.find((s) => s.id === activeStepId) ?? steps[0];
 
-  // Tick click / auto-advance: bring the selected step section into view
-  // (unless it is already visible — manual scrolling must not fight back).
+  // Tick click / auto-advance: bring the selected step section into view.
+  // Only programmatic selections scroll — scrollspy-originated changes must not
+  // call scrollIntoView (that ping-ponged with the observer and froze the page).
+  const pendingScrollRef = useRef<string | null>(null);
   useEffect(() => {
-    const root = scrollRef.current;
-    const el = root?.querySelector(`#guide-${activeStepId}`);
-    if (!root || !el) return;
-    const rr = root.getBoundingClientRect();
-    const er = el.getBoundingClientRect();
-    if (er.top >= rr.top && er.top < rr.bottom) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (pendingScrollRef.current !== activeStepId) return;
+    pendingScrollRef.current = null;
+    scrollRef.current?.querySelector(`#guide-${activeStepId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [activeStepId]);
+
+  const selectAndScroll = (stepId: string) => {
+    pendingScrollRef.current = stepId;
+    onSelectStep(stepId);
+  };
 
   // Scrollspy: as the student scrolls the guide, the active step follows —
   // the AI assistant context (stepId) tracks what they are actually reading (§8).
@@ -120,7 +123,7 @@ export function GuidePane({
                 aria-selected={s.id === active.id}
                 aria-label={`Step ${i + 1}: ${STATUS_LABEL[s.status] ?? s.status}`}
                 className={`tick ${s.status === 'passed' ? 'passed' : ''}`}
-                onClick={() => onSelectStep(s.id)}
+                onClick={() => selectAndScroll(s.id)}
               >
                 <i style={{ width: `${pct}%` }} />
               </button>
@@ -167,7 +170,7 @@ export function GuidePane({
                       <button
                         className="btn btn-ghost"
                         style={{ height: 20, padding: '0 4px', display: 'inline-flex' }}
-                        onClick={() => onSelectStep(spec.steps[stepIdx + 1].id)}
+                        onClick={() => selectAndScroll(spec.steps[stepIdx + 1].id)}
                       >
                         the next step →
                       </button>

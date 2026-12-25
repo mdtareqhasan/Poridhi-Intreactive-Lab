@@ -6,19 +6,19 @@ import type { ReactNode } from 'react';
  * No raw HTML injection — everything becomes React nodes, so source content
  * (links/images inside lists and paragraphs) renders instead of showing raw syntax.
  */
-const INLINE =
-  /(`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]*\]\([^)\s]+\)|\*\*((?:[^*`]|`[^`]+`)*)\*\*|\*[^*\n]+\*|\b_[^_\n]+_\b)/g;
-
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   // Code spans win over emphasis, and emphasis may contain code — the guide's
   // `**`pwd`** — …` bold-lead list style depends on both (§2.3/§4.3).
+  // Fresh regex per call: renderInline recurses for bold/link/italic inners, and a
+  // shared /g regex's lastIndex would be corrupted by the inner call (infinite loop).
+  const pattern =
+    /(`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]*\]\([^)\s]+\)|\*\*((?:[^*`]|`[^`]+`)*)\*\*|\*[^*\n]+\*|\b_[^_\n]+_\b)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let i = 0;
-  INLINE.lastIndex = 0;
 
-  while ((match = INLINE.exec(text)) !== null) {
+  while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
     const token = match[0];
     if (token.startsWith('`')) {
