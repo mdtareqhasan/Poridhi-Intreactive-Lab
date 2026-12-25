@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LabSpec, ReportOut } from '../api/types';
 import { QuizBlock } from '../workspace/blocks/QuizBlock';
@@ -9,9 +9,26 @@ import '../styles/workspace.css';
 /** Lab report + concept check (S2 step 5: completion ≠ understanding). */
 export function ReportPage() {
   const { labId = '' } = useParams();
+  const navigate = useNavigate();
   const [report, setReport] = useState<ReportOut | null>(null);
   const [spec, setSpec] = useState<LabSpec | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Browser back from the report goes to the module lab list (not back into the
+  // ended workspace/terminal): seed one guard history entry, then intercept popstate.
+  const modulePath = spec
+    ? `/app/lab-groups/puku-lab-test/${spec.lab.module}?state=grid`
+    : '/app/lab-groups';
+  const modulePathRef = useRef(modulePath);
+  useEffect(() => {
+    modulePathRef.current = modulePath;
+  }, [modulePath]);
+  useEffect(() => {
+    window.history.pushState({ reportGuard: true }, '', window.location.href);
+    const onPop = () => navigate(modulePathRef.current, { replace: true });
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [navigate]);
 
   useEffect(() => {
     const sessionId = sessionStorage.getItem('puku:last-session');

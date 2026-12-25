@@ -186,7 +186,9 @@ export function LabWorkspace() {
       await api.post<SessionOut>(`/sessions/${session.id}/end`);
       sessionStorage.setItem('puku:last-session', session.id);
       toast('Session ended', 'ok');
-      navigate(`/lab/${labId}/report`);
+      // replace: browser back from the report returns to the module list,
+      // not into the (ended) workspace/terminal again.
+      navigate(`/lab/${labId}/report`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'bad');
     }
