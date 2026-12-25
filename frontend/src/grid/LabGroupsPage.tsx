@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LabGroupModule } from '../api/types';
+import { ModuleLogo } from '../components/ModuleLogo';
 import './grid.css';
 
 /** Landing list of lab groups/modules (S5 entry point). */
@@ -18,7 +19,12 @@ export function LabGroupsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Lab groups</h1>
+      <h1 className="page-title page-title-hero">
+        <span className="title-mark" aria-hidden="true">
+          <span className="title-mark-dot" />
+        </span>
+        Lab groups
+      </h1>
       <p className="page-sub">Pick a module, then choose a lab to activate.</p>
 
       {error ? (
@@ -35,17 +41,33 @@ export function LabGroupsPage() {
               to={`/app/lab-groups/${g.group}/${g.module}?state=grid`}
             >
               <div className="lab-banner">
+                <ModuleLogo
+                  name={`${g.module} ${g.group} ${g.title}`}
+                  alt={`${g.title} logo`}
+                  size={34}
+                  className="banner-logo"
+                />
                 <span className="wordmark">{g.module}</span>
               </div>
               <div className="lab-body">
                 <div className="lab-title-row">
-                  <h3 className="lab-title">{g.title}</h3>
+                  <h3 className="lab-title">
+                    <ModuleLogo
+                      name={`${g.module} ${g.group} ${g.title}`}
+                      size={16}
+                      className="title-logo"
+                    />
+                    <span>{g.title}</span>
+                  </h3>
                   <span className="chip">{g.labs.length} labs</span>
                 </div>
                 <dl className="lab-stats">
                   <div>
                     <dt>Group</dt>
-                    <dd>{g.group}</dd>
+                    <dd className="with-logo">
+                      <ModuleLogo name={g.group} size={13} className="title-logo" />
+                      {g.group}
+                    </dd>
                   </div>
                   <div>
                     <dt>Total time</dt>

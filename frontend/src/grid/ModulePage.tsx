@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LabGroupModule } from '../api/types';
 import { Icon } from '../components/Icon';
+import { ModuleLogo } from '../components/ModuleLogo';
 import { LabCard } from './LabCard';
 import './grid.css';
 
@@ -54,8 +55,16 @@ export function ModulePage() {
       </div>
 
       <div className="page-title-row">
-        <span className="chip">{module}</span>
-        <h1 className="page-title">Lab Groups</h1>
+        <span className="chip with-logo">
+          <ModuleLogo name={`${module} ${group}`} size={13} className="title-logo" />
+          {module}
+        </span>
+        <h1 className="page-title page-title-hero">
+          <span className="title-mark" aria-hidden="true">
+            <span className="title-mark-dot" />
+          </span>
+          Lab Groups
+        </h1>
       </div>
       <p className="page-sub">Choose a lab and start your hands-on learning journey.</p>
 
@@ -113,11 +122,21 @@ export function ModulePage() {
 
         <aside className="modules-card" aria-label="Modules">
           <h2>Modules</h2>
-          <div className="module-name">Puku Lab — {module.replace('-', ' ')}</div>
+          <div className="module-name with-logo">
+            <ModuleLogo name={`${module} ${group}`} size={15} className="title-logo" />
+            Puku Lab — {module.replace('-', ' ')}
+          </div>
           <div className="module-progress">0/{total} completed</div>
           {(data?.labs ?? []).slice(0, 6).map((lab) => (
             <Link key={lab.id} className="module-link" to={`/app/labs/${lab.id}`}>
-              <span>{lab.wordmark}</span>
+              <span className="with-logo">
+                <ModuleLogo
+                  name={`${lab.category} ${lab.module} ${lab.title}`}
+                  size={13}
+                  className="title-logo"
+                />
+                {lab.wordmark}
+              </span>
               <span className="mono">{lab.durationMin}m</span>
             </Link>
           ))}

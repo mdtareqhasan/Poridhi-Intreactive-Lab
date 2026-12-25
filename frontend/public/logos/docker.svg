@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Docker">
+  <g fill="#2496ed">
+    <rect x="5.1" y="9.6" width="2.4" height="2.4" rx=".3"/>
+    <rect x="7.9" y="9.6" width="2.4" height="2.4" rx=".3"/>
+    <rect x="10.7" y="9.6" width="2.4" height="2.4" rx=".3"/>
+    <rect x="13.5" y="9.6" width="2.4" height="2.4" rx=".3"/>
+    <rect x="7.9" y="6.9" width="2.4" height="2.4" rx=".3"/>
+    <rect x="10.7" y="6.9" width="2.4" height="2.4" rx=".3"/>
+    <rect x="13.5" y="6.9" width="2.4" height="2.4" rx=".3"/>
+    <rect x="10.7" y="4.2" width="2.4" height="2.4" rx=".3"/>
+    <path d="M22.8 12.1c-.4-.3-1.3-.4-2-.2-.3-1-1-1.7-1.9-2.2l-.4-.3-.3.4c-.4.6-.6 1.4-.5 2.2.1.6.3 1.1.7 1.4-.4.2-1.1.4-1.3.4H1.6c-.3 1.5 0 3.4.9 4.8 1 1.5 2.6 2.3 4.7 2.3 5.9 0 9.7-2.7 11.6-7.3.7.1 2.3.2 3.1-1.3l.2-.3-.3-.2z"/>
+  </g>
+</svg>

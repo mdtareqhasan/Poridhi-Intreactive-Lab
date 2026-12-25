@@ -51,6 +51,43 @@
   }
 }
 
+/* --- hero heading (Lab groups / module pages) --- */
+.page-title-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 14px 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(176 179 252 / 0.16), rgb(176 179 252 / 0.04));
+  border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
+  box-shadow: 0 10px 30px -18px rgb(176 179 252 / 0.8);
+}
+
+.page-title-hero .title-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent);
+}
+
+.page-title-hero .title-mark-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 25%, transparent);
+  animation: mark-pulse 2.4s var(--ease-out-soft) infinite;
+}
+
+@keyframes mark-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.72); opacity: 0.65; }
+}
+
 .page-sub {
   margin: 6px 0 0;
   font-size: 14px;
@@ -270,6 +307,45 @@
   transform: scale(1.06);
 }
 
+/* --- module / lab logos next to names --- */
+.module-logo {
+  flex: none;
+  display: inline-block;
+  object-fit: contain;
+  vertical-align: -0.15em;
+}
+
+.lab-banner .banner-logo {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  opacity: 0.9;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.35));
+}
+
+.title-logo {
+  margin-right: 6px;
+}
+
+.lab-title .title-logo {
+  margin-top: 2px;
+  margin-right: 6px;
+}
+
+.with-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.with-logo .title-logo {
+  margin-right: 5px;
+}
+
+.chip.with-logo {
+  padding-left: 7px;
+}
+
 .banner-left,
 .banner-right {
   position: absolute;
@@ -312,6 +388,11 @@
   color: var(--c-ink);
   margin: 0;
   transition: color 150ms var(--ease-out-soft);
+}
+
+.lab-title {
+  display: flex;
+  align-items: flex-start;
 }
 
 .lab-card:hover .lab-title {
