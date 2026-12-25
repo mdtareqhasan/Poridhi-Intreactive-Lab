@@ -31,7 +31,15 @@ export default function App() {
             element={<Navigate to="/app/lab-groups/puku-lab-test/linux?state=grid" replace />}
           />
           <Route path="/labs/:labId" element={<LegacyLabRedirect />} />
-          <Route element={<AppShell />}>
+          {/* Everything under /app needs an account: no labs, no spec, no terminal
+              without a signed-in session (the API enforces this too, 401). */}
+          <Route
+            element={
+              <AuthGate>
+                <AppShell />
+              </AuthGate>
+            }
+          >
             <Route path="/app/lab-groups" element={<LabGroupsPage />} />
             <Route path="/app/lab-groups/:group/:module" element={<ModulePage />} />
             <Route path="/app/labs/:labId" element={<LabDetailsPage />} />
@@ -62,8 +70,15 @@ export default function App() {
               </AuthGate>
             }
           />
-          {/* The spec renderer is public: previewing a lab never needs a session or an account (§0B.2). */}
-          <Route path="/preview/:labId" element={<PreviewPage />} />
+          {/* Preview renders a lab guide, so it is behind the same sign-in as the lab. */}
+          <Route
+            path="/preview/:labId"
+            element={
+              <AuthGate>
+                <PreviewPage />
+              </AuthGate>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

@@ -71,12 +71,19 @@ export function AuthGate({
   if (state === 'out') {
     // An admin-only route sends the visitor straight to the admin door.
     const initial = role === 'admin' ? 'admin' : 'student';
+    // Come back to the page they asked for, not to the generic landing route.
+    const here =
+      typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/app/lab-groups';
     return (
       <LoginCard
         initialRole={initial}
         onDone={() => {
           if (role === 'admin') setReloadKey((k) => k + 1);
-          else setState('in');
+          else if (here.startsWith('/app') || here.startsWith('/lab') || here.startsWith('/preview') || here === '/admin') {
+            setState('in');
+          } else {
+            window.location.href = '/app/lab-groups';
+          }
         }}
       />
     );
