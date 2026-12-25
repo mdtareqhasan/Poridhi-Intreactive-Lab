@@ -455,15 +455,17 @@ export function AdminPage() {
     }
   }
 
-  async function removeModule(id: string, labs: number) {
-    const warn =
-      labs > 0
+  async function removeModule(id: string, labs: number, cascade = false) {
+    const warn = cascade
+      ? `Delete module "${id}" completely?` +
+        (labs > 0 ? ` Its ${labs} lab(s) are deleted too and it disappears from the grid for good.` : '')
+      : labs > 0
         ? `Remove module "${id}" from the registry? ${labs} lab(s) still use it and stay in the catalogue.`
         : `Remove module "${id}"?`;
     if (!window.confirm(warn)) return;
     try {
-      await api.delete(`/admin/modules/${id}`);
-      ok(`Module ${id} removed`);
+      await api.delete(`/admin/modules/${id}${cascade ? '?cascade=true' : ''}`);
+      ok(cascade ? `Module ${id} and its labs deleted` : `Module ${id} removed`);
       await refresh();
     } catch (e) {
       fail(e instanceof Error ? e.message : 'could not remove that module');
@@ -1244,9 +1246,10 @@ export function AdminPage() {
                         <button
                           type="button"
                           className="admin-ghost-danger admin-btn-sm"
-                          onClick={() => void removeModule(m.id, m.labs)}
+                          onClick={() => void removeModule(m.id, m.labs, m.labs > 0)}
+                          title="Delete this module (and every lab in it) — the module card disappears from the grid for good"
                         >
-                          Remove
+                          Delete
                         </button>
                       </span>
                     </>

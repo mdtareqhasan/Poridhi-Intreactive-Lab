@@ -179,10 +179,25 @@ def update_lab_meta(
     }
 
 
-def delete_module(db: Session, module_id: str) -> bool:
+def delete_module(db: Session, module_id: str, *, cascade: bool = False) -> bool:
     row = db.get(LabModule, slugify_module(module_id))
     if row is None:
         return False
+    slug = row.id
+    # Both tables are keyed by the same id: a document carries the slug in `module`,
+    # while the Lab row the grid reads keeps it in `module` too.
+    module_labs = list(db.scalars(select(LabDocument).where(LabDocument.module == slug)).all())
+    if cascade:
+        # "Remove module completely": drop the labs that live in it as well, otherwise
+        # the module comes straight back on the grid because the seed keeps every
+        # content/labs/** document.
+        for doc in module_labs:
+            db.delete(doc)
+            lab_row = db.get(Lab, doc.id)
+            if lab_row is not None:
+                db.delete(lab_row)
+        for lab_row in db.scalars(select(Lab).where(Lab.module == slug)).all():
+            db.delete(lab_row)
     db.delete(row)
     db.commit()
     _invalidate_listing()

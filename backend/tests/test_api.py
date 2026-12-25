@@ -442,6 +442,30 @@ def test_module_registry_open_reorder_and_delete(client, author_client):
     author_client.delete("/api/admin/labs/net-lab-one")
 
 
+def test_module_cascade_delete_removes_its_labs_and_the_module_card(client, author_client):
+    """A module created from the panel can be deleted for good, labs included."""
+    created = author_client.post(
+        "/api/admin/modules",
+        json={"name": "Linux Extra", "title": "Linux Extra", "category": "linux", "order": 7100},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["id"] == "linux-extra"
+
+    spec_yaml = Path("content/labs/linux/linux-files-and-directories/lab.yaml").read_text(encoding="utf-8")
+    spec_yaml = spec_yaml.replace("id: linux-files-and-directories", "id: extra-lab-one").replace(
+        "module: linux", "module: linux-extra"
+    )
+    assert author_client.put("/api/admin/labs/extra-lab-one", json={"yaml": spec_yaml, "order": 3}).status_code == 200
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    assert [lab["id"] for lab in next(g for g in groups if g["module"] == "linux-extra")["labs"]] == ["extra-lab-one"]
+
+    deleted = author_client.delete("/api/admin/modules/linux-extra?cascade=true")
+    assert deleted.status_code == 200 and deleted.json()["cascade"] is True
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    assert "linux-extra" not in {g["module"] for g in groups}
+    assert author_client.get("/api/labs/extra-lab-one/spec").status_code == 404
+
+
 def test_module_admin_endpoints_require_author(client, auth_client):
     assert client.get("/api/admin/modules").status_code in {401, 403}
     assert auth_client.post("/api/admin/modules", json={"name": "x"}).status_code == 403

@@ -284,11 +284,16 @@ def admin_update_module(
 
 @router.delete("/admin/modules/{module_id}")
 def admin_delete_module(
-    module_id: str, db: Session = Depends(get_db), user: User = Depends(require_author)
+    module_id: str,
+    cascade: bool = False,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_author),
 ) -> dict:
-    if not documents.delete_module(db, module_id):
+    """Drop a module. `?cascade=true` also deletes the labs inside it, so it does not
+    reappear from the seeded content on the next start."""
+    if not documents.delete_module(db, module_id, cascade=cascade):
         raise HTTPException(status_code=404, detail="module not found")
-    return {"deleted": module_id}
+    return {"deleted": module_id, "cascade": cascade}
 
 
 @router.put("/admin/labs/{lab_id}/order")
