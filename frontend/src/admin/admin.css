@@ -149,3 +149,61 @@
   font-size: 12.5px;
   color: var(--c-danger);
 }
+.admin-users {
+  margin-top: 28px;
+  border-top: 1px solid var(--c-line-soft);
+  padding-top: 18px;
+}
+.admin-users h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--c-ink);
+}
+.admin-users-sub {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--c-ink-3);
+}
+.admin-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  font-size: 13px;
+}
+.admin-user-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink);
+}
+.admin-user-reset {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-user-reset input {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 4px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: 13px;
+}
+.admin-user-reset button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 4px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.admin-user-reset button:hover {
+  background: var(--c-raised);
+}

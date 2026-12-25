@@ -14,6 +14,9 @@ export function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState('1.0.0');
+  const [users, setUsers] = useState<Array<{ id: string; email: string; role: string }>>([]);
+  const [resetPw, setResetPw] = useState<Record<string, string>>({});
+  const [userMessage, setUserMessage] = useState<string | null>(null);
 
   async function refresh() {
     try {
@@ -21,6 +24,27 @@ export function AdminPage() {
       setDocs(res.labs);
     } catch (e) {
       setError(e instanceof ApiError && e.status === 403 ? 'Author or admin role required.' : (e as Error).message);
+    }
+    try {
+      const res = await api.get<{ users: Array<{ id: string; email: string; role: string }> }>('/auth/admin/users');
+      setUsers(res.users);
+    } catch {
+      setUsers([]);
+    }
+  }
+
+  async function resetPassword(email: string) {
+    const password = (resetPw[email] ?? '').trim();
+    if (password.length < 4) {
+      setUserMessage(`Password for ${email} needs at least 4 characters.`);
+      return;
+    }
+    try {
+      await api.post('/auth/admin/users/reset-password', { email, password });
+      setUserMessage(`Password reset for ${email} — they can sign in with the new password now.`);
+      setResetPw((p) => ({ ...p, [email]: '' }));
+    } catch (e) {
+      setUserMessage(e instanceof Error ? e.message : 'password reset failed');
     }
   }
 
@@ -190,6 +214,38 @@ export function AdminPage() {
           )}
         </section>
       </div>
+
+      <section className="admin-users" aria-label="Users">
+        <h2>Users ({users.length})</h2>
+        <p className="admin-users-sub">
+          Reset a forgotten student password here — the student signs in with the new password right away.
+        </p>
+        {users.length === 0 && <p className="admin-empty">No users yet.</p>}
+        {users.map((u) => (
+          <div key={u.id} className="admin-user-row">
+            <span className="admin-user-email">
+              {u.email} <span className="chip">{u.role}</span>
+            </span>
+            <span className="admin-user-reset">
+              <input
+                type="password"
+                aria-label={`New password for ${u.email}`}
+                placeholder="New password"
+                value={resetPw[u.email] ?? ''}
+                onChange={(e) => setResetPw((p) => ({ ...p, [u.email]: e.target.value }))}
+              />
+              <button type="button" onClick={() => void resetPassword(u.email)}>
+                Reset password
+              </button>
+            </span>
+          </div>
+        ))}
+        {userMessage && (
+          <p className="admin-message" role="status">
+            {userMessage}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

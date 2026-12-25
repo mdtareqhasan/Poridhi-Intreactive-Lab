@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..auth import (
@@ -11,6 +11,7 @@ from ..auth import (
     current_user,
     ensure_demo_user,
     hash_password,
+    require_author,
     set_session_cookie,
     verify_password,
 )
@@ -55,3 +56,29 @@ def logout(response: Response) -> dict:
 @router.get("/me")
 def me(user: User = Depends(current_user)) -> dict:
     return {"id": user.id, "email": user.email, "role": user.role}
+
+
+class ResetPasswordIn(BaseModel):
+    email: str
+    password: str = Field(min_length=4, max_length=128)
+
+
+@router.get("/admin/users")
+def list_users(_admin: User = Depends(require_author), db: Session = Depends(get_db)) -> dict:
+    users = db.query(User).order_by(User.email).all()
+    return {"users": [{"id": u.id, "email": u.email, "role": u.role} for u in users]}
+
+
+@router.post("/admin/users/reset-password")
+def reset_password(
+    body: ResetPasswordIn,
+    _admin: User = Depends(require_author),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Admin-only: set a student's (or any account's) password after a forgotten one."""
+    target = db.query(User).filter(User.email == body.email).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="no user with that email")
+    target.password_hash = hash_password(body.password)
+    db.commit()
+    return {"ok": True, "email": target.email, "role": target.role}

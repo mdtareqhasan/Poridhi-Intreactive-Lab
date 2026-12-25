@@ -465,6 +465,51 @@ def test_demo_accounts_seeded_and_login(auth_client, monkeypatch):
     assert r2.status_code == 200 and r2.json()["role"] == "admin"
 
 
+def test_admin_can_reset_student_password(auth_client, monkeypatch):
+    from app.auth import seed_demo_accounts
+    from app.db import SessionLocal
+
+    monkeypatch.setattr(__import__("app.config", fromlist=["settings"]).settings, "demo_seed_accounts", True)
+    db = SessionLocal()
+    try:
+        seed_demo_accounts(db)
+    finally:
+        db.close()
+
+    # Student cannot use the admin endpoints.
+    student = auth_client.__class__(auth_client.app)
+    assert student.post(
+        "/api/auth/login", json={"email": "lab123@gmail.com", "password": "lab123"}
+    ).status_code == 200
+    assert student.post(
+        "/api/auth/admin/users/reset-password",
+        json={"email": "lab123@gmail.com", "password": "whatever1"},
+    ).status_code == 403
+
+    # Admin resets the student password; the new password signs in immediately.
+    admin = auth_client.__class__(auth_client.app)
+    assert admin.post(
+        "/api/auth/login", json={"email": "admin123@gmail.com", "password": "admin123"}
+    ).status_code == 200
+    users = admin.get("/api/auth/admin/users")
+    assert users.status_code == 200
+    assert any(u["email"] == "lab123@gmail.com" and u["role"] == "student" for u in users.json()["users"])
+    reset = admin.post(
+        "/api/auth/admin/users/reset-password",
+        json={"email": "lab123@gmail.com", "password": "newpass42"},
+    )
+    assert reset.status_code == 200 and reset.json()["ok"] is True
+    relogin = auth_client.__class__(auth_client.app)
+    assert relogin.post(
+        "/api/auth/login", json={"email": "lab123@gmail.com", "password": "newpass42"}
+    ).status_code == 200
+    # Restore the demo password so order-independent tests sharing this DB stay green.
+    assert admin.post(
+        "/api/auth/admin/users/reset-password",
+        json={"email": "lab123@gmail.com", "password": "lab123"},
+    ).status_code == 200
+
+
 def test_docker_absent_check_factory():
     from app.checks.registry import _docker_absent
 
