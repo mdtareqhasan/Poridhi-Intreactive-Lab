@@ -41,7 +41,7 @@ export default function App() {
           <Route
             path="/admin"
             element={
-              <AuthGate>
+              <AuthGate role="admin">
                 <AdminPage />
               </AuthGate>
             }

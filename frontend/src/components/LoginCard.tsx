@@ -1,21 +1,65 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../api/client';
+import './LoginCard.css';
+
+/** The two doors of the sign-in card. `admin` also gets the content panel. */
+export type SignInRole = 'student' | 'admin';
+
+interface RoleCopy {
+  label: string;
+  blurb: string;
+  email: string;
+  password: string;
+  submit: string;
+}
+
+/** Demo credentials are prefilled so signing in is one click per role. */
+const ROLE_COPY: Record<SignInRole, RoleCopy> = {
+  student: {
+    label: 'Student',
+    blurb: 'Open labs, run the terminal and track progress.',
+    email: 'lab123@gmail.com',
+    password: 'lab123',
+    submit: 'Sign in as student',
+  },
+  admin: {
+    label: 'Admin',
+    blurb: 'Full access — every lab plus the content panel for uploads.',
+    email: 'admin123@gmail.com',
+    password: 'admin123',
+    submit: 'Sign in as admin',
+  },
+};
 
 /** Demo-auth gate (§6.3): every route that needs the API goes through here.
  *  Unauthenticated visitors get a login/register card instead of a blank error. */
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({
+  children,
+  role = null,
+}: {
+  children: ReactNode;
+  /** Require an admin/author account; a student sees the admin door instead. */
+  role?: SignInRole | 'any' | null;
+}) {
   const [state, setState] = useState<'loading' | 'in' | 'out'>('loading');
+  const [who, setWho] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let live = true;
+    setState('loading');
     api
-      .get('/auth/me')
-      .then(() => live && setState('in'))
+      .get<{ role?: string }>('/auth/me')
+      .then((me) => {
+        if (!live) return;
+        setWho(me.role ?? null);
+        setState('in');
+      })
       .catch(() => live && setState('out'));
     return () => {
       live = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   if (state === 'loading') {
     return (
@@ -24,22 +68,66 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (state === 'out') return <LoginCard onDone={() => setState('in')} />;
+  if (state === 'out') {
+    // An admin-only route sends the visitor straight to the admin door.
+    const initial = role === 'admin' ? 'admin' : 'student';
+    return (
+      <LoginCard
+        initialRole={initial}
+        onDone={() => {
+          if (role === 'admin') setReloadKey((k) => k + 1);
+          else setState('in');
+        }}
+      />
+    );
+  }
+  if (role === 'admin' && who !== 'admin' && who !== 'author') {
+    return (
+      <LoginCard
+        initialRole="admin"
+        // Re-run the /auth/me probe so the gate sees the new role.
+        onDone={() => setReloadKey((k) => k + 1)}
+      />
+    );
+  }
   return <>{children}</>;
 }
 
-export function LoginCard({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState('demo@puku.local');
-  const [password, setPassword] = useState('demo12345');
+export function LoginCard({
+  onDone,
+  initialRole = 'student',
+}: {
+  onDone: () => void;
+  initialRole?: SignInRole;
+}) {
+  const [role, setRole] = useState<SignInRole>(initialRole);
+  const copy = ROLE_COPY[role];
+  const [email, setEmail] = useState(ROLE_COPY[initialRole].email);
+  const [password, setPassword] = useState(ROLE_COPY[initialRole].password);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function pickRole(next: SignInRole) {
+    setRole(next);
+    setError(null);
+    // Switching doors swaps in that role's demo account; typing over it still works.
+    setEmail(ROLE_COPY[next].email);
+    setPassword(ROLE_COPY[next].password);
+  }
 
   async function submit(event: FormEvent, mode: 'login' | 'register') {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api.post(mode === 'login' ? '/auth/login' : '/auth/register', { email, password });
+      const res = await api.post<{ role?: string }>(
+        mode === 'login' ? '/auth/login' : '/auth/register',
+        { email, password },
+      );
+      if (mode === 'login' && role === 'admin' && res.role !== 'admin' && res.role !== 'author') {
+        setError('This account is not an admin — use the Student tab instead.');
+        return;
+      }
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'authentication failed');
@@ -48,88 +136,71 @@ export function LoginCard({ onDone }: { onDone: () => void }) {
     }
   }
 
-  const field: React.CSSProperties = {
-    width: '100%',
-    height: 34,
-    padding: '0 10px',
-    borderRadius: 4,
-    border: '1px solid var(--c-line-strong)',
-    background: 'var(--c-card)',
-    color: 'var(--c-ink)',
-    fontSize: 13,
-  };
-
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '60dvh', padding: 24 }}>
-      <form
-        onSubmit={(e) => void submit(e, 'login')}
-        style={{
-          width: 340,
-          maxWidth: '100%',
-          border: '1px solid var(--c-line)',
-          borderRadius: 2,
-          background: 'var(--c-card)',
-          padding: 24,
-          display: 'grid',
-          gap: 12,
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: 18, display: 'flex', alignItems: 'center', gap: 9 }}>
+    <div className="signin-shell">
+      <form className="signin-card" onSubmit={(e) => void submit(e, 'login')}>
+        <h2 className="signin-title">
           <img src="/logos/puku.svg" alt="" width={16} height={20} />
           Sign in to Puku Labs
         </h2>
-        <p style={{ margin: 0, color: 'var(--c-ink-3)', fontSize: 13 }}>
-          Demo auth (§6.3) — use the demo account prefilled below, or register your own.
-        </p>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--c-ink-2)' }}>
+
+        <div className="signin-roles" role="tablist" aria-label="Account type">
+          {(['student', 'admin'] as SignInRole[]).map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="tab"
+              aria-selected={role === r}
+              className={`signin-role ${role === r ? 'active' : ''}`}
+              onClick={() => pickRole(r)}
+            >
+              <span className="signin-role-label">{ROLE_COPY[r].label}</span>
+              <span className="signin-role-blurb">{ROLE_COPY[r].blurb}</span>
+            </button>
+          ))}
+        </div>
+
+        <label className="signin-field">
           Email
-          <input style={field} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            type="email"
+            required
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--c-ink-2)' }}>
+        <label className="signin-field">
           Password
           <input
-            style={field}
             type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
+
         {error && (
-          <p role="alert" style={{ margin: 0, color: 'var(--c-danger)', fontSize: 13 }}>
+          <p role="alert" className="signin-error">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          style={{
-            height: 34,
-            borderRadius: 4,
-            border: '1px solid var(--c-line-strong)',
-            background: 'var(--c-accent)',
-            color: 'var(--c-on-accent)',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          {busy ? 'Signing in…' : 'Sign in'}
+
+        <button type="submit" className="btn btn-primary signin-submit" disabled={busy}>
+          {busy ? 'Signing in…' : copy.submit}
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={(e) => void submit(e as unknown as FormEvent, 'register')}
-          style={{
-            height: 34,
-            borderRadius: 4,
-            border: '1px solid var(--c-line)',
-            background: 'var(--c-card)',
-            color: 'var(--c-ink)',
-            cursor: 'pointer',
-          }}
-        >
-          Register new account
-        </button>
+
+        {role === 'student' && (
+          <button
+            type="button"
+            className="btn signin-register"
+            disabled={busy}
+            onClick={(e) => void submit(e as unknown as FormEvent, 'register')}
+          >
+            Register new account
+          </button>
+        )}
       </form>
     </div>
   );
