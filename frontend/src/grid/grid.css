@@ -51,41 +51,107 @@
   }
 }
 
-/* --- hero heading (Lab groups / module pages) --- */
+/* --- hero heading (Lab groups / module pages): quiet, one accent line --- */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--c-line-soft);
+  overflow: hidden;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+
+.hero-eyebrow .module-logo {
+  margin-right: 6px;
+  letter-spacing: normal;
+}
+
 .page-title-hero {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 14px 2px 6px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(176 179 252 / 0.16), rgb(176 179 252 / 0.04));
-  border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
-  box-shadow: 0 10px 30px -18px rgb(176 179 252 / 0.8);
+  gap: 12px;
 }
 
 .page-title-hero .title-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent);
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 32%, transparent);
+  transition: transform 220ms var(--ease-out-soft);
+}
+
+.hero:hover .title-mark {
+  transform: rotate(-8deg) scale(1.04);
 }
 
 .page-title-hero .title-mark-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
   background: var(--c-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 25%, transparent);
-  animation: mark-pulse 2.4s var(--ease-out-soft) infinite;
+  transform: rotate(45deg);
 }
 
-@keyframes mark-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.72); opacity: 0.65; }
+/* A single soft wash behind the heading; the only decoration on the page. */
+.hero::before {
+  content: '';
+  position: absolute;
+  left: -60px;
+  top: -80px;
+  width: 320px;
+  height: 200px;
+  pointer-events: none;
+  background: radial-gradient(
+    160px 110px at 40% 60%,
+    color-mix(in srgb, var(--c-accent) 16%, transparent),
+    transparent 70%
+  );
+}
+
+.hero-deco {
+  display: none;
+  gap: 6px;
+  flex: none;
+}
+
+@media (min-width: 720px) {
+  .hero-deco {
+    display: flex;
+  }
+}
+
+.hero-deco span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--c-line-strong);
+}
+
+.hero-deco span:first-child {
+  background: var(--c-accent);
 }
 
 .page-sub {

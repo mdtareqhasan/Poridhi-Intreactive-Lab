@@ -19,13 +19,23 @@ export function LabGroupsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title page-title-hero">
-        <span className="title-mark" aria-hidden="true">
-          <span className="title-mark-dot" />
-        </span>
-        Lab groups
-      </h1>
-      <p className="page-sub">Pick a module, then choose a lab to activate.</p>
+      <header className="hero">
+        <div className="hero-inner">
+          <span className="hero-eyebrow">Interactive learning</span>
+          <h1 className="page-title page-title-hero">
+            <span className="title-mark" aria-hidden="true">
+              <span className="title-mark-dot" />
+            </span>
+            Lab groups
+          </h1>
+          <p className="page-sub">Pick a module, then choose a lab to activate.</p>
+        </div>
+        <div className="hero-deco" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      </header>
 
       {error ? (
         <div className="empty-state dot-grid" style={{ marginTop: 24 }}>

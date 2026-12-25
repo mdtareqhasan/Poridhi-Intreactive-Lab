@@ -54,19 +54,26 @@ export function ModulePage() {
         <span>{module}</span>
       </div>
 
-      <div className="page-title-row">
-        <span className="chip with-logo">
-          <ModuleLogo name={logoKey(group, module)} size={13} className="title-logo" />
-          {module}
-        </span>
-        <h1 className="page-title page-title-hero">
-          <span className="title-mark" aria-hidden="true">
-            <span className="title-mark-dot" />
+      <header className="hero">
+        <div className="hero-inner">
+          <span className="hero-eyebrow">
+            <ModuleLogo name={logoKey(group, module)} size={12} className="title-logo" />
+            {module}
           </span>
-          Lab Groups
-        </h1>
-      </div>
-      <p className="page-sub">Choose a lab and start your hands-on learning journey.</p>
+          <h1 className="page-title page-title-hero">
+            <span className="title-mark" aria-hidden="true">
+              <span className="title-mark-dot" />
+            </span>
+            Lab Groups
+          </h1>
+          <p className="page-sub">Choose a lab and start your hands-on learning journey.</p>
+        </div>
+        <div className="hero-deco" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      </header>
 
       <div className="meta-row">
         <span>{total} labs</span>
