@@ -397,8 +397,18 @@ def save_document(
     doc.category = spec.lab.category
     doc.module = spec.lab.module
     doc.yaml_text = yaml_text
-    doc.sha256 = sha256_of(yaml_text.encode("utf-8"))
-    doc.status = "draft"
+    digest = sha256_of(yaml_text.encode("utf-8"))
+    doc.sha256 = digest
+    # Saving always resets the status to draft, which silently unpublished a lab whose
+    # content had not changed at all (re-import, order/meta round-trip, re-upload of the
+    # same YAML). It only becomes a draft again when the text really differs from the
+    # newest published snapshot.
+    latest = db.scalars(
+        select(LabVersion)
+        .where(LabVersion.lab_id == lab_id)
+        .order_by(LabVersion.published_at.desc())
+    ).first()
+    doc.status = "published" if latest is not None and latest.sha256 == digest else "draft"
     doc.updated_at = datetime.now(timezone.utc)
     doc.updated_by = user_id
     _upsert_lab_row(db, spec, order)

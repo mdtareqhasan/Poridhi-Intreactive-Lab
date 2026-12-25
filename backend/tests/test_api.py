@@ -394,6 +394,35 @@ Done.
     assert author_client.get("/api/assets/networking-basics-lab/extra.svg").status_code == 404
 
 
+def test_republishing_unchanged_content_keeps_the_lab_published(client, author_client):
+    """Saving the same YAML must not silently turn a published lab back into a draft."""
+    lab_id = "linux-files-and-directories"
+    first = author_client.post(f"/api/admin/labs/{lab_id}/publish", json={"version": "9.9.1"})
+    assert first.status_code == 200, first.text
+
+    stored = author_client.get(f"/api/admin/labs/{lab_id}").json()
+    assert stored["status"] == "published"
+
+    # Re-saving the identical text (what a re-import or an editor round-trip does).
+    resaved = author_client.put(f"/api/admin/labs/{lab_id}", json={"yaml": stored["yaml"]})
+    assert resaved.status_code == 200, resaved.text
+    assert resaved.json()["status"] == "published"
+    listed = next(d for d in author_client.get("/api/admin/labs").json()["labs"] if d["id"] == lab_id)
+    assert listed["status"] == "published"
+
+    # A real edit does make it a draft again until it is published…
+    changed = author_client.put(
+        f"/api/admin/labs/{lab_id}", json={"yaml": stored["yaml"].replace("Linux", "Linux!")}
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["status"] == "draft"
+
+    # …and putting the published text back makes it published again.
+    restored = author_client.put(f"/api/admin/labs/{lab_id}", json={"yaml": stored["yaml"]})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["status"] == "published"
+
+
 def test_module_registry_open_reorder_and_delete(client, author_client):
     """The panel can open an empty module, reorder modules and labs, and drop a module."""
     opened = author_client.post(
