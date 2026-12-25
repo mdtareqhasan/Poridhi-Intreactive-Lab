@@ -48,6 +48,20 @@ def test_exec_read_retries_on_socket_timeout():
     assert calls["n"] == 3
 
 
+def test_exec_read_retries_on_oserror_timeout_message():
+    calls = {"n": 0}
+
+    class FlakySock:
+        def recv(self, size):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise OSError("timed out")
+            return b"ok"
+
+    assert docker_gateway.exec_read(FlakySock(), 2) == b"ok"
+    assert calls["n"] == 3
+
+
 def test_exec_write_unwraps_to_raw_socket():
     sent: dict[str, bytes] = {}
 

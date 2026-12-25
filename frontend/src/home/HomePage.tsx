@@ -10,6 +10,7 @@ const MODULES = [
     title: 'Linux labs',
     blurb: 'Files, permissions, users, logging — real shells on a real kernel.',
     count: 10,
+    image: '/labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-1-introduction.svg',
   },
   {
     name: 'docker',
@@ -17,6 +18,7 @@ const MODULES = [
     title: 'Basic Docker Concepts',
     blurb: 'Containers, lifecycle and restart policies — real Docker in your terminal.',
     count: 5,
+    image: '/labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-1-introduction.svg',
   },
   {
     name: 'docker',
@@ -24,6 +26,7 @@ const MODULES = [
     title: 'Docker Compose',
     blurb: 'Multi-container apps with compose files, networks and volumes.',
     count: 2,
+    image: '/labs/docker/docker-introduction-to-docker-compose/images/animated/step-1-introduction.svg',
   },
   {
     name: 'kubernetes',
@@ -31,6 +34,7 @@ const MODULES = [
     title: 'Kubernetes labs',
     blurb: 'Pods, deployments and cluster workflows you can click through.',
     count: 1,
+    image: '/labs/kubernetes/create-and-execute-commands-in-a-pod/images/pod-house.svg',
   },
   {
     name: 'aws',
@@ -38,6 +42,7 @@ const MODULES = [
     title: 'AWS EKS labs',
     blurb: 'Cluster setup and app deployment, step by step with live evidence.',
     count: 8,
+    image: '/labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/vpc-map.svg',
   },
 ];
 
@@ -80,7 +85,9 @@ export function HomePage() {
     <div className="home">
       <header className="home-top">
         <Link to="/" className="home-brand" aria-label="Puku Labs home">
-          <img src="/logos/puku.svg" alt="" width={18} height={22} />
+          <span className="home-brand-mark" aria-hidden="true">
+            P
+          </span>
           <span>
             Puku <span className="brand-word-dim">Labs</span>
           </span>
@@ -123,11 +130,15 @@ export function HomePage() {
             <dl className="home-stats">
               <div>
                 <dt>Labs</dt>
-                <dd>58</dd>
+                <dd>26</dd>
               </div>
               <div>
                 <dt>Modules</dt>
-                <dd>4</dd>
+                <dd>5</dd>
+              </div>
+              <div>
+                <dt>Verified checks</dt>
+                <dd>60+</dd>
               </div>
               <div>
                 <dt>Boot time</dt>
@@ -136,14 +147,37 @@ export function HomePage() {
             </dl>
           </div>
 
-          <figure className="home-hero-art">
-            <img
-              src="/labs/linux/linux-files-and-directories/images/animated/step-1-step-1-where-am-i-pwd-cd-and-ls.svg"
-              alt="Animated diagram of a Linux filesystem tree used in the navigation lab"
-              loading="eager"
-            />
-            <figcaption>Inside the Linux filesystem lab: every step ships a live diagram.</figcaption>
-          </figure>
+          <div className="home-hero-visual">
+            <figure className="home-hero-art">
+              <img
+                src="/labs/linux/linux-files-and-directories/images/animated/step-1-step-1-where-am-i-pwd-cd-and-ls.svg"
+                alt="Animated diagram of a Linux filesystem tree used in the navigation lab"
+                loading="eager"
+              />
+              <figcaption>Inside the Linux filesystem lab: every step ships a live diagram.</figcaption>
+            </figure>
+            <div className="hero-term" aria-hidden="true">
+              <div className="hero-term-head">
+                <span className="ht-dot ht-red" />
+                <span className="ht-dot ht-yellow" />
+                <span className="ht-dot ht-green" />
+                <span className="hero-term-title">Terminal — linux-basic</span>
+              </div>
+              <div className="hero-term-body">
+                <p>
+                  <span className="ht-prompt">student@lab:~$</span> <span className="ht-cmd">docker ps</span>
+                </p>
+                <p className="ht-out">my-nginx&nbsp;&nbsp;nginx&nbsp;&nbsp;Up 5 seconds</p>
+                <p>
+                  <span className="ht-prompt">student@lab:~$</span> <span className="ht-cmd">mkdir -p ~/code/lab</span>
+                </p>
+                <p className="ht-ok">✓ Step verified against the real machine</p>
+              </div>
+            </div>
+            <div className="hero-badge">
+              <span className="dot dot-success" /> Real checks, no faking
+            </div>
+          </div>
         </section>
 
         <section className="home-section" id="features">
@@ -170,12 +204,17 @@ export function HomePage() {
           <div className="home-module-grid">
             {MODULES.map((m) => (
               <Link className="home-module" key={m.slug} to={`/app/lab-groups/puku-lab-test/${m.slug}?state=grid`}>
-                <ModuleLogo name={m.name} size={26} />
-                <div>
-                  <h3>{m.title}</h3>
-                  <p>{m.blurb}</p>
-                  <span className="chip">{m.count} labs</span>
-                </div>
+                <span className="home-module-banner">
+                  <img src={m.image} alt="" loading="lazy" />
+                </span>
+                <span className="home-module-body">
+                  <ModuleLogo name={m.name} size={26} />
+                  <span>
+                    <h3>{m.title}</h3>
+                    <p>{m.blurb}</p>
+                    <span className="chip">{m.count} labs</span>
+                  </span>
+                </span>
               </Link>
             ))}
           </div>
@@ -217,6 +256,11 @@ export function HomePage() {
       <footer className="home-foot">
         <span>Puku Labs — interactive learning hub</span>
         <span className="spacer" />
+        <Link to="/app/lab-groups/puku-lab-test/linux?state=grid">Linux</Link>
+        <Link to="/app/lab-groups/puku-lab-test/basic-docker-concepts?state=grid">Docker Basics</Link>
+        <Link to="/app/lab-groups/puku-lab-test/docker-compose?state=grid">Docker Compose</Link>
+        <Link to="/app/lab-groups/puku-lab-test/kubernetes?state=grid">Kubernetes</Link>
+        <Link to="/app/lab-groups/puku-lab-test/aws?state=grid">AWS</Link>
         <Link to="/login">Sign in</Link>
         <Link to="/app/lab-groups">Lab groups</Link>
       </footer>

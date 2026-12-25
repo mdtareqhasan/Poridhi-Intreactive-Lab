@@ -64,6 +64,15 @@ def _output_contains(argv: list[str], needle: str, title: str) -> CheckSpec:
     )
 
 
+def _docker_absent(name: str, title: str) -> CheckSpec:
+    """Pass when the named container is gone (cleanup steps end with `docker rm`)."""
+    return CheckSpec(
+        argv=["docker", "ps", "-a", "--format", "{{.Names}}"],
+        expect=lambda r: (r.exit_code == 0 and name not in (r.stdout + r.stderr).split(), "container absent"),
+        title=title,
+    )
+
+
 def _exit0(argv: list[str], title: str) -> CheckSpec:
     return CheckSpec(argv=list(argv), expect=lambda r: (r.exit_code == 0, "exit 0"), title=title)
 
@@ -208,7 +217,7 @@ REGISTRY: dict[str, CheckSpec] = {
     # docker-running-an-nginx-web-server-in-a-docker-cont step 3
     "01-docker-running-an-ngi-s3-dock3": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "my-nginx", "container my-nginx exists"),
     # docker-running-an-nginx-web-server-in-a-docker-cont step 4
-    "01-docker-running-an-ngi-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "my-nginx", "container my-nginx exists"),
+    "01-docker-running-an-ngi-s4-dock1": _docker_absent("my-nginx", "container my-nginx removed"),
     # docker-the-lifecycle-of-a-container step 2
     "02-docker-the-lifecycle--s2-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
     # docker-the-lifecycle-of-a-container step 4
@@ -216,7 +225,7 @@ REGISTRY: dict[str, CheckSpec] = {
     # docker-the-lifecycle-of-a-container step 6
     "02-docker-the-lifecycle--s6-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
     # docker-the-lifecycle-of-a-container step 8
-    "02-docker-the-lifecycle--s8-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
+    "02-docker-the-lifecycle--s8-dock1": _docker_absent("percy", "container percy removed"),
     # docker-differentiating-docker-stop-vs-kill step 3
     "03-docker-differentiatin-s3-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "graceful-termination", "container graceful-termination exists"),
     # docker-differentiating-docker-stop-vs-kill step 4

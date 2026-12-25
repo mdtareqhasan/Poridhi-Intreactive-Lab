@@ -321,6 +321,16 @@ def exec_write(sock, data: bytes) -> None:
     sock.send(data)
 
 
+def is_timeout_error(exc: BaseException) -> bool:
+    """True for socket idle timeouts across transports (builtin TimeoutError,
+    urllib3 ReadTimeoutError, OSError("timed out") from some socket wrappers)."""
+    return (
+        isinstance(exc, TimeoutError)
+        or type(exc).__name__.endswith("TimeoutError")
+        or "timed out" in str(exc).lower()
+    )
+
+
 def exec_read(sock, size: int = 8192) -> bytes:
     """Read from the exec socket.
 
@@ -349,7 +359,9 @@ def exec_read(sock, size: int = 8192) -> bytes:
             if callable(read):
                 return read(size)
             return b""
-        except TimeoutError:
+        except Exception as exc:
+            if not is_timeout_error(exc):
+                raise
             # The exec socket carries a ~60s timeout (VPS logs: "terminal pty
             # closed: timed out" every minute). An idle shell is NOT EOF — retry
             # the read instead of reporting the PTY closed and dropping the client.

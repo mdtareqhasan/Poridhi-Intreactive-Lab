@@ -51,19 +51,34 @@ class _SessionPty:
 
     # -- reader thread ------------------------------------------------------
     def _read_loop(self) -> None:
-        while not self._closed:
-            try:
-                data = docker.exec_read(self.sock, 8192)
-            except TimeoutError:
-                continue  # idle-socket timeout, not EOF (exec_read retries too)
-            except Exception as exc:
-                if not self._closed:
-                    log.info("pty reader ended for session %s: %s", self.session_id, exc)
-                break
-            if not data:
-                break
-            for chunk in terminal_gateway.chunk_output(data):
-                self._broadcast(chunk)
+        try:
+            while not self._closed:
+                try:
+                    data = docker.exec_read(self.sock, 8192)
+                except Exception as exc:
+                    if docker.is_timeout_error(exc):
+                        continue  # idle-socket timeout, not EOF (exec_read retries too)
+                    if not self._closed:
+                        log.info("pty reader ended for session %s: %s", self.session_id, exc)
+                    break
+                if not data:
+                    break
+                for chunk in terminal_gateway.chunk_output(data):
+                    self._broadcast(chunk)
+        finally:
+            # Reader death (EOF/socket error) must be visible: mark closed so the
+            # next subscribe replaces this PTY instead of reusing a dead shell
+            # whose terminal silently eats keystrokes, and wake subscribers with
+            # a poison pill so their WebSocket closes and reconnects cleanly.
+            if not self._closed:
+                self._closed = True
+                with self._lock:
+                    subscribers = list(self._subscribers)
+                for queue in subscribers:
+                    try:
+                        self.loop.call_soon_threadsafe(self._offer, queue, None)
+                    except RuntimeError:
+                        pass
 
     def _broadcast(self, text: str) -> None:
         raw = text.encode() if isinstance(text, str) else text
@@ -141,7 +156,12 @@ def get_or_create(session_id: str, container_ref: str, loop: asyncio.AbstractEve
     """
     with _lock:
         existing = _sessions.get(session_id)
-        if existing is not None and existing.container_ref == container_ref and not existing._closed:
+        if (
+            existing is not None
+            and existing.container_ref == container_ref
+            and not existing._closed
+            and (existing._reader is None or existing._reader.is_alive())
+        ):
             return existing
         pty = _SessionPty(session_id, container_ref, loop)
         pty.start()

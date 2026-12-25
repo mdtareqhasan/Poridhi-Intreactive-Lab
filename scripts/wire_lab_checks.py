@@ -79,6 +79,19 @@ def step_checks(lines: list[str], home: str) -> list[tuple[str, str, str]]:
             seen.add(key)
             found.append((kind, spec, title))
 
+    # Cleanup steps end with `docker rm <name>`: the correct post-condition is
+    # ABSENCE of the container, not its presence — check that instead of dockername.
+    rm_names: set[str] = set()
+    for raw in lines:
+        ls = raw.strip()
+        if ls.startswith("sudo "):
+            ls = ls[5:].lstrip()
+        m = re.match(r"docker\s+rm\s+(.*)", ls)
+        if m:
+            toks = [t for t in m.group(1).split() if not t.startswith("-")]
+            if toks:
+                rm_names.add(toks[-1])
+
     for raw in lines:
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -131,11 +144,21 @@ def step_checks(lines: list[str], home: str) -> list[tuple[str, str, str]]:
             continue
         m = re.search(r"--name[= ]([A-Za-z0-9_.-]+)", line)
         if m and re.match(r"docker\s+(run|create)\s", line):
-            add("dockername", m.group(1), f"container {m.group(1)} exists")
+            if m.group(1) in rm_names:
+                add("dockerabsent", m.group(1), f"container {m.group(1)} removed")
+            else:
+                add("dockername", m.group(1), f"container {m.group(1)} exists")
             continue
         m = re.match(r"docker\s+(start|stop|restart)\s+([A-Za-z0-9_.-]+)", line)
         if m:
-            add("dockername", m.group(2), f"container {m.group(2)} exists")
+            if m.group(2) in rm_names:
+                add("dockerabsent", m.group(2), f"container {m.group(2)} removed")
+            else:
+                add("dockername", m.group(2), f"container {m.group(2)} exists")
+            continue
+        m = re.match(r"docker\s+rm\s+(?:-\S+\s+)*([A-Za-z0-9_.-]+)", line)
+        if m:
+            add("dockerabsent", m.group(1), f"container {m.group(1)} removed")
             continue
     return found
 
@@ -163,6 +186,8 @@ def entry_code(check_id: str, kind: str, spec: str, title: str) -> str:
         return f"    {q(check_id)}: _output_contains([\"docker\", \"images\", \"--format\", \"{{{{.Repository}}}}:{{{{.Tag}}}}\"], {q(spec)}, {q(title)}),"
     if kind == "dockername":
         return f"    {q(check_id)}: _output_contains([\"docker\", \"ps\", \"-a\", \"--format\", \"{{{{.Names}}}}\"], {q(spec)}, {q(title)}),"
+    if kind == "dockerabsent":
+        return f"    {q(check_id)}: _docker_absent({q(spec)}, {q(title)}),"
     raise ValueError(kind)
 
 
@@ -191,7 +216,9 @@ def main() -> int:
                     entries.append(f"    # {data['lab']['id']} step {sidx}")
                     entries.append(entry_code(cid, kind, spec, title))
                     lab_checks += 1
-                if ids != (step.get("checks") or []):
+                # Only replace when patterns matched: a step with no derivable check
+                # keeps any manually-attached checks (compose/performance packs).
+                if ids and ids != (step.get("checks") or []):
                     step["checks"] = ids
                     changed = True
                 if ids and not any(b.get("type") == "checkCard" for b in step.get("blocks") or []):

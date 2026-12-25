@@ -317,6 +317,13 @@ def get_report(session_id: str, db: Session = Depends(get_db), user: User = Depe
     concept_score = sum(r.score for r in quiz_rows) if quiz_rows else None
     concept_total = len(quiz_rows) if quiz_rows else None
 
+    def _step_time_ms(row) -> int:
+        # Per-step time: first-attempt -> pass (or session end / now while running).
+        if row is None or not row.started_at:
+            return 0
+        end = row.passed_at or session.ended_at or utcnow()
+        return max(0, int((end - row.started_at).total_seconds() * 1000))
+
     report = {
         "sessionId": session.id,
         "labId": session.lab_id,
@@ -329,7 +336,7 @@ def get_report(session_id: str, db: Session = Depends(get_db), user: User = Depe
                 "title": step.title,
                 "status": getattr(by_step.get(step.id), "status", "not_started"),
                 "attempts": getattr(by_step.get(step.id), "attempts", 0),
-                "timeMs": 0,
+                "timeMs": _step_time_ms(by_step.get(step.id)),
             }
             for step in spec.steps
         ],

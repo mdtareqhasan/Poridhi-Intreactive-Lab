@@ -140,6 +140,8 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     async def pump_out() -> None:
         while True:
             chunk = await queue.get()
+            if chunk is None:  # PTY reader died — close so the client reconnects to a fresh PTY
+                return
             await websocket.send_text(json.dumps({"t": "output", "data": chunk}))
 
     client_task = asyncio.create_task(pump_client())

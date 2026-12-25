@@ -436,6 +436,51 @@ def test_ai_context_uses_real_terminal_buffer_and_step(auth_client, monkeypatch)
         pty_manager._sessions.pop(session["id"], None)
 
 
+def test_docker_absent_check_factory():
+    from app.checks.registry import _docker_absent
+
+    spec = _docker_absent("my-nginx", "container removed")
+    gone = _fake_result(spec.argv, 0, "other-container\n")
+    there = _fake_result(spec.argv, 0, "my-nginx\n")
+    assert spec.expect(gone)[0] is True
+    assert spec.expect(there)[0] is False
+
+
+def test_report_step_duration_uses_started_and_passed_at(auth_client, monkeypatch):
+    from datetime import timedelta
+
+    from tests.test_api import FakeDocker
+
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
+    monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
+    monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "remove", fake.remove)
+    monkeypatch.setattr(
+        docker_gateway,
+        "exec_argv",
+        lambda ref, argv, timeout=10, workdir=None: _fake_result(argv, 0, "/tmp\n"),
+    )
+    session = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    resp = auth_client.post(
+        f"/api/sessions/{session['id']}/checks", json={"stepId": "step-1-navigate"}
+    )
+    assert resp.json()["passed"] is True
+
+    db = SessionLocal()
+    try:
+        row = db.query(StepProgress).filter_by(session_id=session["id"], step_id="step-1-navigate").first()
+        assert row.started_at is not None and row.passed_at is not None
+        row.started_at = row.passed_at - timedelta(seconds=90)
+        db.commit()
+    finally:
+        db.close()
+
+    report = auth_client.get(f"/api/sessions/{session['id']}/report").json()
+    step = next(s for s in report["steps"] if s["id"] == "step-1-navigate")
+    assert step["timeMs"] == 90_000
+
+
 def test_session_row_exists_for_owner(auth_client, monkeypatch):
     """Sanity: the session write path persists a row (guards against silent no-ops)."""
     from tests.test_api import FakeDocker

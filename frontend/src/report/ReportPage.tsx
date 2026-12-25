@@ -55,7 +55,11 @@ export function ReportPage() {
       <div className="crumbs">
         <Link to="/app/lab-groups">Lab groups</Link>
         <span className="sep">/</span>
-        <span>{report.labTitle}</span>
+        {spec ? (
+          <Link to={`/app/lab-groups/puku-lab-test/${spec.lab.module}?state=grid`}>{report.labTitle}</Link>
+        ) : (
+          <span>{report.labTitle}</span>
+        )}
         <span className="sep">/</span>
         <span>report</span>
       </div>
@@ -63,6 +67,17 @@ export function ReportPage() {
       <h1 className="page-title">Lab report</h1>
       <p className="page-sub">
         {report.labTitle} · session {report.sessionId.slice(0, 12)} · state {report.state}
+      </p>
+      <p style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <Link
+          className="btn btn-primary"
+          to={spec ? `/app/lab-groups/puku-lab-test/${spec.lab.module}?state=grid` : '/app/lab-groups'}
+        >
+          ← Back to lab list
+        </Link>
+        <Link className="btn" to={`/lab/${labId}`}>
+          Back to lab
+        </Link>
       </p>
 
       <div className="lab-layout" style={{ marginTop: 24 }}>
