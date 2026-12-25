@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '../api/client';
 import type {
   AdminAsset,
@@ -77,6 +77,7 @@ export function AdminPage() {
   const [ghTitle, setGhTitle] = useState('');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghResult, setGhResult] = useState<GitHubImportResult | null>(null);
+  const [expandedModule, setExpandedModule] = useState<string | null>(null);
   const [editingModule, setEditingModule] = useState<string | null>(null);
   const [moduleTitleDraft, setModuleTitleDraft] = useState('');
   const [moduleCategoryDraft, setModuleCategoryDraft] = useState('');
@@ -1174,7 +1175,8 @@ export function AdminPage() {
                 <span />
               </div>
               {moduleRows.map((m) => (
-                <div key={m.id} className="admin-table-row">
+                <Fragment key={m.id}>
+                <div className="admin-table-row">
                   {editingModule === m.id ? (
                     <>
                       <span className="admin-table-edit">
@@ -1255,6 +1257,58 @@ export function AdminPage() {
                     </>
                   )}
                 </div>
+                <div className="admin-module-labs-slot">
+                  <button
+                    type="button"
+                    className="admin-module-toggle"
+                    aria-expanded={expandedModule === m.id}
+                    onClick={() => setExpandedModule(expandedModule === m.id ? null : m.id)}
+                  >
+                    <span className="admin-module-caret" aria-hidden>
+                      {expandedModule === m.id ? '▾' : '▸'}
+                    </span>
+                    {expandedModule === m.id ? 'Hide labs' : `Show labs (${m.labs})`}
+                  </button>
+                </div>
+                {expandedModule === m.id && (
+                  <div className="admin-module-labs">
+                    {docs.filter((d) => d.module === m.id).length === 0 && (
+                      <p className="admin-empty">No labs in this module yet.</p>
+                    )}
+                    {docs
+                      .filter((d) => d.module === m.id)
+                      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title))
+                      .map((d) => (
+                        <div key={d.id} className="admin-module-lab">
+                          <span className="admin-table-name">
+                            <strong>{d.title}</strong>
+                            <code>{d.id}</code>
+                            <span className="chip">{d.status}</span>
+                          </span>
+                          <span className="admin-table-actions">
+                            <button
+                              type="button"
+                              className="btn admin-btn-sm"
+                              onClick={() => {
+                                setTab('labs');
+                                void open(d.id);
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-ghost-danger admin-btn-sm"
+                              onClick={() => void remove(d.id)}
+                            >
+                              Delete
+                            </button>
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+                </Fragment>
               ))}
             </div>
           </section>
