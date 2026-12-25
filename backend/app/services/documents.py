@@ -26,7 +26,7 @@ from ..checks import registry
 from ..config import settings
 from ..content.loader import SpecError, discover_lab_dirs, load_spec, sha256_of
 from ..content.schema import LabSpec, validate_spec
-from ..models import Lab, LabAsset, LabDocument, LabVersion
+from ..models import Lab, LabAsset, LabDocument, LabModule, LabVersion
 from .profiles import is_publishable
 
 
@@ -39,6 +39,78 @@ def _invalidate_listing() -> None:
     from . import catalog
 
     catalog.invalidate_listing()
+
+
+def slugify_module(name: str) -> str:
+    """Module slugs are the URL segment and the lab `module:` value."""
+    import re
+
+    return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")[:64].strip("-") or "module"
+
+
+def ensure_module(
+    db: Session,
+    name: str,
+    *,
+    title: str | None = None,
+    category: str | None = None,
+    order: int | None = None,
+) -> LabModule:
+    """Register a module so it shows on the grid even before it has a published lab."""
+    slug = slugify_module(name)
+    row = db.get(LabModule, slug)
+    if row is None:
+        row = LabModule(id=slug, title=(title or name).strip(), category=(category or "").strip())
+        db.add(row)
+    elif title:
+        row.title = title.strip()
+    if category:
+        row.category = category.strip()
+    if order is not None:
+        row.order_hint = order
+    db.commit()
+    db.refresh(row)
+    _invalidate_listing()
+    return row
+
+
+def list_modules(db: Session) -> list[dict]:
+    rows = db.scalars(select(LabModule).order_by(LabModule.order_hint, LabModule.id)).all()
+    counts: dict[str, int] = {}
+    for lab in db.scalars(select(Lab)):
+        counts[lab.module] = counts.get(lab.module, 0) + 1
+    return [
+        {
+            "id": r.id,
+            "title": r.title or r.id.replace("-", " ").title(),
+            "category": r.category,
+            "order": r.order_hint,
+            "labs": counts.get(r.id, 0),
+        }
+        for r in rows
+    ]
+
+
+def set_module_order(db: Session, module_id: str, order: int) -> LabModule:
+    row = db.get(LabModule, slugify_module(module_id))
+    if row is None:
+        row = LabModule(id=slugify_module(module_id), title=module_id.replace("-", " ").title())
+        db.add(row)
+    row.order_hint = max(0, int(order))
+    db.commit()
+    db.refresh(row)
+    _invalidate_listing()
+    return row
+
+
+def delete_module(db: Session, module_id: str) -> bool:
+    row = db.get(LabModule, slugify_module(module_id))
+    if row is None:
+        return False
+    db.delete(row)
+    db.commit()
+    _invalidate_listing()
+    return True
 
 
 def parse_spec(yaml_text: str) -> LabSpec:
@@ -219,6 +291,9 @@ def save_document(
     doc.updated_at = datetime.now(timezone.utc)
     doc.updated_by = user_id
     _upsert_lab_row(db, spec, order)
+    # A lab always implies its module exists, so the grid never loses a module just
+    # because its registry row was deleted.
+    ensure_module(db, spec.lab.module, category=spec.lab.category)
     db.commit()
     db.refresh(doc)
     _invalidate_listing()

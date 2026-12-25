@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -391,6 +392,61 @@ Done.
     assert "extra.svg" in names
     assert author_client.delete("/api/admin/labs/networking-basics-lab/assets/extra.svg").status_code == 200
     assert author_client.get("/api/assets/networking-basics-lab/extra.svg").status_code == 404
+
+
+def test_module_registry_open_reorder_and_delete(client, author_client):
+    """The panel can open an empty module, reorder modules and labs, and drop a module."""
+    opened = author_client.post(
+        "/api/admin/modules",
+        json={"name": "Linux Networking", "title": "Linux Networking", "category": "linux", "order": 7000},
+    )
+    assert opened.status_code == 201, opened.text
+    assert opened.json()["id"] == "linux-networking"
+
+    modules = author_client.get("/api/admin/modules").json()["modules"]
+    assert "linux-networking" in {m["id"] for m in modules}
+    assert next(m for m in modules if m["id"] == "linux-networking")["labs"] == 0
+
+    # The empty module already has a card on the grid (a module with zero labs is valid).
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    empty = next(g for g in groups if g["module"] == "linux-networking")
+    assert empty["labs"] == [] and empty["order"] == 7000
+
+    # A lab uploaded into it lands under that module; ordering controls the grid.
+    spec_yaml = Path("content/labs/linux/linux-files-and-directories/lab.yaml").read_text(encoding="utf-8")
+    spec_yaml = spec_yaml.replace("id: linux-files-and-directories", "id: net-lab-one").replace(
+        "module: linux", "module: linux-networking"
+    )
+    saved = author_client.put("/api/admin/labs/net-lab-one", json={"yaml": spec_yaml, "order": 5})
+    assert saved.status_code == 200, saved.text
+    moved = author_client.put("/api/admin/labs/net-lab-one/order", json={"order": 9})
+    assert moved.status_code == 200 and moved.json()["order"] == 9
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    module_group = next(g for g in groups if g["module"] == "linux-networking")
+    assert [lab["id"] for lab in module_group["labs"]] == ["net-lab-one"]
+    assert module_group["labs"][0]["order"] == 9
+
+    reordered = author_client.put("/api/admin/modules/linux-networking/order", json={"order": 1})
+    assert reordered.status_code == 200 and reordered.json()["order"] == 1
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    # The grid is ordered by the registry order (seeded labs carry a disk position).
+    orders = [g.get("order") or 0 for g in groups]
+    assert orders == sorted(orders)
+    assert next(g for g in groups if g["module"] == "linux-networking")["order"] == 1
+
+    assert author_client.delete("/api/admin/modules/linux-networking").status_code == 200
+    assert "linux-networking" not in {m["id"] for m in author_client.get("/api/admin/modules").json()["modules"]}
+    assert author_client.delete("/api/admin/modules/linux-networking").status_code == 404
+    # The lab survives its module disappearing from the registry (only the card is gone).
+    assert author_client.get("/api/labs/net-lab-one/spec").status_code == 200
+    author_client.delete("/api/admin/labs/net-lab-one")
+
+
+def test_module_admin_endpoints_require_author(client, auth_client):
+    assert client.get("/api/admin/modules").status_code in {401, 403}
+    assert auth_client.post("/api/admin/modules", json={"name": "x"}).status_code == 403
+    assert auth_client.put("/api/admin/modules/linux/order", json={"order": 1}).status_code == 403
+    assert auth_client.put("/api/admin/labs/linux-files-and-directories/order", json={"order": 1}).status_code == 403
 
 
 def test_markdown_import_requires_author(auth_client):

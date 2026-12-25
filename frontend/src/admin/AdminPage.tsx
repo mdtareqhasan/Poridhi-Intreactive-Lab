@@ -5,6 +5,7 @@ import type {
   AdminImportResult,
   AdminLabDetail,
   AdminLabDoc,
+  AdminModule,
   AdminSaveResult,
 } from '../api/types';
 import './admin.css';
@@ -25,6 +26,10 @@ export function AdminPage() {
   const [userMessage, setUserMessage] = useState<string | null>(null);
   const [editOrder, setEditOrder] = useState('');
   const [labAssets, setLabAssets] = useState<AdminAsset[]>([]);
+  const [moduleRows, setModuleRows] = useState<AdminModule[]>([]);
+  const [newModuleTitle, setNewModuleTitle] = useState('');
+  const [newModuleCategory, setNewModuleCategory] = useState('linux');
+  const [newModuleOrder, setNewModuleOrder] = useState('');
   const [profiles, setProfiles] = useState<Array<{ id: string; label: string }>>([
     { id: 'linux-basic', label: 'ubuntu 22.04 · linux-basic' },
     { id: 'docker-basic', label: 'docker-in-docker · docker-basic' },
@@ -50,7 +55,11 @@ export function AdminPage() {
     const found = [...new Set(docs.map((d) => d.category).filter(Boolean))];
     return found.length ? found : ['linux', 'docker', 'aws', 'kubernetes'];
   }, [docs]);
-  const modules = useMemo(() => [...new Set(docs.map((d) => d.module).filter(Boolean))], [docs]);
+  const modules = useMemo(() => {
+    const fromDocs = docs.map((d) => d.module).filter(Boolean);
+    const fromRegistry = moduleRows.map((m) => m.id);
+    return [...new Set([...fromRegistry, ...fromDocs])].sort();
+  }, [docs, moduleRows]);
 
   async function refresh() {
     try {
@@ -58,6 +67,12 @@ export function AdminPage() {
       setDocs(res.labs);
     } catch (e) {
       setError(e instanceof ApiError && e.status === 403 ? 'Author or admin role required.' : (e as Error).message);
+    }
+    try {
+      const res = await api.get<{ modules: AdminModule[] }>('/admin/modules');
+      setModuleRows(res.modules);
+    } catch {
+      setModuleRows([]);
     }
     try {
       const res = await api.get<{ users: Array<{ id: string; email: string; role: string }> }>('/auth/admin/users');
@@ -247,6 +262,70 @@ export function AdminPage() {
       await refreshAssets(selected);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'could not delete that image');
+    }
+  }
+
+  async function createModule() {
+    const title = newModuleTitle.trim();
+    if (!title) {
+      setError('Module name is required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const order = newModuleOrder.trim() === '' ? null : Number(newModuleOrder);
+      const row = await api.post<AdminModule>('/admin/modules', {
+        name: title,
+        title,
+        category: newModuleCategory.trim() || 'linux',
+        order,
+      });
+      setMessage(`Module "${row.title}" is ready — upload a .md lab into it, or it already has a card on the grid.`);
+      setNewModuleTitle('');
+      setNewModuleOrder('');
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'could not create that module');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveModuleOrder(id: string, order: number) {
+    if (!Number.isFinite(order) || order < 0) return;
+    try {
+      await api.put(`/admin/modules/${id}/order`, { order });
+      setMessage(`Module ${id} moved to position ${order}`);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'could not move that module');
+    }
+  }
+
+  async function removeModule(id: string, labs: number) {
+    const warn =
+      labs > 0
+        ? `Remove module "${id}" from the registry? ${labs} lab(s) still use it and stay in the catalogue.`
+        : `Remove module "${id}"?`;
+    if (!window.confirm(warn)) return;
+    try {
+      await api.delete(`/admin/modules/${id}`);
+      setMessage(`Module ${id} removed`);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'could not remove that module');
+    }
+  }
+
+  async function moveLab(id: string, order: number) {
+    if (!Number.isFinite(order) || order < 0) return;
+    try {
+      await api.put(`/admin/labs/${id}/order`, { order });
+      setMessage(`${id} moved to position ${order}`);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'could not move that lab');
     }
   }
 
@@ -440,6 +519,68 @@ export function AdminPage() {
         )}
       </section>
 
+      <section className="admin-modules" aria-label="Modules">
+        <h2>Modules ({moduleRows.length})</h2>
+        <p className="admin-users-sub">
+          A module is a card on the lab-groups page. Open a new one here, then upload its .md labs, or reorder the
+          cards by typing a position and pressing Move.
+        </p>
+        <div className="admin-module-new">
+          <label className="admin-field">
+            New module name
+            <input
+              value={newModuleTitle}
+              onChange={(e) => setNewModuleTitle(e.target.value)}
+              placeholder="e.g. Linux Networking Basics"
+            />
+          </label>
+          <label className="admin-field">
+            Category
+            <input
+              value={newModuleCategory}
+              onChange={(e) => setNewModuleCategory(e.target.value)}
+              placeholder="linux"
+            />
+          </label>
+          <label className="admin-field">
+            Order
+            <input
+              type="number"
+              min={0}
+              value={newModuleOrder}
+              onChange={(e) => setNewModuleOrder(e.target.value)}
+              placeholder="0"
+            />
+          </label>
+          <button type="button" className="primary" disabled={busy} onClick={() => void createModule()}>
+            Open module
+          </button>
+        </div>
+        {moduleRows.length === 0 && <p className="admin-empty">No modules registered yet.</p>}
+        {moduleRows.map((m) => (
+          <div key={m.id} className="admin-module-row">
+            <span className="admin-module-name">
+              <strong>{m.title}</strong> <span className="micro">({m.id}) · {m.category || 'no category'} · {m.labs} lab(s)</span>
+            </span>
+            <span className="admin-user-reset">
+              <input
+                type="number"
+                min={0}
+                defaultValue={m.order}
+                aria-label={`Order for ${m.title}`}
+                onBlur={(e) => {
+                  const next = Number(e.target.value);
+                  if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
+                }}
+              />
+              <button type="button" onClick={() => void removeModule(m.id, m.labs)}>
+                Remove
+              </button>
+            </span>
+          </div>
+        ))}
+      </section>
+
       <div className="admin-grid">
         <aside className="admin-list">
           <h2>Stored labs ({docs.length})</h2>
@@ -452,6 +593,18 @@ export function AdminPage() {
                   {doc.latestVersion ? ` · v${doc.latestVersion}` : ''}
                 </span>
               </button>
+              <span className="admin-row-order">
+                <input
+                  type="number"
+                  min={0}
+                  defaultValue={doc.order ?? 0}
+                  aria-label={`Position of ${doc.id}`}
+                  onBlur={(e) => {
+                    const next = Number(e.target.value);
+                    if (Number.isFinite(next) && next !== (doc.order ?? 0)) void moveLab(doc.id, next);
+                  }}
+                />
+              </span>
               <button
                 type="button"
                 className="admin-del"

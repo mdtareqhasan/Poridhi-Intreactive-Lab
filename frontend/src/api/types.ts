@@ -207,3 +207,12 @@ export interface AdminSaveResult {
   problems: string[];
   order?: number;
 }
+
+/** A module in the catalogue: the admin panel can open, rename, reorder and drop them. */
+export interface AdminModule {
+  id: string;
+  title: string;
+  category: string;
+  order: number;
+  labs: number;
+}

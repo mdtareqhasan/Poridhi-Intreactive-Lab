@@ -296,3 +296,62 @@
 .admin-user-reset button:hover {
   background: var(--c-raised);
 }
+.admin-modules {
+  margin: 22px 0 20px;
+  border-top: 1px solid var(--c-line-soft);
+  padding-top: 18px;
+}
+.admin-modules h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--c-ink);
+}
+.admin-module-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.admin-module-new button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--c-accent);
+  border-radius: 4px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-module-new button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.admin-module-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  font-size: 13px;
+}
+.admin-module-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--c-ink);
+}
+.admin-row-order input {
+  width: 62px;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-left: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  text-align: center;
+}

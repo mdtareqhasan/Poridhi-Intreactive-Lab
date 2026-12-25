@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..content.loader import discover_lab_dirs, load_spec
 from ..content.schema import LabSpec
-from ..models import Lab, LabDocument, LabVersion
+from ..models import Lab, LabDocument, LabModule, LabVersion
 
 
 # Specs are immutable-once-published content; cache parsed YAML keyed by (mtime, size)
@@ -102,6 +102,7 @@ def group_listing(db: Session) -> list[dict]:
     documents_map = {
         d.id: d for d in db.scalars(select(LabDocument)).all()
     }
+    modules_map = {m.id: m for m in db.scalars(select(LabModule)).all()}
     groups: dict[tuple[str, str], dict] = {}
     for lab in labs:
         doc = documents_map.get(lab.id)
@@ -117,12 +118,15 @@ def group_listing(db: Session) -> list[dict]:
                 continue
         published = latest_version(db, lab.id)
         group_key = ("puku-lab-test", lab.module)
+        mod = modules_map.get(lab.module)
+        mod_title = (mod.title if mod and mod.title else lab.module.replace("-", " ").title())
         entry = groups.setdefault(
             group_key,
             {
                 "group": group_key[0],
                 "module": lab.module,
-                "title": lab.module.replace("-", " ").title(),
+                "title": mod_title,
+                "order": mod.order_hint if mod else lab.order_hint,
                 "labs": [],
             },
         )
@@ -138,11 +142,27 @@ def group_listing(db: Session) -> list[dict]:
                 "checks": [c for s in spec.steps for c in s.checks],
                 "latestVersion": published,
                 "published": doc.status == "published" if doc is not None else bool(published),
-                "order": lab.order_hint,
+                # 0 = not placed yet; the grid sorts placed labs by order, then title.
+                "order": lab.order_hint or 0,
+                "placed": bool(lab.order_hint),
                 "wordmark": (lab.category or "lab").upper()[:12],
             }
         )
+    # A module registered from the admin panel has a card even before its first lab.
+    for mod in modules_map.values():
+        if any(g["module"] == mod.id for g in groups.values()):
+            continue
+        groups[("puku-lab-test", mod.id)] = {
+            "group": "puku-lab-test",
+            "module": mod.id,
+            "title": mod.title or mod.id.replace("-", " ").title(),
+            "order": mod.order_hint,
+            "labs": [],
+        }
     listing = list(groups.values())
+    for group in listing:
+        group["labs"].sort(key=lambda item: (item["order"], str(item["title"]).lower()))
+    listing.sort(key=lambda g: (g.get("order") or 0, g["module"]))
     _LISTING_CACHE.update({"key": cache_key, "value": listing, "at": time.monotonic()})
     return listing
 
@@ -158,6 +178,14 @@ def _listing_key(db: Session) -> tuple | None:
             select(LabDocument.id, LabDocument.sha256, LabDocument.status)
         ).all()
         version_rows = db.execute(select(LabVersion.lab_id, LabVersion.version)).all()
+        module_rows = db.execute(
+            select(LabModule.id, LabModule.title, LabModule.order_hint, LabModule.category)
+        ).all()
     except Exception:
         return None
-    return (tuple(lab_rows), tuple(sorted(doc_rows, key=str)), tuple(sorted(version_rows, key=str)))
+    return (
+        tuple(lab_rows),
+        tuple(sorted(doc_rows, key=str)),
+        tuple(sorted(version_rows, key=str)),
+        tuple(sorted(module_rows, key=str)),
+    )

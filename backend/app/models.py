@@ -40,6 +40,19 @@ class Lab(Base):
     order_hint: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class LabModule(Base):
+    """A module in the catalogue. Labs carry a `module` slug; this row is what makes an
+    empty or freshly authored module appear on the grid before its first lab, and what
+    carries the module's display title and catalogue order (admin panel)."""
+
+    __tablename__ = "lab_modules"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(255), default="")
+    category: Mapped[str] = mapped_column(String(64), default="")
+    order_hint: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
 class LabVersion(Base):
     __tablename__ = "lab_versions"
     __table_args__ = (UniqueConstraint("lab_id", "version", name="uq_lab_version"),)

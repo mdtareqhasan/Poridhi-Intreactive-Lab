@@ -31,6 +31,21 @@ class DocumentIn(BaseModel):
     order: int | None = Field(default=None, ge=0, le=100000, description="position in the module catalogue")
 
 
+class ModuleIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64, description="module name or slug")
+    title: str | None = Field(default=None, max_length=255)
+    category: str | None = Field(default=None, max_length=64)
+    order: int | None = Field(default=None, ge=0, le=100000)
+
+
+class ModuleOrderIn(BaseModel):
+    order: int = Field(ge=0, le=100000)
+
+
+class LabOrderIn(BaseModel):
+    order: int = Field(ge=0, le=100000)
+
+
 def validate_lab_dir(lab_dir) -> list[str]:
     """CI gate over a directory on disk (schema + check ids + profile + exhibit/text)."""
     from ..content.loader import SpecError, load_spec
@@ -139,6 +154,59 @@ def validate(lab_id: str, user: User = Depends(current_user)) -> dict:
         db.close()
     problems = documents.validate_document(spec)
     return {"labId": lab_id, "ok": not problems, "problems": problems}
+
+
+@router.get("/admin/modules")
+def admin_list_modules(db: Session = Depends(get_db), user: User = Depends(require_author)) -> dict:
+    """Modules in the catalogue, including empty ones authored in the panel."""
+    return {"modules": documents.list_modules(db)}
+
+
+@router.post("/admin/modules", status_code=201)
+def admin_create_module(
+    body: ModuleIn, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    """Open a new module (the "new module" option when uploading a lab)."""
+    row = documents.ensure_module(
+        db, body.name, title=body.title or body.name, category=body.category, order=body.order
+    )
+    return {
+        "id": row.id,
+        "title": row.title,
+        "category": row.category,
+        "order": row.order_hint,
+    }
+
+
+@router.put("/admin/modules/{module_id}/order")
+def admin_module_order(
+    module_id: str, body: ModuleOrderIn, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    row = documents.set_module_order(db, module_id, body.order)
+    return {"id": row.id, "order": row.order_hint}
+
+
+@router.delete("/admin/modules/{module_id}")
+def admin_delete_module(
+    module_id: str, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    if not documents.delete_module(db, module_id):
+        raise HTTPException(status_code=404, detail="module not found")
+    return {"deleted": module_id}
+
+
+@router.put("/admin/labs/{lab_id}/order")
+def admin_lab_order(
+    lab_id: str, body: LabOrderIn, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    """Move a lab inside its module without re-uploading the document."""
+    row = db.get(Lab, lab_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="lab not found")
+    row.order_hint = body.order
+    db.commit()
+    catalog.invalidate_listing()
+    return {"id": lab_id, "order": row.order_hint}
 
 
 @router.get("/admin/profiles")
