@@ -7,13 +7,15 @@ into the immutable spec store as a version.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..auth import current_user, require_author
+from ..content.importer import import_readme, slugify
 from ..db import get_db
-from ..models import User
+from ..models import Lab, User
 from ..services import catalog, documents
 from ..services.documents import DocumentError
 
@@ -26,6 +28,7 @@ class PublishIn(BaseModel):
 
 class DocumentIn(BaseModel):
     yaml: str = Field(min_length=1, description="full lab.yaml text")
+    order: int | None = Field(default=None, ge=0, le=100000, description="position in the module catalogue")
 
 
 def validate_lab_dir(lab_dir) -> list[str]:
@@ -55,12 +58,14 @@ def admin_get_lab(
         doc = documents.get_document(db, lab_id)
     except DocumentError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    lab_row = db.get(Lab, lab_id)
     return {
         "id": doc.id,
         "title": doc.title,
         "status": doc.status,
         "sha256": doc.sha256,
         "yaml": doc.yaml_text,
+        "order": lab_row.order_hint if lab_row else 0,
         "latestVersion": documents.latest_published(db, lab_id),
     }
 
@@ -74,7 +79,7 @@ def admin_put_lab(
 ) -> dict:
     """Upload or paste a lab spec: stored in the database and validated immediately."""
     try:
-        doc = documents.save_document(db, lab_id, body.yaml, user.id)
+        doc = documents.save_document(db, lab_id, body.yaml, user.id, order=body.order)
         spec = documents.parse_spec(doc.yaml_text)
     except DocumentError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -134,6 +139,196 @@ def validate(lab_id: str, user: User = Depends(current_user)) -> dict:
         db.close()
     problems = documents.validate_document(spec)
     return {"labId": lab_id, "ok": not problems, "problems": problems}
+
+
+@router.get("/admin/profiles")
+def admin_profiles(_user: User = Depends(require_author)) -> dict:
+    """Environment profiles an uploaded lab may declare (server-side registry, §7.2)."""
+    from ..services.profiles import PROFILES
+
+    return {
+        "profiles": [
+            {"id": p.id, "label": p.display_label}
+            for p in PROFILES.values()
+            if p.approved
+        ]
+    }
+
+
+@router.post("/admin/labs/import-markdown")
+async def import_markdown(
+    file: UploadFile = File(..., description="the lab .md document"),
+    images: list[UploadFile] = File(default=[], description="image/diagram files the .md references"),
+    labId: str | None = Form(default=None),
+    category: str = Form(default="linux"),
+    module: str | None = Form(default=None),
+    profile: str = Form(default="linux-basic"),
+    level: str | None = Form(default=None),
+    durationMin: int | None = Form(default=None),
+    order: int | None = Form(default=None),
+    title: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_author),
+) -> dict:
+    """Upload a .md lab (+ its images/diagrams folder): convert to a draft spec, store the
+    assets, rewrite image references to /api/assets/… and save as one draft document.
+    The admin then reviews the generated YAML, wires checks if needed, and publishes."""
+    from pathlib import Path
+    from urllib.parse import quote, unquote
+
+    import yaml
+
+    filename = file.filename or ""
+    if Path(filename).suffix.lower() not in {".md", ".markdown"}:
+        raise HTTPException(status_code=422, detail="document must be a .md file")
+    try:
+        md_text = (await file.read()).decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=422, detail="document must be UTF-8 text") from None
+    if not md_text.strip():
+        raise HTTPException(status_code=422, detail="document is empty")
+
+    spec = import_readme(
+        md_text,
+        lab_id=slugify(labId) if labId else slugify(Path(filename).stem),
+        category=slugify(category),
+        module=module or None,
+        profile=profile or "linux-basic",
+    )
+    if not labId:
+        stem = Path(filename).stem.lower()
+        stem_slug = slugify(stem)
+        if stem in {"readme", ""} or stem_slug == "readme":
+            stem_slug = slugify(spec["lab"]["title"])
+        spec["lab"]["id"] = stem_slug
+    lab_id = spec["lab"]["id"]
+    if title and title.strip():
+        spec["lab"]["title"] = title.strip()
+    if level in {"beginner", "intermediate", "advanced"}:
+        spec["lab"]["level"] = level
+    if durationMin is not None:
+        spec["lab"]["durationMin"] = max(1, min(durationMin, 480))
+
+    warnings: list[str] = []
+    uploaded: dict[str, tuple[str, str, bytes]] = {}
+    for upload in images:
+        data = await upload.read()
+        stored = documents.safe_asset_filename(upload.filename or "")
+        if not stored:
+            continue
+        key = stored.lower()
+        if key in uploaded:
+            warnings.append(f"duplicate image {stored!r} ignored (first upload kept)")
+            continue
+        uploaded[key] = (stored, upload.content_type or "application/octet-stream", data)
+
+    referenced: set[str] = set()
+    for step in spec["steps"]:
+        for block in step["blocks"]:
+            image = block.get("image")
+            if not image or image.startswith(("http://", "https://", "data:", "/labs/", "/api/assets/")):
+                continue
+            ref_name = unquote(image.replace("\\", "/")).rsplit("/", 1)[-1]
+            hit = uploaded.get(ref_name.lower())
+            if hit:
+                referenced.add(hit[0].lower())
+                block["image"] = f"/api/assets/{lab_id}/{quote(hit[0])}"
+            else:
+                warnings.append(
+                    f"step {step['id']}: image {image!r} was not uploaded "
+                    "(attach it from the images/diagrams folder)"
+                )
+
+    try:
+        doc = documents.save_document(
+            db, lab_id, yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), user.id, order=order
+        )
+        parsed = documents.parse_spec(doc.yaml_text)
+    except DocumentError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    stored_names: list[str] = []
+    for stored, content_type, data in uploaded.values():
+        try:
+            documents.save_asset(db, lab_id, stored, content_type, data)
+            stored_names.append(stored)
+        except DocumentError as exc:
+            warnings.append(str(exc))
+    for key in uploaded:
+        if key not in referenced:
+            warnings.append(f"uploaded image {uploaded[key][0]!r} is not referenced by the document")
+
+    return {
+        "id": doc.id,
+        "title": doc.title,
+        "status": doc.status,
+        "steps": len(spec["steps"]),
+        "problems": documents.validate_document(parsed),
+        "warnings": warnings,
+        "assets": stored_names,
+    }
+
+
+@router.post("/admin/labs/{lab_id}/assets")
+async def upload_assets(
+    lab_id: str,
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_author),
+) -> dict:
+    """Attach image/diagram files to an existing lab document."""
+    try:
+        documents.get_document(db, lab_id)
+    except DocumentError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    stored: list[str] = []
+    warnings: list[str] = []
+    for upload in files:
+        try:
+            row = documents.save_asset(
+                db, lab_id, upload.filename or "", upload.content_type or "", await upload.read()
+            )
+            stored.append(row.filename)
+        except DocumentError as exc:
+            warnings.append(str(exc))
+    return {"assets": stored, "warnings": warnings}
+
+
+@router.get("/admin/labs/{lab_id}/assets")
+def list_lab_assets(
+    lab_id: str, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    try:
+        documents.get_document(db, lab_id)
+    except DocumentError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"assets": documents.list_assets(db, lab_id)}
+
+
+@router.delete("/admin/labs/{lab_id}/assets/{filename:path}")
+def delete_lab_asset(
+    lab_id: str, filename: str, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    if not documents.delete_asset(db, lab_id, filename):
+        raise HTTPException(status_code=404, detail="asset not found")
+    return {"deleted": filename}
+
+
+@router.get("/assets/{lab_id}/{filename:path}")
+def serve_asset(lab_id: str, filename: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Uploaded lab images. Sign-in required like every lab page; SVG is sandboxed."""
+    asset = documents.get_asset(db, lab_id, filename)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="asset not found")
+    return Response(
+        content=asset.data,
+        media_type=asset.content_type or "application/octet-stream",
+        headers={
+            "Cache-Control": "private, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
 
 
 @router.get("/content/schema")

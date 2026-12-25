@@ -42,6 +42,22 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export const api = {
   get: <T,>(path: string) => request<T>(path),
+  postForm: async <T,>(path: string, form: FormData): Promise<T> => {
+    const res = await fetch(path.startsWith('http') ? path : `${API_BASE}${path}`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form, // browser sets multipart boundary; never JSON-stringify
+    });
+    const body = await parse(res);
+    if (!res.ok) {
+      const message =
+        typeof body === 'object' && body && 'detail' in body
+          ? String((body as { detail: unknown }).detail)
+          : `Request failed (${res.status})`;
+      throw new ApiError(res.status, message, body);
+    }
+    return body as T;
+  },
   post: <T,>(path: string, body?: unknown) =>
     request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
   put: <T,>(path: string, body?: unknown) =>

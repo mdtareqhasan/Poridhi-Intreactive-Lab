@@ -26,7 +26,7 @@ from ..checks import registry
 from ..config import settings
 from ..content.loader import SpecError, discover_lab_dirs, load_spec, sha256_of
 from ..content.schema import LabSpec, validate_spec
-from ..models import Lab, LabDocument, LabVersion
+from ..models import Lab, LabAsset, LabDocument, LabVersion
 from .profiles import is_publishable
 
 
@@ -68,6 +68,11 @@ def validate_document(spec: LabSpec) -> list[str]:
                 problems.append(f"step {step.id}: diagram block needs an exhibit or image id")
             if block.type == "image" and not block.alt:
                 problems.append(f"step {step.id}: image block needs alt text")
+            if block.image and not block.image.startswith(("/", "http://", "https://", "data:")):
+                problems.append(
+                    f"step {step.id}: image path {block.image!r} must be an absolute URL "
+                    "or an uploaded asset (attach the images folder when importing Markdown)"
+                )
             if block.type == "quiz":
                 if block.id is None:
                     problems.append(f"step {step.id}: quiz block needs an id")
@@ -150,6 +155,8 @@ def seed_documents(db: Session) -> int:
 
 def list_documents(db: Session) -> list[dict]:
     docs = db.scalars(select(LabDocument).order_by(LabDocument.module, LabDocument.title)).all()
+    orders = {row.id: row.order_hint for row in db.scalars(select(Lab)).all()}
+    docs.sort(key=lambda d: (orders.get(d.id, 0), d.module, d.title))
     versions = {
         (row.lab_id, row.version) for row in db.scalars(select(LabVersion)).all()
     }
@@ -166,6 +173,7 @@ def list_documents(db: Session) -> list[dict]:
                 "sha256": doc.sha256,
                 "updatedAt": doc.updated_at.isoformat() if doc.updated_at else None,
                 "updatedBy": doc.updated_by,
+                "order": orders.get(doc.id, 0),
                 "latestVersion": latest,
                 "publishedVersion": latest in {v for (lab_id, v) in versions if lab_id == doc.id},
             }
@@ -189,7 +197,9 @@ def latest_published(db: Session, lab_id: str) -> str | None:
     return row.version if row else None
 
 
-def save_document(db: Session, lab_id: str, yaml_text: str, user_id: str | None) -> LabDocument:
+def save_document(
+    db: Session, lab_id: str, yaml_text: str, user_id: str | None, order: int | None = None
+) -> LabDocument:
     """Create or update a draft. The lab id is the identity — a mismatched id is refused."""
     spec = parse_spec(yaml_text)
     if spec.lab.id != lab_id:
@@ -208,7 +218,7 @@ def save_document(db: Session, lab_id: str, yaml_text: str, user_id: str | None)
     doc.status = "draft"
     doc.updated_at = datetime.now(timezone.utc)
     doc.updated_by = user_id
-    _upsert_lab_row(db, spec)
+    _upsert_lab_row(db, spec, order)
     db.commit()
     db.refresh(doc)
     _invalidate_listing()
@@ -228,6 +238,18 @@ def publish_document(db: Session, doc: LabDocument, version: str, user_id: str |
     """Validate, snapshot to the immutable store, record the version (§4.4)."""
     spec = parse_spec(doc.yaml_text)
     problems = validate_document(spec)
+    for step in spec.steps:
+        for block in step.blocks:
+            if block.image and block.image.startswith("/api/assets/"):
+                parts = block.image.split("/", 4)
+                filename = parts[-1] if len(parts) == 5 else ""
+                from urllib.parse import unquote
+
+                if len(parts) != 5 or get_asset(db, doc.id, unquote(filename)) is None:
+                    problems.append(
+                        f"step {step.id}: uploaded image {block.image!r} is missing "
+                        "(attach it in the admin panel before publishing)"
+                    )
     if problems:
         raise DocumentError("publish blocked: " + "; ".join(problems))
 
@@ -278,3 +300,63 @@ def document_spec(db: Session, lab_id: str, version: str | None = None) -> LabSp
     if doc is None:
         raise SpecError(f"lab {lab_id!r} has no stored document")
     return parse_spec(doc.yaml_text)
+
+
+# --- uploaded images/diagrams (admin panel attachments) ---
+
+ALLOWED_ASSET_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
+MAX_ASSET_BYTES = 10 * 1024 * 1024
+
+
+def safe_asset_filename(filename: str) -> str:
+    """Basename only — a client-supplied folder path must never escape storage."""
+    name = Path(filename.replace("\\", "/")).name.strip()
+    return name
+
+
+def save_asset(db: Session, lab_id: str, filename: str, content_type: str, data: bytes) -> LabAsset:
+    name = safe_asset_filename(filename)
+    if not name:
+        raise DocumentError("asset needs a filename")
+    if Path(name).suffix.lower() not in ALLOWED_ASSET_EXTENSIONS:
+        raise DocumentError(f"unsupported image type for {name!r} (png, jpg, gif, webp, svg only)")
+    if len(data) == 0:
+        raise DocumentError(f"asset {name!r} is empty")
+    if len(data) > MAX_ASSET_BYTES:
+        raise DocumentError(f"asset {name!r} exceeds the 10 MB limit")
+    row = db.scalar(select(LabAsset).where(LabAsset.lab_id == lab_id, LabAsset.filename == name))
+    if row is None:
+        row = LabAsset(lab_id=lab_id, filename=name, content_type=content_type, data=data)
+        db.add(row)
+    else:
+        row.content_type = content_type or row.content_type
+        row.data = data
+        row.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def list_assets(db: Session, lab_id: str) -> list[dict]:
+    rows = db.scalars(
+        select(LabAsset).where(LabAsset.lab_id == lab_id).order_by(LabAsset.filename)
+    ).all()
+    return [
+        {"filename": r.filename, "contentType": r.content_type, "url": f"/api/assets/{lab_id}/{r.filename}"}
+        for r in rows
+    ]
+
+
+def get_asset(db: Session, lab_id: str, filename: str) -> LabAsset | None:
+    return db.scalar(
+        select(LabAsset).where(LabAsset.lab_id == lab_id, LabAsset.filename == safe_asset_filename(filename))
+    )
+
+
+def delete_asset(db: Session, lab_id: str, filename: str) -> bool:
+    row = get_asset(db, lab_id, filename)
+    if row is None:
+        return False
+    db.delete(row)
+    db.commit()
+    return True

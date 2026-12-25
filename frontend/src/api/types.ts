@@ -170,6 +170,7 @@ export interface AdminLabDoc {
   updatedBy: string | null;
   latestVersion: string | null;
   publishedVersion: boolean;
+  order?: number;
 }
 
 export interface AdminLabDetail {
@@ -179,6 +180,23 @@ export interface AdminLabDetail {
   sha256: string;
   yaml: string;
   latestVersion: string | null;
+  order?: number;
+}
+
+export interface AdminImportResult {
+  id: string;
+  title: string;
+  status: string;
+  steps: number;
+  problems: string[];
+  warnings: string[];
+  assets: string[];
+}
+
+export interface AdminAsset {
+  filename: string;
+  contentType: string;
+  url: string;
 }
 
 export interface AdminSaveResult {
@@ -187,4 +205,5 @@ export interface AdminSaveResult {
   status: string;
   sha256: string;
   problems: string[];
+  order?: number;
 }

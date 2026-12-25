@@ -282,6 +282,140 @@ steps:
     assert deleted.status_code == 200
 
 
+def test_markdown_import_with_images_new_module_and_order(client, author_client):
+    """Admin uploads a .md + images folder into a brand-new module at a chosen order."""
+    md = """# Networking Basics Lab
+
+Module: Ignored By Form
+Level: beginner
+Duration: 30 min
+
+Welcome to the lab.
+
+## Objectives
+
+- Understand packets
+- Read a diagram
+
+## Step 1: Meet the network
+
+Look at the architecture:
+
+![Network diagram](images/arch.png)
+
+Check your address:
+
+```bash
+ip addr
+```
+
+## Step 2: Missing picture
+
+![Missing](images/missing.png)
+
+Done.
+"""
+    png = b"\x89PNG\r\n\x1a\nfake-png-bytes"
+    resp = author_client.post(
+        "/api/admin/labs/import-markdown",
+        data={
+            "category": "linux",
+            "module": "Networking Basics",
+            "profile": "linux-basic",
+            "level": "intermediate",
+            "durationMin": "45",
+            "order": "4242",
+        },
+        files=[
+            ("file", ("README.md", md.encode(), "text/markdown")),
+            ("images", ("images/arch.png", png, "image/png")),
+        ],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["id"] == "networking-basics-lab"  # README.md → slug of the # title
+    assert body["steps"] == 3  # Introduction + Step 1 + Step 2
+    assert body["assets"] == ["arch.png"]
+    assert any("missing.png" in w for w in body["warnings"])
+
+    spec = author_client.get("/api/labs/networking-basics-lab/spec")
+    assert spec.status_code == 200, spec.text
+    lab = spec.json()["lab"]
+    assert lab["module"] == "networking-basics"  # new module created from the form value
+    assert lab["level"] == "intermediate" and lab["durationMin"] == 45
+    images = [b["image"] for s in spec.json()["steps"] for b in s["blocks"] if b.get("image")]
+    assert "/api/assets/networking-basics-lab/arch.png" in images
+
+    listed = {l["id"]: l for l in author_client.get("/api/admin/labs").json()["labs"]}
+    assert listed["networking-basics-lab"]["order"] == 4242
+
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    assert "networking-basics" in {g["module"] for g in groups}
+
+    # The uploaded asset serves to signed-in users only.
+    asset = author_client.get("/api/assets/networking-basics-lab/arch.png")
+    assert asset.status_code == 200 and asset.content == png
+    anon = author_client.__class__(author_client.app, cookies={})
+    assert anon.get("/api/assets/networking-basics-lab/arch.png").status_code == 401
+
+    # Publishing is blocked while an image reference is still unresolved…
+    blocked = author_client.post(
+        "/api/admin/labs/networking-basics-lab/publish", json={"version": "1.0.0"}
+    )
+    assert blocked.status_code == 422
+
+    # …re-importing with the full folder fixes it and publishing succeeds.
+    again = author_client.post(
+        "/api/admin/labs/import-markdown",
+        data={"category": "linux", "module": "Networking Basics", "order": "4242"},
+        files=[
+            ("file", ("README.md", md.encode(), "text/markdown")),
+            ("images", ("images/arch.png", png, "image/png")),
+            ("images", ("images/missing.png", png, "image/png")),
+        ],
+    )
+    assert again.status_code == 200, again.text
+    assert not any("missing" in w for w in again.json()["warnings"])
+    published = author_client.post(
+        "/api/admin/labs/networking-basics-lab/publish", json={"version": "1.0.0"}
+    )
+    assert published.status_code == 200, published.text
+
+    # Asset attach/list/delete on an existing document.
+    attached = author_client.post(
+        "/api/admin/labs/networking-basics-lab/assets",
+        files=[("files", ("extra.svg", b"<svg/>", "image/svg+xml"))],
+    )
+    assert attached.status_code == 200 and attached.json()["assets"] == ["extra.svg"]
+    names = [a["filename"] for a in author_client.get("/api/admin/labs/networking-basics-lab/assets").json()["assets"]]
+    assert "extra.svg" in names
+    assert author_client.delete("/api/admin/labs/networking-basics-lab/assets/extra.svg").status_code == 200
+    assert author_client.get("/api/assets/networking-basics-lab/extra.svg").status_code == 404
+
+
+def test_markdown_import_requires_author(auth_client):
+    resp = auth_client.post(
+        "/api/admin/labs/import-markdown",
+        files=[("file", ("x.md", b"# Hi\n\nText.\n", "text/markdown"))],
+    )
+    assert resp.status_code == 403
+
+
+def test_importer_parses_all_heading_levels():
+    from app.content.importer import import_readme
+
+    spec = import_readme(
+        "# T\n\nIntro paragraph.\n\n```bash\nls\n```\n\n## First\n\nMatrix:\n\n"
+        "| A | B |\n|---|---|\n| 1 | 2 |\n\n- one\n- two\n\n> careful\n\n### Sub\n\nEnd.\n",
+        lab_id="t-lab",
+        category="linux",
+    )
+    titles = [s["title"] for s in spec["steps"]]
+    assert titles[0] == "Introduction" and "First" in titles
+    types = [b["type"] for s in spec["steps"] for b in s["blocks"]]
+    assert "command" in types and "table" in types and "list" in types and "callout" in types and "heading" in types
+
+
 def test_publish_requires_author_and_blocks_bad_content(client, author_client):
     resp = author_client.post(
         "/api/admin/labs/linux-files-and-directories/publish", json={"version": "1.0.0"}
