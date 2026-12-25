@@ -208,6 +208,56 @@ def test_expired_session_is_reaped(auth_client, fake_docker):
         db.close()
 
 
+
+def test_terminal_heartbeat_keeps_a_working_session_out_of_the_reaper(auth_client, fake_docker):
+    """An open terminal must count as activity — typing never wrote `last_seen_at`."""
+    from app.routers import ws as ws_router
+
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+
+    db = SessionLocal()
+    try:
+        row = db.get(SessionRow, created["id"])
+        stale = datetime.now(timezone.utc) - timedelta(minutes=20)
+        row.last_seen_at = stale
+        db.commit()
+    finally:
+        db.close()
+
+    ws_router._touch_session(created["id"])
+
+    db = SessionLocal()
+    try:
+        row = db.get(SessionRow, created["id"])
+        assert row.last_seen_at is not None
+        assert (datetime.now(timezone.utc) - row.last_seen_at).total_seconds() < 60
+        assert row.state == "running"
+    finally:
+        db.close()
+
+
+def test_terminal_heartbeat_ignores_an_ended_session(auth_client, fake_docker):
+    """A heartbeat must never resurrect a session the reaper or the student ended."""
+    from app.routers import ws as ws_router
+
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    auth_client.post(f"/api/sessions/{created['id']}/end")
+
+    db = SessionLocal()
+    try:
+        row = db.get(SessionRow, created["id"])
+        ended_seen = row.last_seen_at
+        db.close()
+
+        ws_router._touch_session(created["id"])
+
+        db = SessionLocal()
+        row = db.get(SessionRow, created["id"])
+        assert row.state == "ended"
+        assert row.last_seen_at == ended_seen
+    finally:
+        db.close()
+
 def test_admin_document_upload_and_publish_cycle(client, author_client):
     """DB-stored content: upload → validate → publish → catalogue resolves the new lab."""
     spec_yaml = """

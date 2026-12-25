@@ -28,6 +28,24 @@ log = logging.getLogger("puku.ws")
 
 router = APIRouter()
 
+# How often an open terminal refreshes `last_seen_at`. Must stay well below the idle
+# timeout (SESSION_IDLE_TIMEOUT_MIN, default 15) so a working student is never reaped.
+HEARTBEAT_SECONDS = 30
+
+
+def _touch_session(session_id: str) -> None:
+    """Mark the session as active. Runs in a worker thread; opens its own DB session."""
+    db = SessionLocal()
+    try:
+        session = db.scalar(select(SessionRow).where(SessionRow.id == session_id))
+        if session and session.state in {"running", "reconnecting"}:
+            session.last_seen_at = utcnow()
+            db.commit()
+    except Exception:  # a failed heartbeat must never break the terminal
+        log.warning("terminal heartbeat failed for %s", session_id, exc_info=True)
+    finally:
+        db.close()
+
 
 @router.websocket("/ws/sessions/{session_id}/terminal")
 async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
@@ -144,22 +162,38 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
                 return
             await websocket.send_text(json.dumps({"t": "output", "data": chunk}))
 
+    async def heartbeat() -> None:
+        """Keep `last_seen_at` fresh while the terminal is open.
+
+        The reaper ends a session whose `last_seen_at` is older than the idle timeout,
+        and until now the only writes were at connect and disconnect — so a student
+        typing in an open terminal never counted as activity and was reaped mid-work.
+        The write is throttled to one per interval so a long session cannot hold the
+        SQLite write lock continuously.
+        """
+        while True:
+            await asyncio.sleep(HEARTBEAT_SECONDS)
+            await asyncio.to_thread(_touch_session, session_id)
+
     client_task = asyncio.create_task(pump_client())
     out_task = asyncio.create_task(pump_out())
+    beat_task = asyncio.create_task(heartbeat())
     try:
-        done, pending = await asyncio.wait({client_task, out_task}, return_when=asyncio.FIRST_COMPLETED)
+        done, pending = await asyncio.wait(
+            {client_task, out_task, beat_task}, return_when=asyncio.FIRST_COMPLETED
+        )
         for task in pending:
             task.cancel()
         for task in done:
             exc = task.exception()
-            if exc and not isinstance(exc, WebSocketDisconnect):
+            if exc and not isinstance(exc, (WebSocketDisconnect, asyncio.CancelledError)):
                 log.warning("terminal pump ended: %s", exc)
         try:
             await websocket.close(code=4000)
         except Exception:
             pass
     finally:
-        for task in (client_task, out_task):
+        for task in (client_task, out_task, beat_task):
             task.cancel()
         # Unsubscribe only: the shell (and its scrollback buffer) stays alive for
         # the next connect (§6.4). Session end/reap closes it via pty_manager.
