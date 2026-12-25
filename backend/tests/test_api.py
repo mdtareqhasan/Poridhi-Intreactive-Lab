@@ -423,6 +423,35 @@ def test_republishing_unchanged_content_keeps_the_lab_published(client, author_c
     assert restored.json()["status"] == "published"
 
 
+def test_status_is_reconciled_from_the_published_snapshots(client, author_client):
+    """A lab wrongly stored as draft while its published version matches is repaired."""
+    from app.db import SessionLocal
+    from app.models import LabDocument
+
+    lab_id = "linux-files-and-directories"
+    assert author_client.post(f"/api/admin/labs/{lab_id}/publish", json={"version": "9.9.2"}).status_code == 200
+
+    db = SessionLocal()
+    try:
+        doc = db.get(LabDocument, lab_id)
+        db.expunge(doc)
+        doc.status = "draft"  # what the old save_document did on every save
+        db.add(doc)
+        db.commit()
+    finally:
+        db.close()
+    assert next(d for d in author_client.get("/api/admin/labs").json()["labs"] if d["id"] == lab_id)["status"] == "draft"
+
+    from app.services import catalog
+
+    db = SessionLocal()
+    try:
+        catalog.seed_from_content(db)  # runs on every start
+    finally:
+        db.close()
+    assert next(d for d in author_client.get("/api/admin/labs").json()["labs"] if d["id"] == lab_id)["status"] == "published"
+
+
 def test_module_registry_open_reorder_and_delete(client, author_client):
     """The panel can open an empty module, reorder modules and labs, and drop a module."""
     opened = author_client.post(

@@ -331,6 +331,7 @@ def seed_documents(db: Session) -> int:
                     order_hint=order,
                 )
             )
+    _reconcile_status(db)
     db.commit()
     _invalidate_listing()
     return imported
@@ -378,6 +379,27 @@ def latest_published(db: Session, lab_id: str) -> str | None:
         .order_by(LabVersion.published_at.desc())
     ).first()
     return row.version if row else None
+
+
+def _published_digests(db: Session) -> dict[str, set[str]]:
+    """lab_id → sha256 of every version snapshot published for it."""
+    out: dict[str, set[str]] = {}
+    for row in db.scalars(select(LabVersion)).all():
+        out.setdefault(row.lab_id, set()).add(row.sha256)
+    return out
+
+
+def _reconcile_status(db: Session) -> None:
+    """Make `status` agree with the published snapshots.
+
+    Older builds demoted a lab to draft on every save, so a lab whose text still equals
+    its published version could sit in the panel as "draft" while students were running
+    the published one. The status is derived from the snapshots, never the other way.
+    """
+    for lab_id, digests in _published_digests(db).items():
+        doc = db.get(LabDocument, lab_id)
+        if doc is not None:
+            doc.status = "published" if doc.sha256 in digests else "draft"
 
 
 def save_document(
