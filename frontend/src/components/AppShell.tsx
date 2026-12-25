@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Icon } from './Icon';
 import { AuthGate } from './LoginCard';
 import { useTheme } from '../theme/ThemeProvider';
@@ -16,14 +16,35 @@ const NAV = [
 /** 56px sticky app header (§2.4). Running-lab pill data comes from the API, never hardcoded. */
 export function AppShell() {
   const { theme, toggle } = useTheme();
-  const [role, setRole] = useState<string | null>(null);
+  const [me, setMe] = useState<{ email: string; role: string } | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const role = me?.role ?? null;
+  const location = useLocation();
 
   useEffect(() => {
     api
-      .get<{ role: string }>('/auth/me')
-      .then((me) => setRole(me.role))
-      .catch(() => setRole(null));
+      .get<{ email: string; role: string }>('/auth/me')
+      .then(setMe)
+      .catch(() => setMe(null));
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const initials = (me?.email ?? 'SA')
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(0, 2)
+    .toUpperCase();
+
+  async function signOut() {
+    try {
+      await api.post('/auth/logout', {});
+    } catch {
+      /* cookie may already be gone — still leave the app */
+    }
+    window.location.href = '/login';
+  }
 
   return (
     <div className="shell">
@@ -85,9 +106,52 @@ export function AppShell() {
               <Icon name="bell" size={16} />
               <span className="badge-count">2</span>
             </button>
-            <span className="avatar" title="Signed in">
-              SA
-            </span>
+            <div className="profile-wrap">
+              <button
+                type="button"
+                className="avatar-btn"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="Profile menu"
+                title={me ? `Signed in as ${me.email}` : 'Profile'}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <span className="avatar" aria-hidden="true">
+                  {initials}
+                </span>
+              </button>
+              {menuOpen && (
+                <>
+                  <button
+                    type="button"
+                    className="profile-backdrop"
+                    aria-label="Close profile menu"
+                    onClick={() => setMenuOpen(false)}
+                  />
+                  <div className="profile-menu" role="menu">
+                    <div className="profile-menu-head">
+                      <span className="profile-email">{me?.email ?? 'Signed in'}</span>
+                      {role && <span className="chip profile-role">{role}</span>}
+                    </div>
+                    <Link role="menuitem" to="/app/progress" onClick={() => setMenuOpen(false)}>
+                      <Icon name="progress" size={15} /> My progress
+                    </Link>
+                    <Link role="menuitem" to="/app/leaderboard" onClick={() => setMenuOpen(false)}>
+                      <Icon name="trophy" size={15} /> Leaderboard
+                    </Link>
+                    {(role === 'admin' || role === 'author') && (
+                      <Link role="menuitem" to="/admin" onClick={() => setMenuOpen(false)}>
+                        <Icon name="grid" size={15} /> Admin panel
+                      </Link>
+                    )}
+                    <div className="profile-menu-sep" />
+                    <button type="button" role="menuitem" className="profile-signout" onClick={() => void signOut()}>
+                      <Icon name="power" size={15} /> Sign out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

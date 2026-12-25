@@ -10,6 +10,8 @@ import { ReportPage } from './report/ReportPage';
 import { AdminPage } from './admin/AdminPage';
 import { AuthGate, LoginCard } from './components/LoginCard';
 import { HomePage } from './home/HomePage';
+import { ProgressPage } from './progress/ProgressPage';
+import { LeaderboardPage } from './progress/LeaderboardPage';
 
 export default function App() {
   return (
@@ -43,8 +45,8 @@ export default function App() {
             <Route path="/app/lab-groups" element={<LabGroupsPage />} />
             <Route path="/app/lab-groups/:group/:module" element={<ModulePage />} />
             <Route path="/app/labs/:labId" element={<LabDetailsPage />} />
-            <Route path="/app/progress" element={<div className="page">Progress dashboard is post-MVP.</div>} />
-            <Route path="/app/leaderboard" element={<div className="page">Leaderboard is post-MVP.</div>} />
+            <Route path="/app/progress" element={<ProgressPage />} />
+            <Route path="/app/leaderboard" element={<LeaderboardPage />} />
           </Route>
           <Route
             path="/admin"

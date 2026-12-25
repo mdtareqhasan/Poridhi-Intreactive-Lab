@@ -1,0 +1,87 @@
+/* Progress + leaderboard pages — same tokens as the app. */
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (min-width: 820px) {
+  .progress-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.progress-stat {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-app);
+  background: var(--c-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-stat strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+
+.p-bar {
+  display: block;
+  width: 120px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--c-line);
+  overflow: hidden;
+}
+
+.p-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-success);
+}
+
+.lb-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--c-line);
+  background: var(--c-card);
+  color: var(--c-ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lb-rank-1 {
+  background: var(--c-warning-tint);
+  border-color: var(--c-warning);
+  color: var(--c-warning);
+}
+
+.lb-rank-2 {
+  background: var(--c-accent-tint);
+  border-color: var(--c-accent);
+  color: var(--c-accent-text);
+}
+
+.lb-rank-3 {
+  background: var(--c-success-tint);
+  border-color: var(--c-success-line);
+  color: var(--c-success);
+}
+
+.leaderboard-table tr.lb-me td {
+  background: color-mix(in srgb, var(--c-accent) 8%, transparent);
+}

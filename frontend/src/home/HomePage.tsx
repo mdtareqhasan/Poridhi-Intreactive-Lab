@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../api/client';
 import { Icon } from '../components/Icon';
 import { ModuleLogo } from '../components/ModuleLogo';
 import './home.css';
@@ -76,6 +78,15 @@ const FEATURES = [
 
 /** Public landing page: what this is, what it does, and how to start. */
 export function HomePage() {
+  // Lab CTAs require an account: signed-out visitors go to sign-in first.
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => {
+    api
+      .get('/auth/me')
+      .then(() => setAuthed(true))
+      .catch(() => setAuthed(false));
+  }, []);
+  const labsHref = authed ? '/app/lab-groups' : '/login';
   return (
     <div className="home">
       <header className="home-top">
@@ -94,7 +105,7 @@ export function HomePage() {
           <Link className="btn btn-ghost" to="/login">
             Sign in
           </Link>
-          <Link className="btn btn-primary" to="/app/lab-groups">
+          <Link className="btn btn-primary" to={labsHref}>
             Start a lab
           </Link>
         </div>
@@ -112,7 +123,7 @@ export function HomePage() {
               container, follow the guide and prove every step against the live machine.
             </p>
             <div className="home-hero-actions">
-              <Link className="btn btn-primary" to="/app/lab-groups">
+              <Link className="btn btn-primary" to={labsHref}>
                 <Icon name="play" size={14} />
                 Browse labs
               </Link>

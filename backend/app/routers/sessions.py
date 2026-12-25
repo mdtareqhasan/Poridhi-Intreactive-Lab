@@ -358,3 +358,103 @@ def get_report(session_id: str, db: Session = Depends(get_db), user: User = Depe
         existing.concept_score = concept_score
     db.commit()
     return report
+
+
+def _user_lab_progress(db: Session, user_id: str) -> list[dict]:
+    """Per-lab progress from each lab's latest session (completion = every
+    checkable step passed; checkless reading steps never block completion)."""
+    sessions = db.scalars(
+        select(SessionRow).where(SessionRow.user_id == user_id).order_by(SessionRow.created_at.desc())
+    ).all()
+    latest: dict[str, SessionRow] = {}
+    for s in sessions:
+        latest.setdefault(s.lab_id, s)
+    out: list[dict] = []
+    for lab_id, sess in latest.items():
+        try:
+            spec = catalog.resolve_spec(lab_id, None)
+        except Exception:
+            continue
+        rows = {
+            r.step_id: r
+            for r in db.scalars(select(StepProgress).where(StepProgress.session_id == sess.id)).all()
+        }
+        checkable = [st for st in spec.steps if st.checks]
+        passed_steps = sum(1 for st in spec.steps if (rows.get(st.id) and rows[st.id].status == "passed"))
+        checkable_passed = all(rows.get(st.id) and rows[st.id].status == "passed" for st in checkable)
+        attempts = sum(r.attempts for r in rows.values())
+        if checkable and checkable_passed:
+            status = "completed"
+        elif attempts > 0 or passed_steps > 0:
+            status = "in_progress"
+        else:
+            status = "not_started"
+        quizzes = db.scalars(
+            select(QuizAttemptRow).where(QuizAttemptRow.session_id == sess.id)
+        ).all()
+        out.append(
+            {
+                "labId": lab_id,
+                "title": spec.lab.title,
+                "category": spec.lab.category,
+                "module": spec.lab.module,
+                "status": status,
+                "stepsPassed": passed_steps,
+                "totalSteps": len(spec.steps),
+                "attempts": attempts,
+                "conceptScore": sum(q.score for q in quizzes) if quizzes else None,
+                "conceptTotal": len(quizzes) if quizzes else None,
+                "lastActivityAt": (sess.last_seen_at or sess.ended_at or sess.created_at).isoformat()
+                if (sess.last_seen_at or sess.ended_at or sess.created_at)
+                else None,
+            }
+        )
+    return out
+
+
+@router.get("/progress")
+def get_progress(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    labs = _user_lab_progress(db, user.id)
+    sessions = db.scalars(select(SessionRow).where(SessionRow.user_id == user.id)).all()
+    total_ms = 0
+    for s in sessions:
+        start = s.started_at or s.created_at
+        end = s.ended_at or utcnow()
+        if start:
+            total_ms += max(0, int((end - start).total_seconds() * 1000))
+    return {
+        "labs": labs,
+        "totals": {
+            "labsCompleted": sum(1 for l in labs if l["status"] == "completed"),
+            "labsStarted": sum(1 for l in labs if l["status"] != "not_started"),
+            "stepsPassed": sum(l["stepsPassed"] for l in labs),
+            "totalAttempts": sum(l["attempts"] for l in labs),
+            "totalTimeMs": total_ms,
+        },
+    }
+
+
+@router.get("/leaderboard")
+def get_leaderboard(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    entries = []
+    for u in db.scalars(select(User)).all():
+        labs = _user_lab_progress(db, u.id)
+        entries.append(
+            {
+                "id": u.id,
+                "email": u.email,
+                "role": u.role,
+                "me": u.id == user.id,
+                "labsCompleted": sum(1 for l in labs if l["status"] == "completed"),
+                "labsStarted": sum(1 for l in labs if l["status"] != "not_started"),
+                "stepsPassed": sum(l["stepsPassed"] for l in labs),
+                "conceptScore": sum(l["conceptScore"] or 0 for l in labs),
+                "totalAttempts": sum(l["attempts"] for l in labs),
+            }
+        )
+    entries.sort(
+        key=lambda e: (-e["labsCompleted"], -e["stepsPassed"], -e["conceptScore"], e["totalAttempts"], e["email"])
+    )
+    for i, e in enumerate(entries[:20], 1):
+        e["rank"] = i
+    return {"leaders": entries[:20]}

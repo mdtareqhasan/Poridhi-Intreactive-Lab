@@ -510,6 +510,42 @@ def test_admin_can_reset_student_password(auth_client, monkeypatch):
     ).status_code == 200
 
 
+def test_progress_and_leaderboard(auth_client, monkeypatch):
+    from tests.test_api import FakeDocker
+
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
+    monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
+    monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "remove", fake.remove)
+    monkeypatch.setattr(
+        docker_gateway,
+        "exec_argv",
+        lambda ref, argv, timeout=10, workdir=None: _fake_result(argv, 0, "/tmp\n"),
+    )
+    session = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    assert auth_client.post(
+        f"/api/sessions/{session['id']}/checks", json={"stepId": "step-1-navigate"}
+    ).json()["passed"] is True
+
+    progress = auth_client.get("/api/progress")
+    assert progress.status_code == 200, progress.text
+    body = progress.json()
+    assert body["totals"]["stepsPassed"] >= 1
+    lab = next(l for l in body["labs"] if l["labId"] == "linux-files-and-directories")
+    assert lab["status"] == "in_progress" and lab["stepsPassed"] == 1 and lab["attempts"] >= 1
+
+    board = auth_client.get("/api/leaderboard")
+    assert board.status_code == 200, board.text
+    leaders = board.json()["leaders"]
+    mine = next(l for l in leaders if l["me"])
+    assert mine["stepsPassed"] >= 1 and mine["rank"] >= 1
+
+    anon = auth_client.__class__(auth_client.app, cookies={})
+    assert anon.get("/api/progress").status_code == 401
+    assert anon.get("/api/leaderboard").status_code == 401
+
+
 def test_docker_absent_check_factory():
     from app.checks.registry import _docker_absent
 
