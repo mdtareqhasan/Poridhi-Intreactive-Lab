@@ -9,13 +9,16 @@ import { PreviewPage } from './preview/PreviewPage';
 import { ReportPage } from './report/ReportPage';
 import { AdminPage } from './admin/AdminPage';
 import { AuthGate, LoginCard } from './components/LoginCard';
+import { HomePage } from './home/HomePage';
 
 export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/app/lab-groups" replace />} />
+          {/* Public landing page; the app itself lives under /app. */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/home" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<LoginCard onDone={() => { window.location.href = '/app/lab-groups'; }} />} />
           <Route element={<AppShell />}>
             <Route path="/app/lab-groups" element={<LabGroupsPage />} />
