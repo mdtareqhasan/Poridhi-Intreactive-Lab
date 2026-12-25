@@ -87,6 +87,50 @@ def test_run_checks_returns_all_results_even_when_one_fails(monkeypatch):
     assert [o.status for o in outcomes] == ["fail", "pass"]
 
 
+def test_compose_checks_pass_regardless_of_the_shell_directory(monkeypatch):
+    """The checks must not depend on the student's cwd — `cd` in the PTY is invisible to exec."""
+    for check_id, service in (
+        ("compose-intro-web-up", "web"),
+        ("compose-intro-redis-up", "redis"),
+        ("compose-deploy-webfe-up", "web-fe"),
+    ):
+        captured = {}
+
+        def exec_argv(ref, argv, timeout=10, workdir=None):
+            captured["argv"] = argv
+            return _fake_result(argv, 0, f"myapp-{service}-1\n")
+
+        monkeypatch.setattr(docker_gateway, "exec_argv", exec_argv)
+        outcome = registry.run_check("ctr", check_id)
+        assert outcome.status == "pass", check_id
+        # No `docker compose` invocation and no workdir pin: the daemon answers by label.
+        assert "compose" not in captured["argv"], check_id
+        assert captured["argv"][:2] == ["docker", "ps"], check_id
+        assert f"label=com.docker.compose.service={service}" in captured["argv"], check_id
+
+
+def test_compose_checks_fail_when_the_service_is_not_running(monkeypatch):
+    monkeypatch.setattr(
+        docker_gateway,
+        "exec_argv",
+        lambda ref, argv, timeout=10, workdir=None: _fake_result(argv, 0, "\n"),
+    )
+    outcome = registry.run_check("ctr", "compose-intro-web-up")
+    assert outcome.status == "fail"
+    assert "web" in outcome.reason
+
+
+def test_compose_checks_fail_when_the_daemon_is_down(monkeypatch):
+    monkeypatch.setattr(
+        docker_gateway,
+        "exec_argv",
+        lambda ref, argv, timeout=10, workdir=None: _fake_result(
+            argv, 1, "", "Cannot connect to the Docker daemon"
+        ),
+    )
+    assert registry.run_check("ctr", "compose-deploy-webfe-up").status == "fail"
+
+
 # --- profiles -----------------------------------------------------------------
 
 

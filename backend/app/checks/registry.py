@@ -77,6 +77,31 @@ def _exit0(argv: list[str], title: str) -> CheckSpec:
     return CheckSpec(argv=list(argv), expect=lambda r: (r.exit_code == 0, "exit 0"), title=title)
 
 
+def _compose_service_up(service: str, title: str) -> CheckSpec:
+    """Pass when a Compose service has a running container.
+
+    Asks the daemon by label instead of running `docker compose ps`, so the answer does
+    not depend on which directory the student's shell happens to be in — a `cd` in the
+    PTY never changes the container's WorkingDir, and the check has no way to know the
+    project directory. Labels are set by Compose on every service container.
+    """
+    return CheckSpec(
+        argv=[
+            "docker",
+            "ps",
+            "--filter",
+            f"label=com.docker.compose.service={service}",
+            "--format",
+            "{{.Names}}",
+        ],
+        expect=lambda r: (
+            r.exit_code == 0 and bool(r.stdout.strip()),
+            f"a running container for compose service '{service}'",
+        ),
+        title=title,
+    )
+
+
 REGISTRY: dict[str, CheckSpec] = {
     # --- MVP pack: Linux beginner lab (§9.1) ---
     "now-in-tmp": CheckSpec(
@@ -242,12 +267,9 @@ REGISTRY: dict[str, CheckSpec] = {
     "05-docker-automatic-rest-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "backoff-detector", "container backoff-detector exists"),
     # --- AUTO-WIRED LAB CHECKS END ---
     # --- manual packs: compose deployments + performance basics ---
-    "compose-intro-web-up": _output_contains(
-        ["docker", "compose", "ps", "--format", "{{.Name}}"], "web", "compose web service is running"),
-    "compose-intro-redis-up": _output_contains(
-        ["docker", "compose", "ps", "--format", "{{.Name}}"], "redis", "compose redis service is running"),
-    "compose-deploy-webfe-up": _output_contains(
-        ["docker", "compose", "ps", "--format", "{{.Name}}"], "web-fe", "compose web-fe service is running"),
+    "compose-intro-web-up": _compose_service_up("web", "compose web service is running"),
+    "compose-intro-redis-up": _compose_service_up("redis", "compose redis service is running"),
+    "compose-deploy-webfe-up": _compose_service_up("web-fe", "compose web-fe service is running"),
     "perf-uptime-ran": _output_contains(["uptime"], "load average", "uptime shows load average"),
     "perf-vmstat-ran": _output_contains(["vmstat", "1", "2"], "swpd", "vmstat reports memory columns"),
 }

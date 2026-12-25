@@ -111,7 +111,7 @@ steps:
     alt: 'Animated diagram for “Step 4: Create `compose.yaml`” (Deploy the multi-container application using Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: version: ''3.8''.'
   - type: code
     lang: yaml
-    code: "version: '3.8'\n\nservices:\n  web-fe:\n    build: .\n    command: python app.py\n    ports:\n      - target: 8080\n        published: 5001\n    networks:\n      - counter-net\n    volumes:\n      - type: volume\n        source: counter-vol\n        target: /app\n\n  redis:\n    image: \"redis:alpine\"\n    networks:\n      - counter-net\n\nnetworks:\n  counter-net:\n\nvolumes:\n  counter-vol:"
+    code: "services:\n  web-fe:\n    build: .\n    command: python app.py\n    ports:\n      - target: 8080\n        published: 5001\n    networks:\n      - counter-net\n\n  redis:\n    image: \"redis:alpine\"\n    networks:\n      - counter-net\n\nnetworks:\n  counter-net:"
   - type: image
     image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image-4.png
     alt: alt text
@@ -124,16 +124,18 @@ steps:
     - Runs a Python script (`app.py`) to serve a Flask application.
     - Maps port 5001 on the host to port 8080 in the container.
     - Connects to the `counter-net` network.
-    - Mounts a volume named `counter-vol` to the `/app` directory in the container.
   - type: list
     items:
     - '**redis**:'
     - Pulls the `redis:alpine` image from Docker Hub.
     - Connects to the `counter-net` network.
   - type: text
-    md: The `counter-net` network facilitates communication between the `web-fe` and `redis` services. Additionally, the `counter-vol` volume provides persistent storage for the `web-fe` service.
+    md: The `counter-net` network lets `web-fe` reach `redis` by its service name (`redis:6379`), which is how `app.py` connects to it.
   - type: text
-    md: It’s also worth knowing that Compose builds `networks` and `volumes` before deploying `services`. This makes sense, as networks and volumes are lower-level infrastructure objects that are consumed by services (containers).
+    md: Compose creates `networks` before it starts `services`, because the network is the infrastructure the services attach to.
+  - type: callout
+    variant: warning
+    text: 'Do not add `volumes: - counter-vol:/app` to `web-fe`. A volume mounted at `/app` **replaces** the `/app` directory baked into the image, so `app.py` would no longer exist and the container would exit immediately. The visit counter is already persistent in the `redis` container.'
 - id: step-6-step-5-deploy-the-application
   title: 'Step 5: Deploy the Application'
   checks:

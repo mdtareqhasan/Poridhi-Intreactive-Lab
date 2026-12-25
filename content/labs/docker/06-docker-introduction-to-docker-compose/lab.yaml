@@ -71,9 +71,7 @@ steps:
     alt: 'Animated diagram for “What is Docker Compose?” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
 - id: step-4-basic-docker-compose-commands
   title: Basic Docker Compose Commands
-  checks:
-  - compose-intro-web-up
-  - compose-intro-redis-up
+  checks: []
   blocks:
   - type: text
     md: '**Check Installation:**'
@@ -84,21 +82,28 @@ steps:
     lang: bash
     code: docker compose version
   - type: text
-    md: '**Start an Application:**'
+    md: '**Confirm the Docker daemon answers:**'
   - type: command
     lang: bash
-    code: docker compose up
+    code: docker info --format 'server={{.ServerVersion}}'
+  - type: callout
+    variant: info
+    text: '`docker compose up`, `down` and `ps` read a Compose file from the **current directory**. In a directory without `docker-compose.yml` Compose answers `no configuration file provided: not found` — that is expected here, because you create the file in the next step.'
   - type: text
-    md: '**Stop an Application:**'
-  - type: command
-    lang: bash
-    code: docker compose down
-  - type: text
-    md: '**View Container Status:**'
-  - type: command
-    lang: bash
-    code: docker compose ps
-  - type: checkCard
+    md: 'These are the commands you will use once a Compose file exists:'
+  - type: table
+    header:
+    - Command
+    - What it does
+    rows:
+    - - '`docker compose up -d`'
+      - Create and start every service in the background
+    - - '`docker compose ps`'
+      - Show the status of this project's services
+    - - '`docker compose logs`'
+      - Show the output of this project's services
+    - - '`docker compose down`'
+      - Stop and remove this project's containers and network
 - id: step-5-simple-docker-compose-example
   title: Simple Docker Compose Example
   checks:
@@ -127,7 +132,7 @@ steps:
     md: 'Create a file named `docker-compose.yml` and add the following content:'
   - type: code
     lang: yaml
-    code: "version: '3.8'\n\nservices:\n  web:\n    image: nginx:alpine\n    ports:\n      - \"80:80\"\n  redis:\n    image: redis:alpine"
+    code: "services:\n  web:\n    image: nginx:alpine\n    ports:\n      - \"80:80\"\n  redis:\n    image: redis:alpine"
   - type: text
     md: 'This file defines two services: a web server (nginx) and a Redis server.'
   - type: image
@@ -137,10 +142,10 @@ steps:
     level: 3
     text: 'Step 3: Start the Application'
   - type: text
-    md: 'Run the following command to start the services:'
+    md: 'Run the following command to start the services. `-d` (detached) matters: without it Compose stays attached to the service logs and you cannot run the next command.'
   - type: command
     lang: bash
-    code: docker compose up
+    code: docker compose up -d
   - type: text
     md: You should see output indicating the services are starting.
   - type: text
@@ -167,7 +172,7 @@ steps:
     level: 3
     text: 'Step 5: View Status'
   - type: text
-    md: 'Check the status of the running containers:'
+    md: 'Check the status of the running containers (run this inside `myapp`, the directory that holds the Compose file):'
   - type: command
     lang: bash
     code: docker compose ps
@@ -178,14 +183,25 @@ steps:
     alt: alt text
   - type: heading
     level: 3
-    text: 'Step 6: Stop the Application'
+    text: 'Step 6: Leave the Services Running'
   - type: text
-    md: 'Stop the services with:'
+    md: 'Leave both services running and press **Verify**. The checks ask the Docker daemon whether the `web` and `redis` services have a running container.'
+  - type: checkCard
+- id: step-6-stop-the-application
+  title: Stop the Application
+  checks: []
+  blocks:
+  - type: text
+    md: 'Now stop and remove the services. Run this inside `myapp`, the directory that holds the Compose file.'
   - type: command
     lang: bash
     code: docker compose down
-  - type: checkCard
-- id: step-6-conclusion
+  - type: text
+    md: 'Compose stops and removes the containers and the project network. The images stay cached, so a later `docker compose up -d` starts again in seconds.'
+  - type: callout
+    variant: warning
+    text: 'Stopping the services makes the previous step fail verification. To re-verify, run `docker compose up -d` again first.'
+- id: step-7-conclusion
   title: Conclusion
   checks: []
   blocks:
