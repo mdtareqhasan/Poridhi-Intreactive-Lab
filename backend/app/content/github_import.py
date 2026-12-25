@@ -614,6 +614,6 @@ def _unknown_check_ids(spec: Any) -> list[str]:
     problems: list[str] = []
     for step in getattr(spec, "steps", []):
         for check_id in step.checks:
-            if check_id not in registry.CHECKS:
+            if not registry.known(check_id):
                 problems.append(f"step {step.id}: unknown check id {check_id!r}")
     return problems

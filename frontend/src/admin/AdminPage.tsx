@@ -67,8 +67,13 @@ export function AdminPage() {
   const [ghRef, setGhRef] = useState('');
   const [ghFolder, setGhFolder] = useState('');
   const [ghCategory, setGhCategory] = useState('linux');
-  const [ghModule, setGhModule] = useState('');
+  const [ghCategoryNew, setGhCategoryNew] = useState('');
+  const [ghModule, setGhModule] = useState('__new__');
+  const [ghModuleNew, setGhModuleNew] = useState('');
   const [ghProfile, setGhProfile] = useState('linux-basic');
+  const [ghLevel, setGhLevel] = useState('');
+  const [ghDuration, setGhDuration] = useState('');
+  const [ghOrder, setGhOrder] = useState('');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghResult, setGhResult] = useState<GitHubImportResult | null>(null);
   const [editingModule, setEditingModule] = useState<string | null>(null);
@@ -480,6 +485,16 @@ export function AdminPage() {
       fail('Paste the GitHub repository URL (or owner/repo) first.');
       return;
     }
+    const category = (ghCategory === '__new__' ? ghCategoryNew.trim() : ghCategory).trim();
+    const moduleName = (ghModule === '__new__' ? ghModuleNew.trim() : ghModule).trim();
+    if (!category) {
+      fail('Category is required — pick one or type a new category.');
+      return;
+    }
+    if (ghModule === '__new__' && !moduleName) {
+      fail('New module name is required — type it, or pick an existing module.');
+      return;
+    }
     setGhBusy(true);
     setGhResult(null);
     try {
@@ -487,9 +502,12 @@ export function AdminPage() {
         url: ghUrl.trim(),
         ref: ghRef.trim() || null,
         folder: ghFolder.trim() || null,
-        category: ghCategory.trim() || 'linux',
-        module: ghModule.trim() || null,
+        category,
+        module: moduleName || null,
         profile: ghProfile,
+        level: ghLevel || null,
+        durationMin: ghDuration.trim() === '' ? null : Number(ghDuration),
+        order: ghOrder.trim() === '' ? null : Number(ghOrder),
         dryRun,
       });
       setGhResult(result);
@@ -618,12 +636,42 @@ export function AdminPage() {
               </label>
               <label className="admin-field">
                 <span>Category</span>
-                <input value={ghCategory} onChange={(e) => setGhCategory(e.target.value)} placeholder="linux" />
+                <select value={ghCategory} onChange={(e) => setGhCategory(e.target.value)}>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                  <option value="__new__">+ New category…</option>
+                </select>
               </label>
+              {ghCategory === '__new__' && (
+                <label className="admin-field">
+                  <span>New category name</span>
+                  <input
+                    value={ghCategoryNew}
+                    onChange={(e) => setGhCategoryNew(e.target.value)}
+                    placeholder="e.g. Networking"
+                  />
+                </label>
+              )}
               <label className="admin-field">
-                <span>Module <em>for .md labs</em></span>
-                <input value={ghModule} onChange={(e) => setGhModule(e.target.value)} placeholder="docker" />
+                <span>Module</span>
+                <select value={ghModule} onChange={(e) => setGhModule(e.target.value)}>
+                  {modules.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                  <option value="__new__">+ New module…</option>
+                </select>
               </label>
+              {ghModule === '__new__' && (
+                <label className="admin-field">
+                  <span>New module name</span>
+                  <input
+                    value={ghModuleNew}
+                    onChange={(e) => setGhModuleNew(e.target.value)}
+                    placeholder="e.g. Linux Networking Basics"
+                  />
+                </label>
+              )}
               <label className="admin-field">
                 <span>Environment profile</span>
                 <select value={ghProfile} onChange={(e) => setGhProfile(e.target.value)}>
@@ -631,6 +679,36 @@ export function AdminPage() {
                     <option key={p.id} value={p.id}>{p.label}</option>
                   ))}
                 </select>
+              </label>
+              <label className="admin-field">
+                <span>Level</span>
+                <select value={ghLevel} onChange={(e) => setGhLevel(e.target.value)}>
+                  <option value="">From document</option>
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </label>
+              <label className="admin-field">
+                <span>Duration <em>minutes</em></span>
+                <input
+                  type="number"
+                  min={5}
+                  max={480}
+                  value={ghDuration}
+                  onChange={(e) => setGhDuration(e.target.value)}
+                  placeholder="From document"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Order <em>position in the catalogue</em></span>
+                <input
+                  type="number"
+                  min={0}
+                  value={ghOrder}
+                  onChange={(e) => setGhOrder(e.target.value)}
+                  placeholder="e.g. 30"
+                />
               </label>
             </div>
             <div className="admin-actions-row">
@@ -823,7 +901,12 @@ export function AdminPage() {
               <div className="admin-rows">
                 {visibleDocs.map((doc) => (
                   <div key={doc.id} className={`admin-row${selected === doc.id ? ' active' : ''}`}>
-                    <button type="button" className="admin-open" onClick={() => void open(doc.id)}>
+                    <button
+                      type="button"
+                      className="admin-open"
+                      title={`Edit ${doc.id}`}
+                      onClick={() => void open(doc.id)}
+                    >
                       <strong>{doc.title || doc.id}</strong>
                       <span>
                         {doc.category} / {doc.module}
@@ -832,6 +915,15 @@ export function AdminPage() {
                       <span className={`admin-status ${doc.status === 'published' ? 'is-published' : 'is-draft'}`}>
                         {doc.status}
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-edit-btn"
+                      aria-label={`Edit ${doc.id}`}
+                      title="Edit this lab"
+                      onClick={() => void open(doc.id)}
+                    >
+                      <Icon name="file" size={14} />
                     </button>
                     <input
                       className="admin-row-order"
@@ -860,6 +952,12 @@ export function AdminPage() {
             </aside>
 
             <section className="admin-card admin-editor">
+              <div className="admin-editor-head">
+                <h3>{selected ? `Editing ${selected}` : 'Select a lab to edit'}</h3>
+                <span className="micro">
+                  {selected ? 'Edit the YAML, the catalogue details, or attach images — then save or publish.' : 'Pick a lab on the left, or upload one below.'}
+                </span>
+              </div>
               <div className="admin-toolbar">
                 <label className="admin-file">
                   <Icon name="file" size={14} />

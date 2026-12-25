@@ -240,6 +240,37 @@ def test_folder_scope_limits_what_is_imported(client):
         db.close()
 
 
+def test_yaml_lab_with_a_registered_check_is_accepted(client):
+    """A repo lab that declares real check ids imports cleanly; unknown ids are flagged."""
+    from app.db import SessionLocal
+
+    yaml_with_checks = YAML_LAB.replace("repo-yaml-lab", "repo-checked-lab").replace(
+        "checks: []", "checks: [hello-file-exists]"
+    )
+    yaml_with_bad = YAML_LAB.replace("repo-yaml-lab", "repo-bad-check-lab").replace(
+        "checks: []", "checks: [nope-not-a-check]"
+    )
+    files = {
+        "labs/checked/lab.yaml": yaml_with_checks.encode(),
+        "labs/checked/assets/flow.svg": SVG,
+        "labs/bad/lab.yaml": yaml_with_bad.encode(),
+        "labs/bad/assets/flow.svg": SVG,
+    }
+    db = SessionLocal()
+    try:
+        result = github_import.import_from_github(
+            db, url="acme/labs", user_id="author-1", client=FakeGitHub(files)
+        )
+        by_id = {item["id"]: item for item in result["imported"]}
+        assert by_id["repo-checked-lab"]["ok"] is True
+        assert by_id["repo-checked-lab"]["problems"] == []
+        bad = by_id["repo-bad-check-lab"]
+        assert bad["ok"] is False
+        assert any("nope-not-a-check" in p for p in bad["problems"])
+    finally:
+        db.close()
+
+
 def test_import_endpoint_requires_author(auth_client):
     resp = auth_client.post("/api/admin/github/import", json={"url": "acme/labs"})
     assert resp.status_code == 403

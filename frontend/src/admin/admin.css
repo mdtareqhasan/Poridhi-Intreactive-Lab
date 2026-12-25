@@ -855,3 +855,36 @@
   border-color: var(--c-accent);
   box-shadow: 0 0 0 3px var(--c-accent-tint);
 }
+
+/* ---------- editor head + row edit button ---------- */
+.admin-editor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--c-line-soft);
+}
+.admin-editor-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--c-ink);
+}
+.admin-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  border: 0;
+  border-left: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-ink-3);
+  cursor: pointer;
+}
+.admin-edit-btn:hover {
+  color: var(--c-accent-text);
+  background: var(--c-accent-tint);
+}
