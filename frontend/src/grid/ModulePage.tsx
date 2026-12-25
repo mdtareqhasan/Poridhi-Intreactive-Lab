@@ -57,21 +57,16 @@ export function ModulePage() {
       <header className="hero">
         <div className="hero-inner">
           <span className="hero-eyebrow">
-            <ModuleLogo name={logoKey(group, module)} size={12} className="title-logo" />
-            {module}
+            <ModuleLogo name={logoKey(group, module)} size={14} className="title-logo" />
+            {module === 'aws' ? 'AWS' : (data?.title ?? module.replace(/-/g, ' '))}
           </span>
           <h1 className="page-title page-title-hero">
             <span className="title-mark" aria-hidden="true">
               <span className="title-mark-dot" />
             </span>
-            Lab Groups
+            {module === 'aws' ? 'AWS' : (data?.title ?? module.replace(/-/g, ' '))}
           </h1>
           <p className="page-sub">Choose a lab and start your hands-on learning journey.</p>
-        </div>
-        <div className="hero-deco" aria-hidden="true">
-          <span />
-          <span />
-          <span />
         </div>
       </header>
 

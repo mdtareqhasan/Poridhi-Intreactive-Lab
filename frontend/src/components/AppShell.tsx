@@ -33,10 +33,12 @@ export function AppShell() {
       <div className="app-window">
         <header className="app-header">
           <NavLink to="/app/lab-groups" className="brand" aria-label="Puku home">
-            <span className="avatar" aria-hidden="true" style={{ width: 22, height: 22, fontSize: 12 }}>
+            <span className="brand-mark" aria-hidden="true">
               P
             </span>
-            <span>Puku Labs</span>
+            <span className="brand-word">
+              Puku <span className="brand-word-dim">Labs</span>
+            </span>
           </NavLink>
 
           <nav className="app-nav" aria-label="Primary">

@@ -51,33 +51,29 @@
   }
 }
 
-/* --- hero heading (Lab groups / module pages): quiet, one accent line --- */
+/* --- hero heading (Lab groups / module pages): standard, no clipped deco --- */
 .hero {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 18px;
+  padding: 4px 0 18px;
   border-bottom: 1px solid var(--c-line-soft);
-  overflow: hidden;
 }
 
 .hero-inner {
-  position: relative;
-  z-index: 1;
   min-width: 0;
 }
 
 .hero-eyebrow {
   display: inline-flex;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-card);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--c-accent);
+  color: var(--c-accent-text);
 }
 
 .hero-eyebrow .module-logo {
@@ -95,9 +91,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--c-accent) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--c-accent) 32%, transparent);
   transition: transform 220ms var(--ease-out-soft);
@@ -108,50 +104,11 @@
 }
 
 .page-title-hero .title-mark-dot {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
   background: var(--c-accent);
   transform: rotate(45deg);
-}
-
-/* A single soft wash behind the heading; the only decoration on the page. */
-.hero::before {
-  content: '';
-  position: absolute;
-  left: -60px;
-  top: -80px;
-  width: 320px;
-  height: 200px;
-  pointer-events: none;
-  background: radial-gradient(
-    160px 110px at 40% 60%,
-    color-mix(in srgb, var(--c-accent) 16%, transparent),
-    transparent 70%
-  );
-}
-
-.hero-deco {
-  display: none;
-  gap: 6px;
-  flex: none;
-}
-
-@media (min-width: 720px) {
-  .hero-deco {
-    display: flex;
-  }
-}
-
-.hero-deco span {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--c-line-strong);
-}
-
-.hero-deco span:first-child {
-  background: var(--c-accent);
 }
 
 .page-sub {

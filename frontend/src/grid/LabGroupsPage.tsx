@@ -30,11 +30,6 @@ export function LabGroupsPage() {
           </h1>
           <p className="page-sub">Pick a module, then choose a lab to activate.</p>
         </div>
-        <div className="hero-deco" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
       </header>
 
       {error ? (
