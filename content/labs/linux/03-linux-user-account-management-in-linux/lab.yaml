@@ -50,7 +50,6 @@ steps:
   checks:
   - 03-linux-user-account-ma-s3-user1
   blocks:
-  - type: checkCard
   - type: text
     md: Let's start by creating a new user account named "joker".
   - type: diagram
@@ -81,12 +80,12 @@ steps:
     - '**Group ID:** 1000'
     - '**Home Directory:** /home/joker, but it hasn''t been created yet'
     - '**Default Shell:** /bin/sh'
+  - type: checkCard
 - id: step-4-part-2-creating-a-user-with-a-home-d
   title: 'Part 2: Creating a User with a Home Directory'
   checks:
   - 03-linux-user-account-ma-s4-user1
   blocks:
-  - type: checkCard
   - type: text
     md: Now, let's create another user named `bob` and give them a home directory.
   - type: diagram
@@ -117,6 +116,7 @@ steps:
     - 4096 is the size of the directory in bytes
     - Mar 07 19:07 is when the directory was created
     - '`/home/bob` is the location of the directory'
+  - type: checkCard
 - id: step-5-part-3-setting-a-user-password
   title: 'Part 3: Setting a User Password'
   checks: []
@@ -209,7 +209,6 @@ steps:
   - 03-linux-user-account-ma-s8-dir2
   - 03-linux-user-account-ma-s8-mode3
   blocks:
-  - type: checkCard
   - type: text
     md: In Linux, we use groups to organize users and manage permissions. One important group is the sudo group, which gives users administrative privileges. Let's add `joker` to the sudo group as an example.
   - type: diagram
@@ -319,6 +318,7 @@ steps:
     md: Enter `joker`'s password when prompted. You should be able to see the contents of the `/etc/shadow` file, which is usually only accessible to root. This confirms that joker now has sudo privileges.
   - type: text
     md: After you're done, type `exit` to return to your original root user.
+  - type: checkCard
 - id: step-9-part-7-locking-and-unlocking-user-ac
   title: 'Part 7: Locking and Unlocking User Accounts'
   checks: []

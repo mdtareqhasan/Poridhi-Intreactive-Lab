@@ -31,7 +31,6 @@ steps:
   checks:
   - 02-docker-the-lifecycle--s2-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: 'To create and start a Docker container, use the `docker run` command. This example names the container "percy" and starts an interactive bash shell within an Ubuntu container:'
   - type: diagram
@@ -45,6 +44,7 @@ steps:
   - type: command
     lang: sh
     code: root@b92ace4338e7:/#
+  - type: checkCard
 - id: step-3-2-writing-data-to-the-container
   title: 2. Writing Data to the Container
   checks: []
@@ -79,7 +79,6 @@ steps:
   checks:
   - 02-docker-the-lifecycle--s4-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: 'Press Ctrl-PQ to exit the container without killing it. To stop the container, use the `docker stop` command:'
   - type: diagram
@@ -90,6 +89,7 @@ steps:
     code: docker stop percy
   - type: text
     md: Stopping a container is like putting it on vacation—it stops running but retains its data and configuration.
+  - type: checkCard
 - id: step-5-4-listing-containers
   title: 4. Listing Containers
   checks: []
@@ -119,7 +119,6 @@ steps:
   checks:
   - 02-docker-the-lifecycle--s6-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: 'Restart the stopped container with the `docker start` command:'
   - type: diagram
@@ -140,6 +139,7 @@ steps:
     code: 'CONTAINER ID   IMAGE           COMMAND       CREATED          STATUS         PORTS     NAMES
 
       b92ace4338e7   ubuntu:latest   "/bin/bash"   14 minutes ago   Up 4 seconds             percy'
+  - type: checkCard
 - id: step-7-6-verifying-data-persistence
   title: 6. Verifying Data Persistence
   checks: []
@@ -173,7 +173,6 @@ steps:
   checks:
   - 02-docker-the-lifecycle--s8-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: 'Press Ctrl-PQ to exit the container without killing it. To delete the container, first stop it if it’s running:'
   - type: diagram
@@ -194,6 +193,7 @@ steps:
     code: docker ps -a
   - type: text
     md: No containers should be listed.
+  - type: checkCard
 - id: step-9-conclusion
   title: Conclusion
   checks: []

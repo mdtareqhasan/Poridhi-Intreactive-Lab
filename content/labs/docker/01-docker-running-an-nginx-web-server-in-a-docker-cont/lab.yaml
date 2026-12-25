@@ -46,7 +46,6 @@ steps:
   - 01-docker-running-an-ngi-s3-dir2
   - 01-docker-running-an-ngi-s3-dock3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 1. Pull the NGINX Docker Image
@@ -115,12 +114,12 @@ steps:
   - type: image
     image: /labs/docker/docker-running-an-nginx-web-server-in-a-docker-cont/images/original/image-1.png
     alt: alt text
+  - type: checkCard
 - id: step-4-managing-the-nginx-container
   title: Managing the NGINX Container
   checks:
   - 01-docker-running-an-ngi-s4-dock1
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: Stopping the Container
@@ -161,6 +160,7 @@ steps:
   - type: command
     lang: bash
     code: docker rm my-nginx
+  - type: checkCard
 - id: step-5-conclusion
   title: Conclusion
   checks: []

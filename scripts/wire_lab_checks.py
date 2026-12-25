@@ -195,7 +195,9 @@ def main() -> int:
                     step["checks"] = ids
                     changed = True
                 if ids and not any(b.get("type") == "checkCard" for b in step.get("blocks") or []):
-                    step["blocks"] = [{"type": "checkCard"}] + list(step.get("blocks") or [])
+                    # Verification comes AFTER the step content, never before it —
+                    # students must do the step first, then Verify at the end.
+                    step["blocks"] = list(step.get("blocks") or []) + [{"type": "checkCard"}]
                     changed = True
             if changed:
                 header = "\n".join(l for l in lab_yaml.read_text(encoding="utf-8").splitlines() if l.startswith("#"))

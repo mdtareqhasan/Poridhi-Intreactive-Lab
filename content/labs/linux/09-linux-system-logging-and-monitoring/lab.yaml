@@ -157,7 +157,6 @@ steps:
   checks:
   - 09-linux-system-logging--s4-dir1
   blocks:
-  - type: checkCard
   - type: text
     md: Now let's set up our AppTrack scenario. We'll create the log directory, generate a realistic log file, and register a failing service so `journalctl` has something to show us.
   - type: heading
@@ -276,6 +275,7 @@ steps:
       - 'Set priority: facility `daemon`, level `info`'
   - type: text
     md: '**Why it matters**: `logger` is incredibly useful in shell scripts. When your backup script runs, you want it to write its status somewhere you can check later — `logger` is how you do that.'
+  - type: checkCard
 - id: step-5-part-3-reading-the-apptrack-log-file
   title: 'Part 3: Reading the AppTrack Log File'
   checks: []

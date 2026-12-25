@@ -19,7 +19,6 @@ steps:
   - pod-running
   - pod-image
   blocks:
-  - type: checkCard
   - type: text
     id: what-is-pod
     md: 'Think of a Pod as a small house that can hold one or more containers (like rooms in the house).
@@ -122,6 +121,7 @@ steps:
       - The Pod's name — how we'll reference it later
     - - '`spec.containers`'
       - The containers that run inside the Pod (name, image, ports)
+  - type: checkCard
 - id: step-2-verify-pod
   title: 'Step 2: Verifying the Pod'
   checks:
@@ -129,7 +129,6 @@ steps:
   - pod-ready
   - cluster-nodes-ready
   blocks:
-  - type: checkCard
   - type: text
     md: 'Once you''ve created the Pod, you can check its status to ensure it''s running properly.
 
@@ -158,12 +157,12 @@ steps:
   - type: callout
     variant: warning
     text: If you check immediately after creation, you might see **ContainerCreating** — this is normal while Kubernetes pulls the image and starts the container. Wait a few seconds and check again.
+  - type: checkCard
 - id: step-3-exec-inside
   title: 'Step 3: Executing Commands Inside the Pod'
   checks:
   - exec-nginx-version
   blocks:
-  - type: checkCard
   - type: text
     md: 'Now that your Pod is running, you can execute commands inside it — useful for debugging,
 
@@ -207,6 +206,7 @@ steps:
   - type: command
     lang: bash
     code: exit
+  - type: checkCard
 - id: step-4-conclusion
   title: Conclusion
   checks: []

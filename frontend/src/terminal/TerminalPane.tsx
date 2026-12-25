@@ -87,11 +87,14 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
 
     const term = new Terminal({
       fontFamily: "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace",
-      fontSize: 13,
-      lineHeight: 1.5,
+      fontSize: 12.5,
+      lineHeight: 1.35,
       cursorBlink: true,
       convertEol: true,
-      scrollback: 2000,
+      // More visible rows + deep history: long lab output stays readable, and
+      // typing jumps back to the bottom prompt instead of staying scrolled up.
+      scrollback: 10000,
+      scrollOnUserInput: true,
       theme: xtermTheme(theme),
     });
     const fit = new FitAddon();

@@ -31,7 +31,6 @@ steps:
   checks:
   - perf-uptime-ran
   blocks:
-  - type: checkCard
   - type: text
     md: Imagine you want to know how busy the system is. The `uptime` command is like asking, "How's the workload been?"
   - type: diagram
@@ -47,6 +46,7 @@ steps:
     md: This command gives you a snapshot of system load averages over the last 1, 5, and 15 minutes. These numbers represent the number of processes either running or waiting for CPU time, plus those blocked on I/O operations (like disk or network). If your system has 4 CPUs, a load average of 4 means it's fully utilized. Higher than 4? You might have a bottleneck.
   - type: text
     md: '**Why it matters**: Load averages help you gauge whether your system is keeping up with demand. A sudden spike could indicate a rogue process or an overloaded application.'
+  - type: checkCard
 - id: step-3-2-dmesg-tail-peeking-at-the-system-s
   title: 2. `dmesg | tail` - Peeking at the System's Diary
   checks: []
@@ -71,7 +71,6 @@ steps:
   checks:
   - perf-vmstat-ran
   blocks:
-  - type: checkCard
   - type: text
     md: 'The `vmstat` command is like a dashboard for your system''s memory and CPU activity. By adding `1`, it refreshes every second, giving you a real-time view:'
   - type: diagram
@@ -114,6 +113,7 @@ steps:
       - High = disk or network bottleneck
   - type: text
     md: '**Why it matters**: `vmstat` helps you spot CPU saturation, memory shortages, or I/O bottlenecks. For example, if `wa` is high, your disk might be slowing things down.'
+  - type: checkCard
 - id: step-5-4-mpstat-p-all-1-zooming-in-on-each
   title: 4. `mpstat -P ALL 1` - Zooming in on Each CPU
   checks: []

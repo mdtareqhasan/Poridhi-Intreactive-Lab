@@ -49,7 +49,6 @@ steps:
   checks:
   - 03-docker-differentiatin-s3-dock1
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Handles SIGTERM'
@@ -122,12 +121,12 @@ steps:
   - type: image
     image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-01.PNG
     alt: alt text
+  - type: checkCard
 - id: step-4-using-docker-kill
   title: Using `docker kill`
   checks:
   - 03-docker-differentiatin-s4-dock1
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Would Handle SIGTERM'
@@ -170,6 +169,7 @@ steps:
   - type: image
     image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-02.PNG
     alt: alt text
+  - type: checkCard
 - id: step-5-summary-of-differences
   title: Summary of Differences
   checks: []

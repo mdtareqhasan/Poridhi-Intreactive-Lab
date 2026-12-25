@@ -90,7 +90,6 @@ steps:
   checks:
   - 05-linux-understanding-e-s5-user1
   blocks:
-  - type: checkCard
   - type: text
     md: 'We can verify the functionality of `/etc/skel/` by:'
   - type: list
@@ -131,13 +130,13 @@ steps:
   - type: image
     image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-1.png
     alt: alt text
+  - type: checkCard
 - id: step-6-customizing-etc-skel
   title: '**Customizing `/etc/skel/`**'
   checks:
   - 05-linux-understanding-e-s6-user1
   - 05-linux-understanding-e-s6-user2
   blocks:
-  - type: checkCard
   - type: text
     md: You can modify `/etc/skel/` to include additional files or folders that every new user should have.
   - type: heading
@@ -234,6 +233,7 @@ steps:
   - type: image
     image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-5.png
     alt: alt text
+  - type: checkCard
 - id: step-7-example-scenarios
   title: '**Example Scenarios**'
   checks:
@@ -241,7 +241,6 @@ steps:
   - 05-linux-understanding-e-s7-user2
   - 05-linux-understanding-e-s7-dir3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: '**Scenario 1: Preventing Certain Files from Being Copied**'
@@ -314,6 +313,7 @@ steps:
     alt: alt text
   - type: text
     md: This ensures they receive the default configurations.
+  - type: checkCard
 - id: step-8-conclusion
   title: '**Conclusion**'
   checks: []

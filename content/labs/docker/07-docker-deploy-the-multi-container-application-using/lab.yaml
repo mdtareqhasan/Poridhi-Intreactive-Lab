@@ -139,7 +139,6 @@ steps:
   checks:
   - compose-deploy-webfe-up
   blocks:
-  - type: checkCard
   - type: text
     md: 'With all the files in place, you can now deploy the application using Docker Compose. Run the following command from the `multi-container` directory:'
   - type: diagram
@@ -151,12 +150,12 @@ steps:
   - type: image
     image: /labs/docker/docker-deploy-the-multi-container-application-using/images/original/image.png
     alt: alt text
+  - type: checkCard
 - id: step-7-step-6-verify-the-deployment
   title: 'Step 6: Verify the Deployment'
   checks:
   - compose-deploy-webfe-up
   blocks:
-  - type: checkCard
   - type: text
     md: 'Verify that the services are running:'
   - type: diagram
@@ -223,6 +222,7 @@ steps:
   - type: command
     lang: bash
     code: '    docker network ls'
+  - type: checkCard
 - id: step-8-cleanup
   title: Cleanup
   checks: []

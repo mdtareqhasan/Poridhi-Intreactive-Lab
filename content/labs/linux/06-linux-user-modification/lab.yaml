@@ -42,7 +42,6 @@ steps:
   - 06-linux-user-modificati-s2-user1
   - 06-linux-user-modificati-s2-grou2
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: Creating a New User
@@ -102,6 +101,7 @@ steps:
     alt: alt text
   - type: text
     md: Here, we can see that the user `testuser` is now a member of the group `testgroup`.
+  - type: checkCard
 - id: step-3-part-2-modifying-user-attributes
   title: 'Part 2: Modifying User Attributes'
   checks: []
@@ -339,7 +339,6 @@ steps:
   checks:
   - 06-linux-user-modificati-s6-user1
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: Creating Users with Custom Settings
@@ -382,6 +381,7 @@ steps:
     alt: alt text
   - type: text
     md: Here, the user `customuser` has been created with all the specified attributes mentioned explicitly in the command.
+  - type: checkCard
 - id: step-7-conclusion
   title: Conclusion
   checks: []

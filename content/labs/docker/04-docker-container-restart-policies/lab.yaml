@@ -40,7 +40,6 @@ steps:
   checks:
   - 04-docker-container-rest-s2-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: The `always` policy is the simplest. When a container has this restart policy, Docker will automatically restart the container if it stops or encounters an error.
   - type: image
@@ -104,13 +103,13 @@ steps:
     - Start a new container with the `--restart always` policy and intentionally stop it with the `docker stop` command.
     - The container will be in the Stopped (Exited) state.
     - Restart the Docker daemon, and the container will be automatically restarted when the daemon comes back up.
+  - type: checkCard
 - id: step-4-unless-stopped
   title: unless-stopped
   checks:
   - 04-docker-container-rest-s3-dock1
   - 04-docker-container-rest-s3-dock2
   blocks:
-  - type: checkCard
   - type: text
     md: The main difference between the `always` and `unless-stopped` policies is that containers with the `--restart unless-stopped` policy will not be restarted when the daemon restarts if they were in the Stopped (Exited) state.
   - type: image
@@ -174,12 +173,12 @@ steps:
     alt: alt text
   - type: text
     md: The `always` container has been restarted, but the `unless-stopped` container has not.
+  - type: checkCard
 - id: step-5-on-failure
   title: on-failure
   checks:
   - 04-docker-container-rest-s4-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: The `on-failure` policy will restart a container if it exits with a non-zero exit code. It will also restart containers when the Docker daemon restarts, even those that were in the stopped state.
   - type: image
@@ -206,3 +205,4 @@ steps:
   - type: image
     image: /labs/docker/docker-container-restart-policies/images/original/image-out-05.png
     alt: alt text
+  - type: checkCard

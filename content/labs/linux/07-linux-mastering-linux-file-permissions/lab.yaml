@@ -116,7 +116,6 @@ steps:
   - 07-linux-mastering-linux-s4-grou2
   - 07-linux-mastering-linux-s4-grou3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Install the ACL Package'
@@ -241,6 +240,7 @@ steps:
     alt: alt text
   - type: text
     md: The `-p` flag creates all parent directories in one command. We now have four subdirectories, each representing a distinct area of the project with different access requirements.
+  - type: checkCard
 - id: step-5-part-3-default-permissions-with-umas
   title: 'Part 3: Default Permissions with `umask`'
   checks:
@@ -248,7 +248,6 @@ steps:
   - 07-linux-mastering-linux-s5-file2
   - 07-linux-mastering-linux-s5-file3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Check the Current umask'
@@ -350,6 +349,7 @@ steps:
     text: '**Note:** `umask` changes only apply to the current shell session. Team members must `source` (not execute) the script to inherit the setting.'
   - type: text
     md: '**Why it matters**: Setting the right umask means files are born with safe defaults. Without it, every developer would need to manually `chmod` every file they create — and they won''t always remember.'
+  - type: checkCard
 - id: step-6-part-4-setting-base-permissions-with
   title: 'Part 4: Setting Base Permissions with `chmod`'
   checks:
@@ -357,7 +357,6 @@ steps:
   - 07-linux-mastering-linux-s6-mode2
   - 07-linux-mastering-linux-s6-mode3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Set Project Directory Ownership'
@@ -454,6 +453,7 @@ steps:
       sudo chmod o=r /home/poridhian/code/projects/ProjectX/docs'
   - type: text
     md: '**Why it matters**: `chmod` with octal notation is fast for setting all three categories at once. Symbolic notation is better when you want to add or remove a single bit without disturbing the rest.'
+  - type: checkCard
 - id: step-7-part-5-fine-grained-control-with-set
   title: 'Part 5: Fine-Grained Control with `setfacl`'
   checks: []
@@ -563,7 +563,6 @@ steps:
   - 07-linux-mastering-linux-s8-cont2
   - 07-linux-mastering-linux-s8-cont3
   blocks:
-  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Create Test Files in Each Directory'
@@ -675,6 +674,7 @@ steps:
     text: '**Note — 3rd command:** The ACL gives `qa` full access to `tests/`, so writing should succeed — but it fails. Same reason as Step 3 — `setfacl -R` ran before `test1.txt` existed, so the file has **no ACL** and `qa_user1` falls under **others** (read-only).'
   - type: text
     md: Each test confirms that the permission model is working exactly as designed. The `sudo -u` flag runs a command as a specific user without needing to log in as them — useful for testing access in a controlled way.
+  - type: checkCard
 - id: step-9-conclusion
   title: Conclusion
   checks: []

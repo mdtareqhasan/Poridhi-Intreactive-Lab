@@ -75,7 +75,6 @@ steps:
   - compose-intro-web-up
   - compose-intro-redis-up
   blocks:
-  - type: checkCard
   - type: text
     md: '**Check Installation:**'
   - type: diagram
@@ -99,13 +98,13 @@ steps:
   - type: command
     lang: bash
     code: docker compose ps
+  - type: checkCard
 - id: step-5-simple-docker-compose-example
   title: Simple Docker Compose Example
   checks:
   - compose-intro-web-up
   - compose-intro-redis-up
   blocks:
-  - type: checkCard
   - type: text
     md: Let's create a basic Docker Compose setup with a `web` server using ` nginx:alpine` image and a `redis` service using `redis:alpine` image.
   - type: heading
@@ -185,6 +184,7 @@ steps:
   - type: command
     lang: bash
     code: docker compose down
+  - type: checkCard
 - id: step-6-conclusion
   title: Conclusion
   checks: []

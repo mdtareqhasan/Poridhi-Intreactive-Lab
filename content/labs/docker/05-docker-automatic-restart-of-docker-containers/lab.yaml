@@ -64,7 +64,6 @@ steps:
   checks:
   - 05-docker-automatic-rest-s4-dock1
   blocks:
-  - type: checkCard
   - type: text
     md: 'You can observe Docker''s exponential backoff strategy by running a container that always restarts and prints the current time. Use the following command to create such a container:'
   - type: diagram
@@ -83,6 +82,7 @@ steps:
   - type: image
     image: /labs/docker/docker-automatic-restart-of-docker-containers/images/original/auto-restart-01.PNG
     alt: alt text
+  - type: checkCard
 - id: step-5-interaction-during-backoff-periods
   title: Interaction During Backoff Periods
   checks: []

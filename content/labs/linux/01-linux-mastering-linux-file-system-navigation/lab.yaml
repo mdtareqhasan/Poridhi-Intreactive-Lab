@@ -44,7 +44,6 @@ steps:
   - 01-linux-mastering-linux-s3-dir2
   - 01-linux-mastering-linux-s3-dir3
   blocks:
-  - type: checkCard
   - type: text
     md: 'To get started, set up the practice environment by running the following commands in `Poridhi''s VSCode` terminal:'
   - type: diagram
@@ -75,6 +74,7 @@ steps:
   - type: image
     image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image.png
     alt: alt text
+  - type: checkCard
 - id: step-4-lab-exercises
   title: Lab Exercises
   checks: []

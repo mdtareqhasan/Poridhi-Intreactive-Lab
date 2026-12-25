@@ -83,7 +83,6 @@ steps:
   - 02-linux-user-and-group--s3-user2
   - 02-linux-user-and-group--s3-user3
   blocks:
-  - type: checkCard
   - type: text
     md: We will understand the whole process of creating users and groups using the example of `Poridhi` where we will create 4 users and 1 group.
   - type: heading
@@ -360,6 +359,7 @@ steps:
   - type: image
     image: /labs/linux/linux-user-and-group-management/images/original/image-10.png
     alt: alt text
+  - type: checkCard
 - id: step-4-conclusion
   title: Conclusion
   checks: []
