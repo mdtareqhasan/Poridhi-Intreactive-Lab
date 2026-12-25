@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { LabSummary } from '../api/types';
-import { ModuleLogo } from '../components/ModuleLogo';
+import { ModuleLogo, logoKey } from '../components/ModuleLogo';
 
 interface Props {
   lab: LabSummary;
@@ -26,7 +26,7 @@ export function LabCard({ lab, index, isNext, delayMs }: Props) {
         <span className="banner-left">{isNext ? `${number} · NEXT` : number}</span>
         <span className="banner-right">{lab.durationMin} min</span>
         <ModuleLogo
-          name={`${lab.category} ${lab.module} ${lab.title}`}
+          name={logoKey(lab.category, lab.module, lab.title)}
           alt={`${lab.title} logo`}
           size={30}
           className="banner-logo"
@@ -38,7 +38,7 @@ export function LabCard({ lab, index, isNext, delayMs }: Props) {
         <div className="lab-title-row">
           <h3 className="lab-title">
             <ModuleLogo
-              name={`${lab.category} ${lab.module} ${lab.title}`}
+              name={logoKey(lab.category, lab.module, lab.title)}
               size={15}
               className="title-logo"
             />

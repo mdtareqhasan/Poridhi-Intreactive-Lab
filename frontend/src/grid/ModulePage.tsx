@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LabGroupModule } from '../api/types';
 import { Icon } from '../components/Icon';
-import { ModuleLogo } from '../components/ModuleLogo';
+import { ModuleLogo, logoKey } from '../components/ModuleLogo';
 import { LabCard } from './LabCard';
 import './grid.css';
 
@@ -56,7 +56,7 @@ export function ModulePage() {
 
       <div className="page-title-row">
         <span className="chip with-logo">
-          <ModuleLogo name={`${module} ${group}`} size={13} className="title-logo" />
+          <ModuleLogo name={logoKey(group, module)} size={13} className="title-logo" />
           {module}
         </span>
         <h1 className="page-title page-title-hero">
@@ -123,7 +123,7 @@ export function ModulePage() {
         <aside className="modules-card" aria-label="Modules">
           <h2>Modules</h2>
           <div className="module-name with-logo">
-            <ModuleLogo name={`${module} ${group}`} size={15} className="title-logo" />
+            <ModuleLogo name={logoKey(group, module)} size={15} className="title-logo" />
             Puku Lab — {module.replace('-', ' ')}
           </div>
           <div className="module-progress">0/{total} completed</div>
@@ -131,7 +131,7 @@ export function ModulePage() {
             <Link key={lab.id} className="module-link" to={`/app/labs/${lab.id}`}>
               <span className="with-logo">
                 <ModuleLogo
-                  name={`${lab.category} ${lab.module} ${lab.title}`}
+                  name={logoKey(lab.category, lab.module, lab.title)}
                   size={13}
                   className="title-logo"
                 />

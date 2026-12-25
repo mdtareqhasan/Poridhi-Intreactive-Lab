@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LabGroupModule } from '../api/types';
-import { ModuleLogo } from '../components/ModuleLogo';
+import { ModuleLogo, logoKey } from '../components/ModuleLogo';
 import './grid.css';
 
 /** Landing list of lab groups/modules (S5 entry point). */
@@ -42,7 +42,7 @@ export function LabGroupsPage() {
             >
               <div className="lab-banner">
                 <ModuleLogo
-                  name={`${g.module} ${g.group} ${g.title}`}
+                  name={logoKey(g.group, g.module, g.title)}
                   alt={`${g.title} logo`}
                   size={34}
                   className="banner-logo"
@@ -52,11 +52,7 @@ export function LabGroupsPage() {
               <div className="lab-body">
                 <div className="lab-title-row">
                   <h3 className="lab-title">
-                    <ModuleLogo
-                      name={`${g.module} ${g.group} ${g.title}`}
-                      size={16}
-                      className="title-logo"
-                    />
+                    <ModuleLogo name={logoKey(g.group, g.module, g.title)} size={16} className="title-logo" />
                     <span>{g.title}</span>
                   </h3>
                   <span className="chip">{g.labs.length} labs</span>

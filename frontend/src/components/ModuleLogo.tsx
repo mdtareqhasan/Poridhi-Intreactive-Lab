@@ -15,13 +15,26 @@ const LOGOS: Record<string, string> = {
   aws: 'aws',
 };
 
-/** Resolve the logo key from a module, group or category string. */
+/**
+ * Word-boundary match, not substring: "eks" inside "EKS" must not decide the logo for
+ * an AWS lab ("Deploying an EKS Cluster" is an AWS lab, not a Kubernetes one).
+ */
+function matches(value: string, needle: string): boolean {
+  return new RegExp(`(^|[^a-z0-9])${needle}([^a-z0-9]|$)`).test(value);
+}
+
+/**
+ * Resolve the logo key. The first candidate that names a module (group/module) wins;
+ * the label text is only a fallback, so a lab titled "… on EKS" stays an AWS logo.
+ */
 export function logoKey(...candidates: (string | undefined | null)[]): string | null {
   for (const raw of candidates) {
     if (!raw) continue;
     const value = raw.toLowerCase();
+    // The candidate may already be a bare logo key (see logoKey call sites).
+    if (value in LOGOS) return LOGOS[value];
     for (const [needle, key] of Object.entries(LOGOS)) {
-      if (value === needle || value.includes(needle)) return key;
+      if (matches(value, needle)) return key;
     }
   }
   return null;
