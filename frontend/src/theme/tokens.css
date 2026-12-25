@@ -40,41 +40,44 @@
 }
 
 [data-theme='light'] {
-  --c-frame: #ecece6;
-  --c-window: #f7f7f3;
+  --c-frame: #e7e7e0;
+  --c-window: #fbfbf8;
   --c-card: #ffffff;
-  --c-raised: #f0f0eb;
-  --c-pill: #e7e7e0;
-  --c-terminal: #efefea;
-  --c-page: #f7f7f3;
-  --c-line: #e2e3dc;
-  --c-line-soft: #e8e8e2;
-  --c-line-strong: #cfd0c7;
-  --c-field: #85887d;
-  --c-ink: #16170f;
-  --c-ink-2: #3a3c33;
-  --c-ink-3: #575a50;
-  --c-ink-4: #5f6257;
-  --c-accent: #4f54c9;
-  --c-accent-hover: #4347b8;
+  --c-raised: #f4f4ef;
+  --c-pill: #eceae2;
+  --c-terminal: #f3f3ee;
+  --c-page: #fbfbf8;
+  /* Lines carry the card edges in light: too pale and the whole grid floats. */
+  --c-line: #d8d9d0;
+  --c-line-soft: #e5e6de;
+  --c-line-strong: #b9bbb0;
+  --c-field: #6f7268;
+  --c-ink: #0f1109;
+  --c-ink-2: #33362d;
+  --c-ink-3: #4b4f45;
+  --c-ink-4: #5a5e53;
+  /* Deeper indigo than the dark-theme lavender: #4f54c9 on white read as a
+     washed-out button, and its hover barely moved. */
+  --c-accent: #3f45bd;
+  --c-accent-hover: #333aa8;
   --c-on-accent: #ffffff;
-  --c-accent-text: #4347b8;
-  --c-accent-tint: #e9e9fc;
-  --c-success: #1e6b36;
-  --c-success-tint: #e3f1e6;
-  --c-success-line: #d6eadb;
+  --c-accent-text: #343aa9;
+  --c-accent-tint: #e8e9fc;
+  --c-success: #17612f;
+  --c-success-tint: #dff0e4;
+  --c-success-line: #c6e2cf;
   --c-on-success: #ffffff;
-  --c-warning: #8a4a0e;
-  --c-warning-tint: #faebda;
+  --c-warning: #7d4109;
+  --c-warning-tint: #fbead7;
   --c-on-warning: #ffffff;
-  --c-danger: #b0202f;
-  --c-danger-tint: #fbe5e7;
-  --c-danger-line: #efc0c5;
+  --c-danger: #a3101f;
+  --c-danger-tint: #fce2e5;
+  --c-danger-line: #e9b2b9;
   --c-on-danger: #ffffff;
-  --c-overlay: #00000059;
-  --c-shadow: #00000026;
-  --c-dot: #16170f14;
-  --sheen: linear-gradient(180deg, #ffffff66, transparent 46%);
+  --c-overlay: #0000005c;
+  --c-shadow: #00000024;
+  --c-dot: #0f110914;
+  --sheen: linear-gradient(180deg, #ffffffb0, transparent 46%);
   color-scheme: light;
 }
 
@@ -218,6 +221,24 @@ textarea {
 
 .btn-primary:focus-visible {
   box-shadow: 0 0 0 3px rgb(176 179 252 / 0.1);
+}
+
+/* Light theme: give every button and card an actual edge + depth. On white the
+   borderless flat style disappeared into the page. */
+[data-theme='light'] .btn {
+  box-shadow: 0 1px 1px rgb(15 17 9 / 0.04);
+}
+
+[data-theme='light'] .btn-primary {
+  box-shadow: 0 2px 6px -2px rgb(63 69 189 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+[data-theme='light'] .btn-primary:hover {
+  box-shadow: 0 3px 10px -3px rgb(63 69 189 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+[data-theme='light'] .btn-primary:focus-visible {
+  box-shadow: 0 0 0 3px rgb(63 69 189 / 0.22);
 }
 
 .btn-ghost {

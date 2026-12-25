@@ -32,6 +32,12 @@ export function CodeBlock({ code, lang = 'bash', runnable = false, bridge, onToa
             title="Type this command into the terminal"
             onClick={() => {
               if (!bridge?.isRunning()) {
+                // Terminal not activated yet: activate it and queue the command.
+                if (bridge?.activate?.()) {
+                  bridge.write(code);
+                  onToast?.('Terminal activated — command queued');
+                  return;
+                }
                 onToast?.('Start the lab to run commands');
                 return;
               }

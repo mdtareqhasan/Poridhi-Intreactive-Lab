@@ -345,6 +345,25 @@
   box-shadow: 0 16px 40px -20px rgb(0 0 0 / 0.8);
 }
 
+/* Light theme: the dark blur shadow is invisible on white, so the card needs a
+   real border plus a soft lift to read as a card at all. */
+[data-theme='light'] .lab-card {
+  box-shadow: 0 1px 2px rgb(15 17 9 / 0.05);
+}
+
+[data-theme='light'] .lab-card:hover {
+  border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line-strong));
+  box-shadow: 0 12px 26px -16px rgb(15 17 9 / 0.28), 0 1px 2px rgb(15 17 9 / 0.06);
+}
+
+[data-theme='light'] .lab-banner {
+  background-image: radial-gradient(
+    120px 80px at 50% 100%,
+    color-mix(in srgb, var(--c-accent) 18%, transparent),
+    transparent 70%
+  );
+}
+
 .lab-card:hover::after {
   opacity: 1;
 }

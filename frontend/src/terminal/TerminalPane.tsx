@@ -49,6 +49,14 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
   const { theme } = useTheme();
   const [activating, setActivating] = useState(false);
   const [activated, setActivated] = useState(false);
+  // Terminal connects only on explicit activation (button or guide Run) — never
+  // auto-attaches on lab open, so no shell/output spam before the student acts.
+  const [terminalOn, setTerminalOn] = useState(false);
+  const pendingRef = useRef<string[]>([]);
+  useEffect(() => {
+    setTerminalOn(false);
+    pendingRef.current = [];
+  }, [sessionId]);
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -100,6 +108,8 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
       const ws = wsRef.current;
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ t: 'input', data: text }));
+      } else if (pendingRef.current.length < 20) {
+        pendingRef.current.push(text); // queued until the socket opens (guide Run clicked early)
       }
     });
 
@@ -132,7 +142,12 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
   }, []);
 
   useEffect(() => {
-    terminalBridge.setRunning(running && Boolean(sessionId));
+    terminalBridge.setRunning(running && terminalOn && Boolean(sessionId));
+    terminalBridge.setActivator(running && sessionId ? () => setTerminalOn(true) : null);
+    return () => terminalBridge.setActivator(null);
+  }, [sessionId, running, terminalOn]);
+
+  useEffect(() => {
 
     function setState(next: WsState) {
       stateRef.current = next;
@@ -195,6 +210,9 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
           setState('connecting');
           const { cols, rows } = termRef.current ?? { cols: 80, rows: 24 };
           ws.send(JSON.stringify({ t: 'resize', cols, rows }));
+          for (const queued of pendingRef.current.splice(0)) {
+            ws.send(JSON.stringify({ t: 'input', data: queued }));
+          }
         };
         ws.onmessage = (event) => {
           let frame: { t: string; data?: string; state?: string; message?: string; code?: number };
@@ -237,7 +255,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
       }
     }
 
-    if (sessionId && running) {
+    if (sessionId && running && terminalOn) {
       retryRef.current = 0;
       authFailRef.current = 0;
       void connect();
@@ -256,7 +274,7 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
       }
       wsRef.current = null;
     };
-  }, [sessionId, running]);
+  }, [sessionId, running, terminalOn]);
 
   async function activate() {
     if (!onActivateServer || activating) return;
@@ -296,6 +314,19 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
         </div>
       )}
       <div className="terminal-surface" ref={hostRef} />
+      {!terminalOn && (
+        <div className="terminal-off">
+          <button
+            className="btn btn-primary"
+            disabled={!running}
+            onClick={() => setTerminalOn(true)}
+            title={running ? 'Connect the terminal to your lab container' : 'Waiting for the environment…'}
+          >
+            {running ? 'Activate Terminal' : 'Waiting for environment…'}
+          </button>
+          <span className="terminal-off-note">Terminal starts only when you activate it.</span>
+        </div>
+      )}
     </div>
   );
 }
