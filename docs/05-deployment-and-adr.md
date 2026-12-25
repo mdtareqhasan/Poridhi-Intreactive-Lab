@@ -2,20 +2,25 @@
 
 ## Isolation contract (§12.1)
 
-New directory `/opt/puku-labs/`, own Compose project `puku-labs`, own network `puku-net`. No edits to
-existing containers, networks, ports or nginx blocks — the only addition is one new nginx server block
-for `labs.kubijatra.com`. Rollback = remove the compose project and that block.
+New directory `/opt/puku-labs/`, own Compose project `puku-labs`, own networks `puku-net`,
+`puku-lab-net` and `puku-docker-net`. No edits to existing containers, networks, ports or nginx
+blocks — the only addition is one new nginx server block for `labs.kubijatra.com`. Rollback =
+remove the compose project and that block.
 
-`puku-net` is created **internal**, once, before the first `up`:
+Created once, before the first `up`:
 
 ```
-docker network create --internal puku-net
-docker network inspect puku-net --format '{{.Internal}}'   # must print true
+docker network create puku-net                              # egress: frontend <-> backend
+docker network create --internal puku-lab-net               # no egress: linux-basic labs
+docker network create puku-docker-net                       # egress: docker-basic (DinD) labs
+docker network inspect puku-lab-net --format '{{.Internal}}'  # must print true
 ```
 
-The internal flag is what gives lab containers no outbound egress (§9.2). `docker-compose.yml`
-declares the network as `external: true`, and the `linux-basic` profile attaches lab containers via
-`LAB_NETWORK=puku-net`.
+The internal flag belongs on **`puku-lab-net`**, the network `linux-basic` lab containers join
+(`LAB_NETWORK=puku-lab-net`) — that is what gives them no outbound egress (§9.2).
+`docker-compose.yml` declares `puku-net` and `puku-lab-net` as `external: true`. `puku-net` must
+stay non-internal: the backend lives on it and needs outbound access for GitHub archive imports
+and AI provider calls, so making it internal would silently break both.
 
 ## Ports (§12.2)
 
@@ -24,7 +29,7 @@ declares the network as `external: true`, and the `linux-basic` profile attaches
 | Frontend | `127.0.0.1:15174` |
 | Backend | `127.0.0.1:18081` |
 | Database | SQLite file in the `puku-data` volume |
-| Lab containers | no published ports (internal `puku-net` only) |
+| Lab containers | no published ports (internal `puku-lab-net` only) |
 
 ## Resource budget (§12.3)
 
@@ -48,7 +53,7 @@ tarball. Structured logs to stdout. Healthchecks on both containers (`/healthz`,
 other projects on this host. Prune only Puku-owned profile images, by explicit name/tag.
 
 Server-side `.env` (`chmod 600`) keys that matter: `SESSION_SECRET` (cookie-signing secret, random —
-the name is `SESSION_SECRET`, not `SECRET_KEY`), `LAB_NETWORK=puku-net`, `LAB_IMAGE=puku-linux-basic:dev`,
+the name is `SESSION_SECRET`, not `SECRET_KEY`), `LAB_NETWORK=puku-lab-net`, `LAB_IMAGE=puku-linux-basic:dev`,
 `AI_PROVIDER=local`, and `DEMO_AUTO_LOGIN` left empty on the VPS.
 
 `ADMIN_EMAIL` + `ADMIN_PASSWORD` seed one `admin` user on first start (empty = skip). Lab content
