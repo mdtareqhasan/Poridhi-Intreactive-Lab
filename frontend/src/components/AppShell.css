@@ -75,6 +75,16 @@
   font-weight: 500;
 }
 
+/* Real Puku mark (public/logos/puku.svg) replacing the gradient "P" tile. */
+.brand-logo-img {
+  width: 17px;
+  height: 21px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  object-fit: contain;
+}
+
 .brand-logo {
   width: 86px;
   height: 14px;

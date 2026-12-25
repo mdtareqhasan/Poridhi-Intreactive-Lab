@@ -74,7 +74,10 @@ export function LoginCard({ onDone }: { onDone: () => void }) {
           gap: 12,
         }}
       >
-        <h2 style={{ margin: 0, fontSize: 18 }}>Sign in to Puku Labs</h2>
+        <h2 style={{ margin: 0, fontSize: 18, display: 'flex', alignItems: 'center', gap: 9 }}>
+          <img src="/logos/puku.svg" alt="" width={16} height={20} />
+          Sign in to Puku Labs
+        </h2>
         <p style={{ margin: 0, color: 'var(--c-ink-3)', fontSize: 13 }}>
           Demo auth (§6.3) — use the demo account prefilled below, or register your own.
         </p>
