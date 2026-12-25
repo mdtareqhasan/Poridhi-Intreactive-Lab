@@ -583,3 +583,24 @@
 .details-steps li:last-child {
   border-bottom: none;
 }
+
+/* Sidebar module link now shows the real lab title, truncated to one line. */
+.module-link-title {
+  min-width: 0;
+  flex: 1;
+}
+.module-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.module-link-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.module-link .mono {
+  flex: none;
+}

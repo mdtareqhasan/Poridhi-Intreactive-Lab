@@ -14,6 +14,7 @@ export function ModulePage() {
   const [data, setData] = useState<LabGroupModule | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [done, setDone] = useState<Record<string, boolean>>({});
 
   const view = params.get('state') === 'canvas' ? 'canvas' : 'grid';
 
@@ -26,6 +27,20 @@ export function ModulePage() {
       .catch((e: Error) => setError(e.message));
   }, [group, module]);
 
+  // Which labs of this module the signed-in student has finished, from their progress.
+  useEffect(() => {
+    api
+      .get<{ labs?: Array<{ labId?: string; status?: string }> }>('/progress')
+      .then((res) => {
+        const map: Record<string, boolean> = {};
+        for (const row of res.labs ?? []) {
+          if (row.labId) map[row.labId] = row.status === 'completed';
+        }
+        setDone(map);
+      })
+      .catch(() => setDone({}));
+  }, []);
+
   const labs = useMemo(() => {
     const all = data?.labs ?? [];
     const q = query.trim().toLowerCase();
@@ -33,6 +48,7 @@ export function ModulePage() {
   }, [data, query]);
 
   const total = data?.labs.length ?? 0;
+  const completed = (data?.labs ?? []).filter((l) => done[l.id]).length;
   const minutes = (data?.labs ?? []).reduce((sum, l) => sum + l.durationMin, 0);
   const budget = total * 40;
 
@@ -73,9 +89,9 @@ export function ModulePage() {
       <div className="meta-row">
         <span>{total} labs</span>
         <span className="bar" aria-hidden="true">
-          <i style={{ width: total ? '0%' : '0%' }} />
+          <i style={{ width: `${total ? Math.round((completed / total) * 100) : 0}%` }} />
         </span>
-        <span>0 of {total} labs</span>
+        <span>{completed} of {total} labs</span>
         <span className="machine">
           <Icon name="clock" size={14} />
           {Math.max(0, budget - Math.round(minutes / 60))}h of {budget}h machine time left
@@ -128,18 +144,20 @@ export function ModulePage() {
             <ModuleLogo name={logoKey(group, module)} size={15} className="title-logo" />
             Puku Lab — {module.replace('-', ' ')}
           </div>
-          <div className="module-progress">0/{total} completed</div>
-          {(data?.labs ?? []).slice(0, 6).map((lab) => (
-            <Link key={lab.id} className="module-link" to={`/app/labs/${lab.id}`}>
-              <span className="with-logo">
+          <div className="module-progress">
+            {completed}/{total} completed
+          </div>
+          {(data?.labs ?? []).map((lab) => (
+            <Link key={lab.id} className="module-link" to={`/app/labs/${lab.id}`} title={lab.title}>
+              <span className="with-logo module-link-title">
                 <ModuleLogo
                   name={logoKey(lab.category, lab.module, lab.title)}
                   size={13}
                   className="title-logo"
                 />
-                {lab.wordmark}
+                <span className="module-link-title-text">{lab.title}</span>
               </span>
-              <span className="mono">{lab.durationMin}m</span>
+              <span className="mono">{done[lab.id] ? 'done' : `${lab.durationMin}m`}</span>
             </Link>
           ))}
         </aside>

@@ -74,6 +74,7 @@ export function AdminPage() {
   const [ghLevel, setGhLevel] = useState('');
   const [ghDuration, setGhDuration] = useState('');
   const [ghOrder, setGhOrder] = useState('');
+  const [ghTitle, setGhTitle] = useState('');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghResult, setGhResult] = useState<GitHubImportResult | null>(null);
   const [editingModule, setEditingModule] = useState<string | null>(null);
@@ -505,6 +506,7 @@ export function AdminPage() {
         category,
         module: moduleName || null,
         profile: ghProfile,
+        title: ghTitle.trim() || null,
         level: ghLevel || null,
         durationMin: ghDuration.trim() === '' ? null : Number(ghDuration),
         order: ghOrder.trim() === '' ? null : Number(ghOrder),
@@ -710,6 +712,14 @@ export function AdminPage() {
                   placeholder="e.g. 30"
                 />
               </label>
+              <label className="admin-field">
+                <span>Lab title <em>shown on the card</em></span>
+                <input
+                  value={ghTitle}
+                  onChange={(e) => setGhTitle(e.target.value)}
+                  placeholder="From the document heading"
+                />
+              </label>
             </div>
             <div className="admin-actions-row">
               <button type="button" className="btn" disabled={ghBusy || !ghUrl.trim()} onClick={() => void runGitHubImport(true)}>
@@ -807,7 +817,7 @@ export function AdminPage() {
                 <input value={impLabId} onChange={(e) => setImpLabId(e.target.value)} placeholder="my-networking-lab" />
               </label>
               <label className="admin-field">
-                <span>Title override <em>optional</em></span>
+                <span>Lab title <em>shown on the card</em></span>
                 <input value={impTitle} onChange={(e) => setImpTitle(e.target.value)} placeholder="From the # heading" />
               </label>
               <label className="admin-field">
