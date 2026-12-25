@@ -282,7 +282,46 @@ def test_import_endpoint_reports_bad_url(client, author_client):
     assert "GitHub" in resp.json()["detail"]
 
 
+def test_import_without_a_token_uses_the_archive_not_the_rate_limited_api(client, monkeypatch):
+    """Anonymous imports must not burn REST quota: the tarball transport is used."""
+    from app.db import SessionLocal
+
+    used: dict[str, object] = {}
+
+    def fake_tarball(owner, repo, ref, token=None, timeout=120.0):
+        used.setdefault("archives", []).append((owner, repo, ref))
+        client = FakeGitHub(repo_files())
+        client.is_archive = True
+        return client
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("GitHubClient must not be used when there is no token")
+
+    monkeypatch.setattr("app.content.github_import.TarballClient", fake_tarball)
+    monkeypatch.setattr("app.content.github_import.GitHubClient", boom)
+    monkeypatch.setattr("app.content.github_import._default_branch", lambda *a, **k: "trunk")
+
+    db = SessionLocal()
+    try:
+        result = github_import.import_from_github(
+            db, url="acme/labs", user_id="author-1", dry_run=True, limit=1
+        )
+        assert result["count"] == 1
+        # No branch in the URL: the default branch is resolved and the archive is
+        # re-opened against it (the first client only guessed "main").
+        assert used["archives"][-1] == ("acme", "labs", "trunk")
+    finally:
+        db.close()
+
+
 def test_import_endpoint_dry_run_over_http(client, author_client, monkeypatch):
+    # Without a token the endpoint reads the repo through the source archive; stub that
+    # transport so the test never touches the network.
+    monkeypatch.setattr(
+        "app.content.github_import.TarballClient",
+        lambda owner, repo, ref, token=None, timeout=120.0: FakeGitHub(repo_files()),
+    )
+    monkeypatch.setattr("app.content.github_import._default_branch", lambda *a, **k: "main")
     monkeypatch.setattr(
         "app.content.github_import.GitHubClient", lambda token=None: FakeGitHub(repo_files())
     )

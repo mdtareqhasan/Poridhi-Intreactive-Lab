@@ -13,7 +13,9 @@ lab documents that an author still reviews and publishes.
 from __future__ import annotations
 
 import base64
+import io
 import re
+import tarfile
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import quote
@@ -28,12 +30,14 @@ from ..models import LabDocument
 from ..services import documents
 
 GITHUB_API = "https://api.github.com"
+GITHUB_CODELOAD = "https://codeload.github.com"
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
 MAX_REPO_FILES = 4000
 MAX_DOWNLOAD_FILES = 800
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_MARKDOWN_LABS = 200
 MAX_DEPTH = 8
+MAX_TARBALL_BYTES = 120 * 1024 * 1024
 
 
 class GitHubImportError(Exception):
@@ -103,6 +107,25 @@ def _clean_folder(value: str | None) -> str | None:
         return None
     cleaned = value.replace("\\", "/").strip().strip("/")
     return cleaned or None
+
+
+def _default_branch(owner: str, repo: str, token: str | None = None) -> str | None:
+    """Ask the API (one request) which branch is the default; None when unknown."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "puku-labs-importer"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        response = httpx.get(f"{GITHUB_API}/repos/{owner}/{repo}", headers=headers, timeout=10.0)
+    except httpx.HTTPError:  # pragma: no cover - network failure path
+        return None
+    if response.status_code >= 400:
+        return None
+    try:
+        payload = response.json()
+    except ValueError:  # pragma: no cover - malformed payload
+        return None
+    branch = payload.get("default_branch")
+    return branch if isinstance(branch, str) and branch else None
 
 
 class GitHubClient:
@@ -191,6 +214,105 @@ class GitHubClient:
         if payload.get("encoding") != "base64":
             raise GitHubImportError(f"Unexpected blob encoding for {sha[:10]}")
         return base64.b64decode(payload.get("content") or "")
+
+
+class TarballClient:
+    """Reads a repo through its source archive instead of the REST API.
+
+    Anonymous REST access is limited to 60 requests an hour while one import needs
+    several, which is what made the panel fail with "rate limit exceeded". The
+    archive from codeload is not rate limited and costs a single request, so it is
+    used whenever no GITHUB_TOKEN is configured. Same interface as GitHubClient.
+    """
+
+    is_archive = True
+
+    def __init__(self, owner: str, repo: str, ref: str, token: str | None = None, timeout: float = 120.0) -> None:
+        self._owner = owner
+        self._repo = repo
+        self._ref = ref
+        self._token = token
+        self._timeout = timeout
+        self._client = httpx.Client(timeout=timeout, follow_redirects=True)
+        self._files: dict[str, bytes] | None = None
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> "TarballClient":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def repo_meta(self, owner: str, repo: str) -> dict[str, Any]:
+        return {"default_branch": self._ref}
+
+    def branches(self, owner: str, repo: str) -> list[str]:
+        return [self._ref]
+
+    def resolve_ref(self, owner: str, repo: str, ref: str | None) -> str:
+        return ref or self._ref
+
+    def _load(self) -> dict[str, bytes]:
+        if self._files is not None:
+            return self._files
+        url = f"{GITHUB_CODELOAD}/{self._owner}/{self._repo}/tar.gz/{quote(self._ref, safe='')}"
+        headers = {"User-Agent": "puku-labs-importer"}
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        try:
+            with self._client.stream("GET", url, headers=headers) as response:
+                if response.status_code == 404:
+                    raise GitHubImportError(
+                        "Repository, branch or folder not found (404) — check the URL and its visibility."
+                    )
+                if response.status_code >= 400:
+                    raise GitHubImportError(f"GitHub error {response.status_code} while downloading the archive.")
+                buffer = bytearray()
+                for chunk in response.iter_bytes():
+                    buffer.extend(chunk)
+                    if len(buffer) > MAX_TARBALL_BYTES:
+                        raise GitHubImportError("That repository archive is too large to import.")
+        except httpx.HTTPError as exc:  # pragma: no cover - network failure path
+            raise GitHubImportError(f"Could not reach GitHub: {exc}") from exc
+        self._files = self._read_archive(bytes(buffer))
+        return self._files
+
+    def _read_archive(self, payload: bytes) -> dict[str, bytes]:
+        files: dict[str, bytes] = {}
+        try:
+            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+                for member in archive.getmembers():
+                    if not member.isfile():
+                        continue
+                    handle = archive.extractfile(member)
+                    if handle is None:
+                        continue
+                    # Every path starts with "<repo>-<ref>/"; drop it so paths are repo-relative.
+                    path = member.name.split("/", 1)[1] if "/" in member.name else member.name
+                    if path:
+                        files[path] = handle.read()
+        except tarfile.TarError as exc:
+            raise GitHubImportError(f"GitHub sent an archive we could not read: {exc}") from exc
+        return files
+
+    def tree(self, owner: str, repo: str, ref: str) -> list[dict[str, Any]]:
+        entries = [
+            {"path": path, "type": "blob", "sha": path, "size": len(data)}
+            for path, data in self._load().items()
+        ]
+        if len(entries) > MAX_REPO_FILES:
+            raise GitHubImportError(
+                f"That repository has {len(entries)} files (limit {MAX_REPO_FILES}) — point at a folder instead."
+            )
+        return entries
+
+    def blob(self, owner: str, repo: str, sha: str) -> bytes:
+        files = self._load()
+        if sha not in files:
+            raise GitHubImportError(f"File {sha} was not found in the repository archive.")
+        return files[sha]
 
 
 # --- discovery ---------------------------------------------------------------
@@ -424,9 +546,24 @@ def import_from_github(
     parsed = parse_repo_url(url, ref, folder)
     folder_clean = _clean_folder(parsed.folder or folder)
     owns_client = client is None
+    effective_token = token or None
     if client is None:
-        client = GitHubClient(token or None)
+        # Without a token the REST API allows only 60 requests an hour and an import
+        # needs several, so the source archive is used instead: it is not rate
+        # limited and costs one request. With a token the API is used (and handles
+        # private repos).
+        if effective_token:
+            client = GitHubClient(effective_token)
+        else:
+            client = TarballClient(parsed.owner, parsed.repo, parsed.ref or "main", token=None)
     try:
+        if getattr(client, "is_archive", False) and not parsed.ref:
+            # The archive URL needs a real branch/tag name, so ask the API for the
+            # default branch when the link did not name one.
+            default = _default_branch(parsed.owner, parsed.repo, effective_token)
+            if default:
+                client.close()
+                client = TarballClient(parsed.owner, parsed.repo, default, token=None)
         resolved_ref = client.resolve_ref(parsed.owner, parsed.repo, parsed.ref)
         entries = client.tree(parsed.owner, parsed.repo, resolved_ref)
         candidates, skipped = discover_labs(entries, folder_clean)
