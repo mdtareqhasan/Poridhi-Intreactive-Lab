@@ -56,6 +56,7 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             return
 
         container_ref = session.container_ref
+        stored_exec = session.pty_exec_id
         if not container_ref:
             await websocket.send_text(
                 json.dumps({"t": "error", "code": 4409, "message": "session has no container"})
@@ -93,7 +94,20 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     exec_id = None
     sock = None
     try:
-        exec_id = await asyncio.to_thread(docker.attach_pty, container_ref, 80, 24)
+        # Re-attach to the session's existing shell when it is still alive: a fresh
+        # `bash` on every reconnect printed another prompt line, so a page left open
+        # slowly filled the terminal with prompts.
+        reusable = stored_exec if await asyncio.to_thread(docker.exec_alive, stored_exec) else None
+        exec_id = reusable or await asyncio.to_thread(docker.attach_pty, container_ref, 80, 24)
+        if reusable is None:
+            db = SessionLocal()
+            try:
+                row = db.get(SessionRow, session_id)
+                if row is not None:
+                    row.pty_exec_id = exec_id
+                    db.commit()
+            finally:
+                db.close()
         sock = await asyncio.to_thread(docker.exec_socket, exec_id)
     except Exception as exc:
         await websocket.send_text(json.dumps({"t": "error", "code": 4500, "message": f"attach failed: {exc}"}))
@@ -101,12 +115,6 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
         return
 
     await websocket.send_text(json.dumps({"t": "state", "state": "running"}))
-    # Prime the surface: an empty PTY emits no prompt until something is typed, which
-    # looks like a dead terminal. A newline makes the shell draw its prompt.
-    try:
-        await asyncio.to_thread(docker.exec_write, sock, b"\n")
-    except Exception:  # pragma: no cover - best effort only
-        log.warning("terminal prompt priming failed", exc_info=True)
 
     async def pump_client() -> None:
         while True:
@@ -171,12 +179,15 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     finally:
         for task in (client_task, pty_task):
             task.cancel()
-        # Release the shell: every reconnect used to leave a /bin/bash behind, and a
-        # pids-limited container ends up refusing to fork a new one.
+        # Keep the shell alive across a reconnect (§6.4: "the PTY persists in the
+        # container"): closing the socket is enough, and the next connect re-attaches to
+        # the same exec via `pty_exec_id`. Killing it here is what made every reconnect
+        # print a fresh prompt and lose the student's `cd`/files.
         try:
-            await asyncio.to_thread(docker.close_exec, container_ref, sock, exec_id)
+            if sock is not None:
+                sock.close()
         except Exception:
-            log.warning("terminal exec cleanup failed", exc_info=True)
+            pass
         # PTY persists in the container (§6.4): a reconnect re-attaches with a new ticket.
         db = SessionLocal()
         try:

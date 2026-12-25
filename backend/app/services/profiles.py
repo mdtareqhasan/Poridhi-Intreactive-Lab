@@ -29,6 +29,9 @@ class EnvironmentProfile:
     workspace_dir: str = "/home/student"
     workdir: str = "/home/student"
     approved: bool = True
+    # Privileged deviation (docker-basic only, see ADR note in docs/18): DinD
+    # needs a privileged container; every other profile keeps the §7.3 baseline.
+    privileged: bool = False
 
 
 PROFILES: dict[str, EnvironmentProfile] = {
@@ -49,6 +52,31 @@ PROFILES: dict[str, EnvironmentProfile] = {
             "/tmp": "rw,size=64m",
             "/run": "rw,size=16m",
         },
+    ),
+    # Docker-in-Docker for the simple Docker labs. Privileged by necessity (the inner
+    # daemon creates container namespaces) — a documented deviation from §7.3, gated to
+    # this profile only, still 1 concurrent session, no host bind-mounts, no published
+    # ports, egress only via the lab network. Image: spikes/Dockerfile.docker-basic
+    # (dockerd with vfs storage + docker compose plugin; entrypoint waits for the daemon).
+    "docker-basic": EnvironmentProfile(
+        id="docker-basic",
+        display_label="docker-in-docker · docker-basic",
+        image=settings.docker_basic_image,
+        user="0:0",
+        capabilities=("terminal", "files", "docker"),
+        ready_probe_argv=("/bin/sh", "-c", "docker info >/dev/null 2>&1 && echo ready"),
+        mem_limit_mb=1536,
+        cpu_limit=1.0,
+        pids_limit=1024,
+        network=settings.lab_network,
+        tmpfs={
+            "/tmp": "rw,size=128m",
+            "/run": "rw,size=64m",
+        },
+        read_only_rootfs=False,
+        workspace_dir="/root",
+        workdir="/root",
+        privileged=True,
     ),
 }
 

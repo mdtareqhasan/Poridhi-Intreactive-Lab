@@ -60,6 +60,9 @@ class SessionRow(Base):
     lab_version: Mapped[str] = mapped_column(String(32), default="1.0.0")
     state: Mapped[str] = mapped_column(String(24), default="requested", index=True)
     container_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # The PTY exec id of the session's shell. Persisting it lets a reconnecting WebSocket
+    # re-attach to the same bash instead of spawning a new one and re-printing a prompt.
+    pty_exec_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     machine: Mapped[str | None] = mapped_column(String(128), nullable=True)
     vm_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)

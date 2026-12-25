@@ -49,6 +49,7 @@ class Settings:
         self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "512"))
         self.lab_network = os.getenv("LAB_NETWORK", "puku-net")
         self.lab_image = os.getenv("LAB_IMAGE", "puku-linux-basic:dev")
+        self.docker_basic_image = os.getenv("DOCKER_BASIC_IMAGE", "puku-docker-basic:dev")
         # Bootstrap admin account created on startup when it does not exist yet.
         # Leave ADMIN_EMAIL empty to disable. ADMIN_PASSWORD is only used for the first seed.
         self.admin_email = os.getenv("ADMIN_EMAIL", "").strip()

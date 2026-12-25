@@ -48,7 +48,7 @@ class ExecResult:
 
 
 def _run_kwargs(profile: EnvironmentProfile) -> dict:
-    return {
+    kwargs = {
         "image": profile.image,
         "command": ["sleep", "infinity"],
         "detach": True,
@@ -69,6 +69,13 @@ def _run_kwargs(profile: EnvironmentProfile) -> dict:
         "publish_all_ports": False,
         "auto_remove": False,
     }
+    if profile.privileged:
+        # docker-basic (DinD) deviation: the inner daemon needs full caps and mounts;
+        # cap_drop/no-new-privileges would break dockerd. Still: no host mounts/ports.
+        kwargs["privileged"] = True
+        kwargs["cap_drop"] = []
+        kwargs["security_opt"] = []
+    return kwargs
 
 
 def create_lab_container(profile: EnvironmentProfile, labels: dict[str, str]) -> str:
@@ -248,6 +255,17 @@ def attach_pty(container_ref: str, cols: int, rows: int):
 
 def exec_socket(exec_id: str):
     return _docker().api.exec_start(exec_id, tty=True, socket=True, demux=False)
+
+
+def exec_alive(exec_id: str | None) -> bool:
+    """Is this PTY exec still running (so a reconnect can re-attach to it)?"""
+    if not exec_id:
+        return False
+    try:
+        inspect = _docker().api.exec_inspect(exec_id) or {}
+        return bool(inspect.get("Running"))
+    except Exception:
+        return False
 
 
 def _raw_socket(sock):

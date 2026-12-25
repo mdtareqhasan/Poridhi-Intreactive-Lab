@@ -68,9 +68,32 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register mappers)
 
     Base.metadata.create_all(engine)
+    _add_missing_columns()
     if settings.database_url.startswith("sqlite"):
         with engine.begin() as conn:
             conn.exec_driver_sql("PRAGMA journal_mode=WAL")
+
+
+# Columns added after the first deployment. `create_all` never alters an existing table,
+# so a DB created by an older image would raise "no such column" on the new code.
+_ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("sessions", "pty_exec_id", "VARCHAR(128)"),
+)
+
+
+def _add_missing_columns() -> None:
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table, column, ddl in _ADDED_COLUMNS:
+            if table not in tables:
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table)}
+            if column in existing:
+                continue
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
 
 
 def get_db() -> Iterator[Session]:
