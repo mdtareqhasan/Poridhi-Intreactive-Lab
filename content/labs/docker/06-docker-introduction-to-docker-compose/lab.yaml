@@ -18,23 +18,23 @@ steps:
   title: Introduction
   checks: []
   blocks:
+  - type: text
+    md: In this session we will learn the basics of `Docker Compose` and how to manage multi-container applications easily.
   - type: diagram
     image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-1-introduction.svg
     alt: 'Animated diagram for “Introduction” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
-  - type: text
-    md: In this session we will learn the basics of `Docker Compose` and how to manage multi-container applications easily.
-  - type: image
-    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-1.png
-    alt: Original screenshot from the Introduction to Docker Compose lab (image-1.png), preserved from the source lab.
 - id: step-2-multi-container-applications
   title: Multi-Container Applications
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-2-multi-container-applications.svg
-    alt: 'Animated diagram for “Multi-Container Applications” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
+  - type: heading
+    level: 4
+    text: What are Multi-Container Applications?
   - type: text
     md: Modern cloud-native applications are often composed of multiple smaller services that work together to form a complete application.
+  - type: image
+    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-1.png
+    alt: alt text
   - type: text
     md: 'This is known as the microservices pattern. These could include:'
   - type: list
@@ -44,31 +44,40 @@ steps:
     - Authentication service
   - type: text
     md: and so on.
+  - type: heading
+    level: 4
+    text: 'Challenges with Microservices:'
   - type: text
     md: Managing and deploying multiple microservices can be complex and cumbersome, requiring careful orchestration of each service.
+  - type: diagram
+    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-2-multi-container-applications.svg
+    alt: 'Animated diagram for “Multi-Container Applications” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
 - id: step-3-what-is-docker-compose
   title: What is Docker Compose?
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-3-what-is-docker-compose.svg
-    alt: 'Animated diagram for “What is Docker Compose?” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
   - type: text
     md: Docker Compose is a tool that allows you to define and manage multi-container Docker applications. It uses a declarative configuration file, typically in YAML format, to specify the services, networks, and volumes required for the application.
+  - type: heading
+    level: 4
+    text: 'Benefits of Docker Compose:'
   - type: list
     items:
     - Simplifies the orchestration of multi-container applications.
     - Allows for a single configuration file to define and manage all services.
     - Integrates with version control systems for better management.
+  - type: diagram
+    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-3-what-is-docker-compose.svg
+    alt: 'Animated diagram for “What is Docker Compose?” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
 - id: step-4-basic-docker-compose-commands
   title: Basic Docker Compose Commands
   checks: []
   blocks:
+  - type: text
+    md: '**Check Installation:**'
   - type: diagram
     image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-4-basic-docker-compose-commands.svg
     alt: 'Animated diagram for “Basic Docker Compose Commands” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: docker compose version.'
-  - type: text
-    md: '**Check Installation:**'
   - type: command
     lang: bash
     code: docker compose version
@@ -87,25 +96,10 @@ steps:
   - type: command
     lang: bash
     code: docker compose ps
-  - type: image
-    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-5.png
-    alt: Original screenshot from the Introduction to Docker Compose lab (image-5.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-2.png
-    alt: Original screenshot from the Introduction to Docker Compose lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-3.png
-    alt: Original screenshot from the Introduction to Docker Compose lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-4.png
-    alt: Original screenshot from the Introduction to Docker Compose lab (image-4.png), preserved from the source lab.
 - id: step-5-simple-docker-compose-example
   title: Simple Docker Compose Example
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-5-simple-docker-compose-example.svg
-    alt: 'Animated diagram for “Simple Docker Compose Example” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: mkdir myapp.'
   - type: text
     md: Let's create a basic Docker Compose setup with a `web` server using ` nginx:alpine` image and a `redis` service using `redis:alpine` image.
   - type: heading
@@ -113,6 +107,9 @@ steps:
     text: 'Step 1: Create a Directory'
   - type: text
     md: Create a directory for your project.
+  - type: diagram
+    image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-5-simple-docker-compose-example.svg
+    alt: 'Animated diagram for “Simple Docker Compose Example” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: mkdir myapp.'
   - type: command
     lang: bash
     code: 'mkdir myapp
@@ -128,6 +125,9 @@ steps:
     code: "version: '3.8'\n\nservices:\n  web:\n    image: nginx:alpine\n    ports:\n      - \"80:80\"\n  redis:\n    image: redis:alpine"
   - type: text
     md: 'This file defines two services: a web server (nginx) and a Redis server.'
+  - type: image
+    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-5.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 3: Start the Application'
@@ -140,6 +140,9 @@ steps:
     md: You should see output indicating the services are starting.
   - type: text
     md: 'Expected output:'
+  - type: image
+    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-2.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 4: Verify the Setup'
@@ -152,6 +155,9 @@ steps:
     md: You should see the default Nginx welcome page.
   - type: text
     md: 'Expected output:'
+  - type: image
+    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 5: View Status'
@@ -162,6 +168,9 @@ steps:
     code: docker compose ps
   - type: text
     md: 'Expected output:'
+  - type: image
+    image: /labs/docker/docker-introduction-to-docker-compose/images/original/image-4.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 6: Stop the Application'
@@ -174,8 +183,8 @@ steps:
   title: Conclusion
   checks: []
   blocks:
+  - type: text
+    md: You have learned the basics of Docker Compose, created a simple multi-container application, and practiced using basic commands. This knowledge will help you manage more complex applications in the future.
   - type: diagram
     image: /labs/docker/docker-introduction-to-docker-compose/images/animated/step-6-conclusion.svg
     alt: 'Animated recap diagram for “Introduction to Docker Compose”: Introduction → Multi-Container Applications → What is Docker Compose? → Basic Docker Compose Commands.'
-  - type: text
-    md: You have learned the basics of Docker Compose, created a simple multi-container application, and practiced using basic commands. This knowledge will help you manage more complex applications in the future.

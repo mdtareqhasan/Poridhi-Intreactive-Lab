@@ -29,12 +29,6 @@ steps:
     - '`kubectl` (Kubernetes CLI) installed.'
     - Docker installed (if you want to build or customize the container image).
     - Basic knowledge of Kubernetes and AWS services.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-16.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-16.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-17.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-17.png), preserved from the source lab.
 - id: step-3-task-description
   title: Task Description
   checks: []
@@ -45,6 +39,9 @@ steps:
     md: 'Set up the necessary AWS infrastructure, including IAM roles, VPC, subnets, and security groups.
 
       Deploy an Amazon EKS cluster and configure it for your application.'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-16.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/animated/app-flow.svg
     alt: Browser reaches Pac-Man pods through the LoadBalancer EXTERNAL-IP inside the pac-man namespace.
@@ -52,25 +49,13 @@ steps:
     md: 'Deploy the Pac-Man application to the EKS cluster using Kubernetes manifests.
 
       Expose the application using Kubernetes services.'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-17.png
+    alt: alt text
   - type: text
     md: 'Scale the application to handle varying traffic loads.
 
       Test and verify that the application is working as expected.'
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-1.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-3.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-2.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-5.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-5.png), preserved from the source lab.
 - id: step-4-step-1-setup-vpc-for-eks-cluster
   title: 'Step 1: Setup VPC for EKS Cluster'
   checks: []
@@ -84,6 +69,9 @@ steps:
     - Choose **Create VPC** > **VPC Only**.
     - Enter a name, e.g., `my-vpc`.
     - Set CIDR block (e.g., `10.0.0.0/16`).
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image.png
+    alt: alt text
   - type: heading
     level: 3
     text: Create subnets
@@ -96,6 +84,9 @@ steps:
     - 'Name: `my-subnet-1`'
     - 'CIDR: `10.0.1.0/24`'
     - 'Availability zone: `ap-southeast-1a`'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-1.png
+    alt: alt text
   - type: text
     md: 'Similarly create another one:'
   - type: list
@@ -106,6 +97,9 @@ steps:
   - type: list
     items:
     - For each subnet go to **Edit subnet settings** and enable `Auto-assign IP`.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: Create Internet Gateway and Route Table
@@ -116,29 +110,14 @@ steps:
     - 'Name: `my-rt`'
     - Associate the public subnets with a route table
     - Add route route to the internet gateway.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-2.png
+    alt: alt text
   - type: text
     md: 'Here is our expected resource-map of the VPC:'
   - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-4.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-6.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-6.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-7.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-7.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-8.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-8.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-9.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-9.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-10.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-10.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-15.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-15.png), preserved from the source lab.
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-5.png
+    alt: alt text
 - id: step-5-step-2-create-and-configure-the-eks
   title: '**Step 2: Create and Configure the EKS Cluster**'
   checks: []
@@ -165,6 +144,9 @@ steps:
     - '`AmazonEC2ContainerRegistryReadOnly`'
     - '`AmazonEKS_CNI_Policy`'
     - Name the role **`eks-worker-node-role`** and click **Create Role**.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-4.png
+    alt: alt text
   - type: heading
     level: 3
     text: Create the EKS Cluster
@@ -174,13 +156,22 @@ steps:
     - Enter the **Cluster name** (e.g., `pac-man-cluster`).
     - Select the **Version** (latest stable version).
     - Choose the **Role name** created for the EKS cluster (`eks-cluster-role`).
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-6.png
+    alt: alt text
   - type: list
     items:
     - Select **VPC** and **Subnets** created in the previous step.
     - Leave the `default` security group.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-7.png
+    alt: alt text
   - type: list
     items:
     - Click **Create**.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-8.png
+    alt: alt text
   - type: text
     md: '**Note:** It can take a few minutes for the cluster to be created. Wait till the status is `Active`.'
   - type: heading
@@ -193,13 +184,22 @@ steps:
     - Select the **Node IAM role** created earlier (`eks-worker-node-role`).
     - 'Configure the **Compute and Scaling** settings:'
     - '**Instance Type**: Choose your desired instance type (e.g., `t3.medium`).'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-9.png
+    alt: alt text
   - type: list
     items:
     - '**Scaling configuration**: Set the desired, minimum, and maximum number of nodes.'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-10.png
+    alt: alt text
   - type: list
     items:
     - Select **Subnets** for the worker nodes.
     - Click **Create**.
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-15.png
+    alt: alt text
   - type: text
     md: Wait till the status of the node group is `Active`.
 - id: step-6-step-3-update-kubeconfig-to-connect
@@ -230,12 +230,6 @@ steps:
     code: '   kubectl get nodes'
   - type: text
     md: You should see the worker nodes in a "Ready" state.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-11.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-11.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-12.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-12.png), preserved from the source lab.
 - id: step-7-step-4-deploy-the-application-to-the
   title: Step 4:Deploy the Application to the EKS Cluster
   checks: []
@@ -266,6 +260,9 @@ steps:
   - type: diagram
     image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/animated/manifest-anatomy.svg
     alt: One manifest file with Deployment (1 replica, uzyexe/pacman) and LoadBalancer Service (80 to 80) applied together.
+  - type: heading
+    level: 4
+    text: 'Save the file and apply it:'
   - type: command
     lang: bash
     code: kubectl apply -f pacman-deploy.yaml
@@ -280,6 +277,9 @@ steps:
   - type: command
     lang: bash
     code: kubectl get all -n pac-man
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-11.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/animated/verify-all.svg
     alt: kubectl get all -n pac-man shows pod and deployment Running and the service EXTERNAL-IP to open.
@@ -291,11 +291,8 @@ steps:
   - type: text
     md: Open a browser and navigate to the **EXTERNAL-IP** of the `pacman-app` service and Verify that the Pac-Man game is loading and playable.
   - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-13.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-13.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-14.png
-    alt: Original screenshot from the Deploying an EKS Cluster and Pac-Man Web Application lab (image-14.png), preserved from the source lab.
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-12.png
+    alt: alt text
 - id: step-8-step-5-scale-the-kubernetes-web-appl
   title: '**Step 5: Scale the Kubernetes Web Application**'
   checks: []
@@ -315,6 +312,9 @@ steps:
   - type: command
     lang: bash
     code: '   kubectl get deployments -n pac-man'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-13.png
+    alt: alt text
   - type: heading
     level: 3
     text: Test the Scaled Application
@@ -339,6 +339,9 @@ steps:
   - type: command
     lang: bash
     code: '   kubectl get deployments -n pac-man'
+  - type: image
+    image: /labs/aws/aws-deploying-an-eks-cluster-and-pac-man-web-app/images/original/image-14.png
+    alt: alt text
   - type: heading
     level: 3
     text: Final Testing

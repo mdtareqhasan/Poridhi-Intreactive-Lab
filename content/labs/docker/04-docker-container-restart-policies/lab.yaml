@@ -18,9 +18,6 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-container-restart-policies/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
   - type: text
     md: It's often a good idea to run containers with a restart policy. This is a basic form of self-healing that allows the local Docker engine to automatically restart failed containers.
   - type: text
@@ -34,22 +31,28 @@ steps:
     - '**on-failure**'
   - type: image
     image: /labs/docker/docker-container-restart-policies/images/original/Restart-policy.PNG
-    alt: Original screenshot from the Docker Container Restart Policies lab (Restart-policy.PNG), preserved from the source lab.
+    alt: alt text
+  - type: diagram
+    image: /labs/docker/docker-container-restart-policies/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-3-always
   title: always
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-container-restart-policies/images/animated/step-2-always.svg
-    alt: 'Animated diagram for “always” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER neversaydie. Action: docker run --name neversaydie -it --restart always alpine sh.'
   - type: text
     md: The `always` policy is the simplest. When a container has this restart policy, Docker will automatically restart the container if it stops or encounters an error.
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image.png
+    alt: alt text
   - type: heading
     level: 3
     text: Demonstration
   - type: list
     items:
     - 'Start a new interactive container with the `--restart always` policy and run a shell process:'
+  - type: diagram
+    image: /labs/docker/docker-container-restart-policies/images/animated/step-2-always.svg
+    alt: 'Animated diagram for “always” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER neversaydie. Action: docker run --name neversaydie -it --restart always alpine sh.'
   - type: command
     lang: sh
     code: '   docker run --name neversaydie -it --restart always alpine sh'
@@ -79,11 +82,17 @@ steps:
     md: The container was created 14 minutes ago but has only been up for 5 seconds. This is because the exit command killed it, and Docker restarted it.
   - type: text
     md: 'You will see a output similar to this:'
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image-out-01.png
+    alt: alt text
   - type: text
     md: Be aware that Docker has restarted the same container and not created a new one. If we inspect it with `docker inspect`, we can see the `restartCount` has been incremented.
   - type: command
     lang: sh
     code: docker inspect neversaydie --format '{{.RestartCount}}'
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image-out-02.png
+    alt: alt text
   - type: text
     md: An interesting feature of the `--restart always` policy is that if we stop a container with `docker stop` and then restart the Docker daemon, the container will be restarted.
   - type: text
@@ -93,30 +102,24 @@ steps:
     - Start a new container with the `--restart always` policy and intentionally stop it with the `docker stop` command.
     - The container will be in the Stopped (Exited) state.
     - Restart the Docker daemon, and the container will be automatically restarted when the daemon comes back up.
-  - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image-out-01.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-out-01.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image-out-02.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-out-02.png), preserved from the source lab.
 - id: step-4-unless-stopped
   title: unless-stopped
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-container-restart-policies/images/animated/step-3-unless-stopped.svg
-    alt: 'Animated diagram for “unless-stopped” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER always. Action: docker run -d --name always --restart always alpine sleep 1d.'
   - type: text
     md: The main difference between the `always` and `unless-stopped` policies is that containers with the `--restart unless-stopped` policy will not be restarted when the daemon restarts if they were in the Stopped (Exited) state.
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image-1.png
+    alt: alt text
   - type: heading
     level: 3
     text: Example
   - type: list
     items:
     - 'Create two new containers:'
+  - type: diagram
+    image: /labs/docker/docker-container-restart-policies/images/animated/step-3-unless-stopped.svg
+    alt: 'Animated diagram for “unless-stopped” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER always. Action: docker run -d --name always --restart always alpine sleep 1d.'
   - type: command
     lang: sh
     code: "   docker run -d --name always --restart always alpine sleep 1d\n   docker run -d --name unless-stopped --restart unless-stopped alpine sleep 1d"
@@ -144,6 +147,9 @@ steps:
     code: '   docker ps -a'
   - type: text
     md: 'we will see output similar like this:'
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image-out-03.png
+    alt: alt text
   - type: list
     items:
     - 'Restart Docker:'
@@ -158,32 +164,29 @@ steps:
     code: '   docker ps -a'
   - type: text
     md: 'we will see output similar like this:'
-  - type: text
-    md: The `always` container has been restarted, but the `unless-stopped` container has not.
-  - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image-1.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image-out-03.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-out-03.png), preserved from the source lab.
   - type: image
     image: /labs/docker/docker-container-restart-policies/images/original/image-out-04.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-out-04.png), preserved from the source lab.
+    alt: alt text
+  - type: text
+    md: The `always` container has been restarted, but the `unless-stopped` container has not.
 - id: step-5-on-failure
   title: on-failure
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-container-restart-policies/images/animated/step-4-on-failure.svg
-    alt: 'Animated diagram for “on-failure” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER on-failure. Action: docker run -d --name on-failure --restart on-failure alpine….'
   - type: text
     md: The `on-failure` policy will restart a container if it exits with a non-zero exit code. It will also restart containers when the Docker daemon restarts, even those that were in the stopped state.
+  - type: image
+    image: /labs/docker/docker-container-restart-policies/images/original/image-2.png
+    alt: alt text
   - type: heading
     level: 3
     text: Demonstration
   - type: list
     items:
     - Use the `docker run` command with the `--restart` option set to on-failure.
+  - type: diagram
+    image: /labs/docker/docker-container-restart-policies/images/animated/step-4-on-failure.svg
+    alt: 'Animated diagram for “on-failure” (Docker Container Restart Policies): components — ACTOR You (CLI); CONTAINER on-failure. Action: docker run -d --name on-failure --restart on-failure alpine….'
   - type: command
     lang: sh
     code: '      docker run -d --name on-failure --restart on-failure alpine sleep 1d'
@@ -194,8 +197,5 @@ steps:
     lang: sh
     code: '      docker inspect on-failure --format ''{{.HostConfig.RestartPolicy}}'''
   - type: image
-    image: /labs/docker/docker-container-restart-policies/images/original/image-2.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-2.png), preserved from the source lab.
-  - type: image
     image: /labs/docker/docker-container-restart-policies/images/original/image-out-05.png
-    alt: Original screenshot from the Docker Container Restart Policies lab (image-out-05.png), preserved from the source lab.
+    alt: alt text

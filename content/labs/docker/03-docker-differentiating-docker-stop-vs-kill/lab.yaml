@@ -18,47 +18,44 @@ steps:
   title: Introduction
   checks: []
   blocks:
+  - type: text
+    md: This lab scenario provides a comprehensive overview of the differences between Docker's `stop` and `kill` commands, including their behavior, use cases, and practical examples. Understanding these differences is crucial for proper container management, especially when ensuring that applications shut down gracefully.
   - type: diagram
     image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-1-introduction.svg
     alt: 'Animated diagram for “Introduction” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
-  - type: text
-    md: This lab scenario provides a comprehensive overview of the differences between Docker's `stop` and `kill` commands, including their behavior, use cases, and practical examples. Understanding these differences is crucial for proper container management, especially when ensuring that applications shut down gracefully.
-  - type: image
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/image.png
-    alt: Original screenshot from the Differentiating Docker `stop` vs `kill` lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/image-1.png
-    alt: Original screenshot from the Differentiating Docker `stop` vs `kill` lab (image-1.png), preserved from the source lab.
 - id: step-2-introduction
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-2-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
   - type: text
     md: 'In Docker, both `stop` and `kill` commands are used to terminate a running container, but they work differently:'
   - type: list
     items:
     - '**`docker stop`**: Sends a `SIGTERM` signal first, allowing the process to clean up before termination. If the process doesn''t terminate within a specified timeout (default 10 seconds), Docker sends a `SIGKILL` signal to forcefully stop the process.'
+  - type: image
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/image.png
+    alt: alt text
   - type: list
     items:
     - '**`docker kill`**: Sends a `SIGKILL` signal immediately, terminating the process without allowing any clean-up.'
   - type: image
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-01.PNG
-    alt: Original screenshot from the Differentiating Docker `stop` vs `kill` lab (stop-kill-01.PNG), preserved from the source lab.
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/image-1.png
+    alt: alt text
+  - type: diagram
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-2-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-3-using-docker-stop
   title: Using `docker stop`
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-3-using-docker-stop.svg
-    alt: 'Animated diagram for “Using `docker stop`” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER graceful-termination. Action: docker run --name graceful-termination -d ubuntu:latest /bi….'
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Handles SIGTERM'
   - type: text
     md: 'Run a container with an Ubuntu image, simulating a process that handles the `SIGTERM` signal:'
+  - type: diagram
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-3-using-docker-stop.svg
+    alt: 'Animated diagram for “Using `docker stop`” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER graceful-termination. Action: docker run --name graceful-termination -d ubuntu:latest /bi….'
   - type: command
     lang: sh
     code: docker run --name graceful-termination -d ubuntu:latest /bin/bash -c "trap 'echo SIGTERM received; exit 0' SIGTERM; while :; do echo 'Running'; sleep 1; done"
@@ -106,6 +103,9 @@ steps:
   - type: command
     lang: sh
     code: docker logs graceful-termination
+  - type: heading
+    level: 4
+    text: Expected Logs
   - type: code
     lang: plaintext
     code: 'Running
@@ -118,20 +118,20 @@ steps:
   - type: text
     md: The logs should show that the process received the `SIGTERM` signal, executed the trap command, printed "SIGTERM received," and exited gracefully.
   - type: image
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-02.PNG
-    alt: Original screenshot from the Differentiating Docker `stop` vs `kill` lab (stop-kill-02.PNG), preserved from the source lab.
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-01.PNG
+    alt: alt text
 - id: step-4-using-docker-kill
   title: Using `docker kill`
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-4-using-docker-kill.svg
-    alt: 'Animated diagram for “Using `docker kill`” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER force-termination. Action: docker run --name force-termination -d ubuntu:latest /bin/b….'
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Would Handle SIGTERM'
   - type: text
     md: 'Run a similar container as before:'
+  - type: diagram
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-4-using-docker-kill.svg
+    alt: 'Animated diagram for “Using `docker kill`” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER force-termination. Action: docker run --name force-termination -d ubuntu:latest /bin/b….'
   - type: command
     lang: sh
     code: docker run --name force-termination -d ubuntu:latest /bin/bash -c "trap 'echo SIGTERM received; exit 0' SIGTERM; while :; do echo 'Running'; sleep 1; done"
@@ -163,13 +163,13 @@ steps:
       Running'
   - type: text
     md: The logs should show continuous "Running" messages without any indication of "SIGTERM received," demonstrating that the process was abruptly terminated by the `SIGKILL` signal.
+  - type: image
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/original/stop-kill-02.PNG
+    alt: alt text
 - id: step-5-summary-of-differences
   title: Summary of Differences
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-5-summary-of-differences.svg
-    alt: 'Animated recap diagram for “Differentiating Docker `stop` vs `kill`”: Introduction → Introduction → Using `docker stop` → Using `docker kill`.'
   - type: list
     items:
     - '**Signal Sent**:'
@@ -187,3 +187,6 @@ steps:
     - '`kill`: Used for forcefully terminating unresponsive containers.'
   - type: text
     md: By examining the container logs, we can clearly see the difference in behavior. The `stop` command allows the application to handle the termination signal, whereas the `kill` command results in immediate termination without any clean-up.
+  - type: diagram
+    image: /labs/docker/docker-differentiating-docker-stop-vs-kill/images/animated/step-5-summary-of-differences.svg
+    alt: 'Animated recap diagram for “Differentiating Docker `stop` vs `kill`”: Introduction → Introduction → Using `docker stop` → Using `docker kill`.'

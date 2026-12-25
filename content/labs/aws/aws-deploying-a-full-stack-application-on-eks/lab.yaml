@@ -17,15 +17,15 @@ steps:
   blocks:
   - type: text
     md: In this lab, you will deploy a full-stack Todo application on Amazon EKS. The application consists of a React frontend, a Flask backend API, and a PostgreSQL database. You will create Kubernetes manifests from scratch, deploy all components to EKS, and expose the application to the internet using a LoadBalancer Service.
-  - type: image
-    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/2.svg
-    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (2.svg), preserved from the source lab.
 - id: step-2-application-architecture
   title: Application Architecture
   checks: []
   blocks:
   - type: text
     md: 'The Todo application follows a simple three-tier architecture:'
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/2.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/three-tier.svg
     alt: Browser through LoadBalancer to React/Nginx frontend, /api proxied to Flask backend, backend reading PostgreSQL over internal ClusterIP.
@@ -88,13 +88,13 @@ steps:
     text: '**PostgreSQL Database**'
   - type: text
     md: Stores todo items with fields for id, title, completed status, and creation timestamp. The backend auto-creates the `todos` table on startup via `db.create_all()`.
-  - type: image
-    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/4.svg
-    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (4.svg), preserved from the source lab.
 - id: step-3-task-description
   title: Task Description
   checks: []
   blocks:
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/4.svg
+    alt: diagram
   - type: text
     md: 'In this hands-on lab, we will do the following tasks:'
   - type: list
@@ -169,13 +169,13 @@ steps:
   - type: command
     lang: bash
     code: '    eksctl version'
-  - type: image
-    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/1.svg
-    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (1.svg), preserved from the source lab.
 - id: step-7-step-4-create-an-amazon-eks-cluster
   title: 'Step 4: Create an Amazon EKS Cluster'
   checks: []
   blocks:
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/1.svg
+    alt: diagram
   - type: text
     md: 'Create a new EKS cluster without a node group:'
   - type: command
@@ -339,9 +339,6 @@ steps:
   - type: command
     lang: bash
     code: kubectl apply -f k8s/backend.yaml
-  - type: image
-    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/3.svg
-    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (3.svg), preserved from the source lab.
 - id: step-14-step-11-deploy-react-frontend
   title: 'Step 11: Deploy React Frontend'
   checks: []
@@ -408,12 +405,12 @@ steps:
   - type: heading
     level: 3
     text: Network Topology
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/3.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/animated/request-lifecycle.svg
     alt: 'One click round trip: React UI to nginx frontend, /api proxy to Flask backend, SQL to PostgreSQL, JSON response back.'
-  - type: image
-    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/image.png
-    alt: Original screenshot from the Deploying a Full-Stack Application on EKS lab (image.png), preserved from the source lab.
 - id: step-15-step-12-verify-the-deployment
   title: 'Step 12: Verify the Deployment'
   checks: []
@@ -437,6 +434,9 @@ steps:
     code: "# Health check\ncurl http://$APP_URL/health\n\n# Create a todo\ncurl -X POST http://$APP_URL/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Learn Kubernetes\"}'\n\n# List todos\ncurl http://$APP_URL/api/todos"
   - type: text
     md: You can also open `http://<APP_URL>` in your browser to access the Todo app UI.
+  - type: image
+    image: /labs/aws/aws-deploying-a-full-stack-application-on-eks/images/original/image.png
+    alt: alt text
 - id: step-16-step-13-test-the-full-application
   title: 'Step 13: Test the Full Application'
   checks: []

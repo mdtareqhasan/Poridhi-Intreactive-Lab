@@ -18,11 +18,11 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: see the step text.'
   - type: text
     md: 'Every file on a Linux system carries a small but powerful set of labels: who owns it, which group it belongs to, and what each category of user is allowed to do with it. Get these right, and you have a system where people can collaborate freely without stepping on each other''s work. Linux gives you three tools to control this. `umask` decides what permissions new files start with. `chmod` changes permissions on files that already exist. `setfacl` goes further, letting you assign different permissions to multiple users and groups on the same file — something the basic model can''t do alone.'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/permission-model.svg
+    alt: alt text
   - type: text
     md: 'By the end of this lab, you will be able to:'
   - type: list
@@ -33,16 +33,13 @@ steps:
     - Use `setfacl` to apply per-user and per-group access control lists
     - Use `getfacl` to verify and audit ACL settings
     - Apply the principle of least privilege in a real multi-team project setup
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/permission-model.svg
-    alt: Original screenshot from the Mastering Linux File Permissions lab (permission-model.svg), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: see the step text.'
 - id: step-2-the-scenario-projectx-at-poridhi-io
   title: 'The Scenario: ProjectX at Poridhi.io'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-2-the-scenario-projectx-at-poridhi-i.svg
-    alt: 'Animated diagram for “The Scenario: ProjectX at Poridhi.io” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: see the step text.'
   - type: text
     md: 'You are a system administrator at `Poridhi.io`. The development team is launching a new project called **ProjectX** with three teams that each need different levels of access:'
   - type: table
@@ -62,19 +59,13 @@ steps:
       - Read-only everywhere, write access only in the tests directory
   - type: text
     md: A single `chmod` assignment can't express three different rules for three different groups on the same directory. By the end of this lab, you will have built this exact setup — correctly and verifiably.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/permissions.svg
-    alt: Original screenshot from the Mastering Linux File Permissions lab (permissions.svg), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/Tools.svg
-    alt: Original screenshot from the Mastering Linux File Permissions lab (Tools.svg), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-2-the-scenario-projectx-at-poridhi-i.svg
+    alt: 'Animated diagram for “The Scenario: ProjectX at Poridhi.io” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: see the step text.'
 - id: step-3-part-1-understanding-the-linux-permi
   title: 'Part 1: Understanding the Linux Permission Model'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-3-part-1-understanding-the-linux-per.svg
-    alt: 'Animated diagram for “Part 1: Understanding the Linux Permission Model” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: -rwxr-xr-- 1 alice dev 4096 Mar 10 09:00 deploy.sh.'
   - type: text
     md: Before touching any commands, let's understand what we're working with.
   - type: heading
@@ -82,16 +73,25 @@ steps:
     text: How Permissions Are Displayed
   - type: text
     md: 'Run `ls -l` on any file and you''ll see a string like this:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-3-part-1-understanding-the-linux-per.svg
+    alt: 'Animated diagram for “Part 1: Understanding the Linux Permission Model” (Mastering Linux File Permissions): components — FILE report.txt; ACTOR Owner; ACTOR Group; ACTOR Others. Action: -rwxr-xr-- 1 alice dev 4096 Mar 10 09:00 deploy.sh.'
   - type: code
     lang: text
     code: -rwxr-xr--  1  alice  dev  4096  Mar 10 09:00  deploy.sh
   - type: text
     md: 'The first 10 characters are the permission string:'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/permissions.svg
+    alt: alt text
   - type: text
     md: 'Each triplet uses three characters: `r` (read), `w` (write), `x` (execute). A `-` means that permission is not granted.'
   - type: heading
     level: 3
     text: The Three Tools and How They Relate
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/Tools.svg
+    alt: alt text
   - type: table
     header:
     - Tool
@@ -109,30 +109,18 @@ steps:
       - Extends permissions beyond the single owner/group model
   - type: text
     md: 'Think of it this way: `umask` is the factory setting, `chmod` is the manual adjustment, and `setfacl` is the fine-tuning that the basic model can''t handle.'
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-1.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-2.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-3.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-3.png), preserved from the source lab.
 - id: step-4-part-2-setting-up-the-environment
   title: 'Part 2: Setting Up the Environment'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-4-part-2-setting-up-the-environment.svg
-    alt: 'Animated diagram for “Part 2: Setting Up the Environment” (Mastering Linux File Permissions): components — FILE bash; ACTOR Owner; ACTOR Group; ACTOR Others. Action: sudo apt update && sudo apt install -y acl.'
   - type: heading
     level: 3
     text: 'Step 1: Install the ACL Package'
   - type: text
     md: '`setfacl` and `getfacl` come from the `acl` package, which may not be installed by default:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-4-part-2-setting-up-the-environment.svg
+    alt: 'Animated diagram for “Part 2: Setting Up the Environment” (Mastering Linux File Permissions): components — FILE bash; ACTOR Owner; ACTOR Group; ACTOR Others. Action: sudo apt update && sudo apt install -y acl.'
   - type: command
     lang: bash
     code: sudo apt update && sudo apt install -y acl
@@ -141,6 +129,9 @@ steps:
   - type: command
     lang: bash
     code: which setfacl getfacl
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 2: Create Groups and Users'
@@ -209,6 +200,9 @@ steps:
       getent group ops
 
       getent group qa'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-1.png
+    alt: alt text
   - type: command
     lang: bash
     code: 'id dev_user1
@@ -216,6 +210,9 @@ steps:
       id ops_user1
 
       id qa_user1'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-2.png
+    alt: alt text
   - type: text
     md: '**Why it matters**: Users can belong to multiple groups, but each file has exactly one group owner. `setfacl` is what lets us break out of that limitation later.'
   - type: heading
@@ -235,27 +232,21 @@ steps:
   - type: command
     lang: bash
     code: ls -lR /home/poridhian/code/projects/ProjectX
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-3.png
+    alt: alt text
   - type: text
     md: The `-p` flag creates all parent directories in one command. We now have four subdirectories, each representing a distinct area of the project with different access requirements.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-4.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-5.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-5.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-6.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-6.png), preserved from the source lab.
 - id: step-5-part-3-default-permissions-with-umas
   title: 'Part 3: Default Permissions with `umask`'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-5-part-3-default-permissions-with-um.svg
-    alt: 'Animated diagram for “Part 3: Default Permissions with `umask`” (Mastering Linux File Permissions): components — FILE testfile; ACTOR Owner; ACTOR Group; ACTOR Others. Action: umask.'
   - type: heading
     level: 3
     text: 'Step 1: Check the Current umask'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-5-part-3-default-permissions-with-um.svg
+    alt: 'Animated diagram for “Part 3: Default Permissions with `umask`” (Mastering Linux File Permissions): components — FILE testfile; ACTOR Owner; ACTOR Group; ACTOR Others. Action: umask.'
   - type: command
     lang: bash
     code: umask
@@ -289,6 +280,9 @@ steps:
     code: 'touch /tmp/testfile
 
       ls -l /tmp/testfile'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-4.png
+    alt: alt text
   - type: text
     md: The file has `rw-r--r--` (644) — exactly what umask 022 produces. Now let's see what a more restrictive umask does.
   - type: heading
@@ -330,11 +324,17 @@ steps:
   - type: command
     lang: bash
     code: source /home/poridhian/code/projects/ProjectX/project_env.sh
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-5.png
+    alt: alt text
   - type: command
     lang: bash
     code: 'touch /tmp/testfile_027
 
       ls -l /tmp/testfile_027'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-6.png
+    alt: alt text
   - type: text
     md: The new file has `rw-r-----` (640) — others have no access at all.
   - type: callout
@@ -342,24 +342,18 @@ steps:
     text: '**Note:** `umask` changes only apply to the current shell session. Team members must `source` (not execute) the script to inherit the setting.'
   - type: text
     md: '**Why it matters**: Setting the right umask means files are born with safe defaults. Without it, every developer would need to manually `chmod` every file they create — and they won''t always remember.'
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-7.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-7.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-8.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-8.png), preserved from the source lab.
 - id: step-6-part-4-setting-base-permissions-with
   title: 'Part 4: Setting Base Permissions with `chmod`'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-6-part-4-setting-base-permissions-wi.svg
-    alt: 'Animated diagram for “Part 4: Setting Base Permissions with `chmod`” (Mastering Linux File Permissions): components — FILE ProjectX; ACTOR Owner; ACTOR Group; ACTOR Others. Action: sudo chown -R dev_user1:dev /home/poridhian/code/projects/…'
   - type: heading
     level: 3
     text: 'Step 1: Set Project Directory Ownership'
   - type: text
     md: 'First, assign the top-level ownership to `dev_user1` with `dev` as the group, since developers need the broadest base access:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-6-part-4-setting-base-permissions-wi.svg
+    alt: 'Animated diagram for “Part 4: Setting Base Permissions with `chmod`” (Mastering Linux File Permissions): components — FILE ProjectX; ACTOR Owner; ACTOR Group; ACTOR Others. Action: sudo chown -R dev_user1:dev /home/poridhian/code/projects/…'
   - type: command
     lang: bash
     code: sudo chown -R dev_user1:dev /home/poridhian/code/projects/ProjectX
@@ -368,6 +362,9 @@ steps:
   - type: command
     lang: bash
     code: ls -la /home/poridhian/code/projects/ProjectX
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-7.png
+    alt: alt text
   - type: text
     md: The `-R` flag applies the change recursively to all files and subdirectories.
   - type: heading
@@ -423,6 +420,9 @@ steps:
   - type: command
     lang: bash
     code: ls -la /home/poridhian/code/projects/ProjectX/
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-8.png
+    alt: alt text
   - type: text
     md: 'You can also use symbolic notation to make targeted changes. For example, to add execute permission for the group on a specific file:'
   - type: command
@@ -442,27 +442,18 @@ steps:
       sudo chmod o=r /home/poridhian/code/projects/ProjectX/docs'
   - type: text
     md: '**Why it matters**: `chmod` with octal notation is fast for setting all three categories at once. Symbolic notation is better when you want to add or remove a single bit without disturbing the rest.'
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-9.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-9.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-10.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-10.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-11.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-11.png), preserved from the source lab.
 - id: step-7-part-5-fine-grained-control-with-set
   title: 'Part 5: Fine-Grained Control with `setfacl`'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-7-part-5-fine-grained-control-with-s.svg
-    alt: 'Animated diagram for “Part 5: Fine-Grained Control with `setfacl`” (Mastering Linux File Permissions): components — FILE src; ACTOR Owner; ACTOR Group; ACTOR Others. Action: setfacl -m u:alice:r file.txt.'
   - type: text
     md: '`chmod` lets you set one group per file. But ProjectX has three groups, each needing different access on the same directories. This is exactly what ACLs are designed for.'
   - type: heading
     level: 3
     text: 'Step 1: Understand the setfacl Syntax'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-7-part-5-fine-grained-control-with-s.svg
+    alt: 'Animated diagram for “Part 5: Fine-Grained Control with `setfacl`” (Mastering Linux File Permissions): components — FILE src; ACTOR Owner; ACTOR Group; ACTOR Others. Action: setfacl -m u:alice:r file.txt.'
   - type: command
     lang: bash
     code: '# Format: setfacl -m [type]:[name]:[permissions] [path]
@@ -534,31 +525,37 @@ steps:
   - type: command
     lang: bash
     code: getfacl /home/poridhian/code/projects/ProjectX/src
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-9.png
+    alt: alt text
   - type: command
     lang: bash
     code: getfacl /home/poridhian/code/projects/ProjectX/config
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-10.png
+    alt: alt text
   - type: command
     lang: bash
     code: getfacl /home/poridhian/code/projects/ProjectX/tests
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-11.png
+    alt: alt text
   - type: text
     md: '`getfacl` shows the full ACL — including both the standard `chmod` permissions and any extended entries added by `setfacl`. When a file has ACL entries beyond the base owner/group/others, `ls -l` marks it with a `+` at the end of the permission string (e.g., `drwxrwx---+`).'
   - type: text
     md: '**Why it matters**: Without ACLs you''d have to pick one group as the file''s group owner, then create nested group hierarchies or shared accounts to work around the limitation. ACLs let you express the real access model — no workarounds needed.'
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-12.png
-    alt: Original screenshot from the Mastering Linux File Permissions lab (image-12.png), preserved from the source lab.
 - id: step-8-part-6-create-test-files-and-verify
   title: 'Part 6: Create Test Files and Verify Access'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-8-part-6-create-test-files-and-verif.svg
-    alt: 'Animated diagram for “Part 6: Create Test Files and Verify Access” (Mastering Linux File Permissions): components — FILE main.c; ACTOR Owner; ACTOR Group; ACTOR Others. Action: echo "// Main application logic" > /home/poridhian/code/pro….'
   - type: heading
     level: 3
     text: 'Step 1: Create Test Files in Each Directory'
   - type: text
     md: 'Now, create files in each directory:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-8-part-6-create-test-files-and-verif.svg
+    alt: 'Animated diagram for “Part 6: Create Test Files and Verify Access” (Mastering Linux File Permissions): components — FILE main.c; ACTOR Owner; ACTOR Group; ACTOR Others. Action: echo "// Main application logic" > /home/poridhian/code/pro….'
   - type: command
     lang: bash
     code: 'echo "// Main application logic" > /home/poridhian/code/projects/ProjectX/src/main.c
@@ -594,6 +591,9 @@ steps:
     code: 'ls -la /home/poridhian/code/projects/ProjectX/src/
 
       ls -la /home/poridhian/code/projects/ProjectX/config/'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/original/image-12.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 2: Test Access as a Developer'
@@ -663,9 +663,6 @@ steps:
   title: Conclusion
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-9-conclusion.svg
-    alt: 'Animated recap diagram for “Mastering Linux File Permissions”: Introduction → The Scenario: ProjectX at Poridhi.io → Part 1: Understanding the Linux Permission Model → Part 2: Setting Up the Environment.'
   - type: text
     md: 'In this lab, we built a real multi-team access control system from scratch. We used three tools in combination — each handling what the others can''t:'
   - type: list
@@ -675,3 +672,6 @@ steps:
     - '`setfacl` added the extra layer that `chmod` alone cannot express — different permissions for multiple groups on the same files'
   - type: text
     md: The pattern here, applying permissions in layers from broad to specific, is the standard approach in any Linux environment where more than one team shares a filesystem.
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-permissions/images/animated/step-9-conclusion.svg
+    alt: 'Animated recap diagram for “Mastering Linux File Permissions”: Introduction → The Scenario: ProjectX at Poridhi.io → Part 1: Understanding the Linux Permission Model → Part 2: Setting Up the Environment.'

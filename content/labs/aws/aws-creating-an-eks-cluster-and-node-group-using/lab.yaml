@@ -17,9 +17,6 @@ steps:
   blocks:
   - type: text
     md: In this lab, you'll manually set up an EKS (Elastic Kubernetes Service) cluster. By the end of this guide, you will have a functional EKS Cluster with a Node Group ready to deploy and manage containerized applications.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image.png), preserved from the source lab.
 - id: step-2-task-description
   title: Task Description
   checks: []
@@ -30,6 +27,9 @@ steps:
     md: 'Set up the necessary AWS infrastructure, including IAM roles, VPC, subnets, and security groups.
 
       Create an Amazon EKS cluster with a Node Group.'
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image.png
+    alt: alt text
 - id: step-3-amazon-eks-cluster
   title: Amazon EKS Cluster
   checks: []
@@ -52,12 +52,6 @@ steps:
     items:
     - AWS CLI installed and configured on your local machine.
     - '`kubectl` (Kubernetes CLI) installed.'
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-7.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-7.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-8.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-8.png), preserved from the source lab.
 - id: step-6-configure-aws-cli
   title: Configure AWS CLI
   checks: []
@@ -69,11 +63,14 @@ steps:
     code: aws configure
   - type: text
     md: This command sets up your AWS CLI with the necessary credentials, region, and output format.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-7.png
+    alt: alt text
   - type: text
     md: You will find the `AWS Access key` and `AWS Seceret Access key` on Lab description page,where you generated the credentials.
   - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-9.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-9.png), preserved from the source lab.
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-8.png
+    alt: alt text
 - id: step-7-installing-kubectl
   title: Installing `kubectl`
   checks: []
@@ -96,20 +93,8 @@ steps:
     lang: sh
     code: kubectl version --client
   - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-1.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-2.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-3.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-4.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-5.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-5.png), preserved from the source lab.
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-9.png
+    alt: alt text
 - id: step-8-step-1-setup-vpc-for-eks-cluster
   title: 'Step 1: Setup VPC for EKS Cluster'
   checks: []
@@ -123,6 +108,9 @@ steps:
     - Choose **Create VPC** > **VPC Only**.
     - Enter a name, e.g., `my-vpc`.
     - Set CIDR block (e.g., `10.0.0.0/16`).
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-1.png
+    alt: alt text
   - type: heading
     level: 3
     text: Create subnets
@@ -135,6 +123,9 @@ steps:
     - 'Name: `my-subnet-1`'
     - 'CIDR: `10.0.1.0/24`'
     - 'Availability zone: `ap-southeast-1a`'
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-2.png
+    alt: alt text
   - type: text
     md: 'Similarly create another one:'
   - type: list
@@ -145,6 +136,9 @@ steps:
   - type: list
     items:
     - For each subnet go to **Edit subnet settings** and enable `Auto-assign IP`.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: Create Internet Gateway and Route Table
@@ -155,41 +149,20 @@ steps:
     - 'Name: `my-rt`'
     - Associate the public subnets with a route table
     - Add route route to the internet gateway.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-4.png
+    alt: alt text
   - type: text
     md: 'Here is our expected resource-map of the VPC:'
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-5.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/vpc-map.svg
     alt: 'VPC resource map: my-vpc 10.0.0.0/16 with two public subnets in ap-southeast-1a and 1b, internet gateway attached, route table sending 0.0.0.0/0 to the gateway, EKS cluster inside.'
   - type: diagram
     image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/route-assoc.svg
     alt: 'Route table association: both public subnets join my-rt, whose 0.0.0.0/0 route points at the internet gateway.'
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-6.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-6.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-10.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-10.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-11.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-11.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-12.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-12.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-13.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-13.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-14.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-14.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-15.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-15.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-16.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-16.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-17.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-17.png), preserved from the source lab.
 - id: step-9-step-2-create-and-configure-the-eks
   title: 'Step 2: Create and Configure the EKS Cluster'
   checks: []
@@ -216,6 +189,9 @@ steps:
     - '`AmazonEC2ContainerRegistryReadOnly`'
     - '`AmazonEKS_CNI_Policy`'
     - Name the role **`eks-worker-node-role`** and click **Create Role**.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-6.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/iam-roles.svg
     alt: 'Two IAM roles: eks-cluster-role trusting EKS with AmazonEKSClusterPolicy, and eks-worker-node-role trusting EC2 with worker, ECR read-only and CNI policies.'
@@ -228,14 +204,23 @@ steps:
     - Enter the **Cluster name** (e.g., `pac-man-cluster`).
     - Select the **Version** (latest stable version).
     - Choose the **Role name** created for the EKS cluster (`eks-cluster-role`).
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-10.png
+    alt: alt text
   - type: list
     items:
     - Select **VPC** and **Subnets** created in the previous step.
     - Leave the `default` security group.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-11.png
+    alt: alt text
   - type: list
     items:
     - Since I don't have any specific requirements at the moment, I'm choosing to skip this step and proceed by clicking the `Next` button.
     - Click **Create**.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-12.png
+    alt: alt text
   - type: text
     md: '**Note:** It can take 10-20 minutes for the cluster to be created. Wait till the status is `Active`.'
   - type: diagram
@@ -249,19 +234,34 @@ steps:
     - In the **EKS Console**, go to your cluster and select **Compute** > **Add Node Group**.
     - Enter a **Node group name** (e.g., `eks-node-group`).
     - Select the **Node IAM role** created earlier (`eks-worker-node-role`).
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-13.png
+    alt: alt text
   - type: list
     items:
     - 'Configure the **Compute and Scaling** settings:'
     - '**Instance Type**: Choose your desired instance type (e.g., `t2.small`).'
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-14.png
+    alt: alt text
   - type: list
     items:
     - '**Scaling configuration**: Set the desired, minimum, and maximum number of nodes.'
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-15.png
+    alt: alt text
   - type: list
     items:
     - Select **Subnets** for the worker nodes.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-16.png
+    alt: alt text
   - type: list
     items:
     - Click **Create**.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-17.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/cluster-nodes.svg
     alt: pac-man-cluster control plane with Active status connected to a node group of two Ready EC2 nodes (t2.small).
@@ -284,9 +284,6 @@ steps:
     code: aws eks --region ap-southeast-1 update-kubeconfig --name poridhi-cluster
   - type: text
     md: This ensures that `kubectl` is correctly configured to communicate with your EKS cluster.
-  - type: image
-    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-18.png
-    alt: Original screenshot from the Creating an EKS Cluster and Node Group Using the AWS Management Console lab (image-18.png), preserved from the source lab.
 - id: step-11-step-4-verify-the-setup
   title: 'Step 4: Verify the Setup'
   checks: []
@@ -298,6 +295,9 @@ steps:
     code: kubectl get nodes
   - type: text
     md: You should see a list of nodes from your node group, confirming that the EKS cluster and node group are successfully set up.
+  - type: image
+    image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/original/image-18.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-creating-an-eks-cluster-and-node-group-using/images/animated/kubeconfig-verify.svg
     alt: Terminal running aws eks update-kubeconfig then kubectl get nodes showing two Ready nodes.

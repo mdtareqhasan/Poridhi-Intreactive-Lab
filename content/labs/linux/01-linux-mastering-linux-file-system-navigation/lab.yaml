@@ -18,37 +18,34 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: see the step text.'
   - type: text
     md: Navigating the Linux file system is a fundamental skill for anyone working with Linux. This lab will guide you through the essential commands for file system navigation, directory management, and file searching. By the end of this lab, you'll have a solid understanding of basic Bash commands and how to use them effectively.
   - type: image
     image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/File-system.svg
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (File-system.svg), preserved from the source lab.
+    alt: alt text
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: see the step text.'
 - id: step-2-prerequisites
   title: Prerequisites
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-2-prerequisites.svg
-    alt: 'Animated diagram for “Prerequisites” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: see the step text.'
   - type: list
     items:
     - A Linux terminal or Windows Subsystem for Linux (WSL)
     - Basic familiarity with using a terminal
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image.png), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-2-prerequisites.svg
+    alt: 'Animated diagram for “Prerequisites” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: see the step text.'
 - id: step-3-lab-setup
   title: Lab Setup
   checks: []
   blocks:
+  - type: text
+    md: 'To get started, set up the practice environment by running the following commands in `Poridhi''s VSCode` terminal:'
   - type: diagram
     image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-3-lab-setup.svg
     alt: 'Animated diagram for “Lab Setup” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: mkdir -p ~/code/lab/projects/website.'
-  - type: text
-    md: 'To get started, set up the practice environment by running the following commands in `Poridhi''s VSCode` terminal:'
   - type: command
     lang: bash
     code: '# Create main directory structure
@@ -72,27 +69,12 @@ steps:
   - type: text
     md: This script creates directories and files that will be used in the exercises.
   - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-1.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-2.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/Find.svg
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (Find.svg), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-3.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-4.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-4.png), preserved from the source lab.
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image.png
+    alt: alt text
 - id: step-4-lab-exercises
   title: Lab Exercises
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-4-lab-exercises.svg
-    alt: 'Animated diagram for “Lab Exercises” (Mastering Linux File System Navigation): components — FILE ~/code/lab; FILE /documents/notes; FILE /root/code; ACTOR You (terminal). Action: pwd.'
   - type: heading
     level: 3
     text: 'Exercise 1: Viewing Your Current Directory with `pwd`'
@@ -100,6 +82,9 @@ steps:
     items:
     - Open `Poridhi's VSCode` terminal.
     - 'Type the following command:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-4-lab-exercises.svg
+    alt: 'Animated diagram for “Lab Exercises” (Mastering Linux File System Navigation): components — FILE ~/code/lab; FILE /documents/notes; FILE /root/code; ACTOR You (terminal). Action: pwd.'
   - type: command
     lang: bash
     code: '   pwd'
@@ -124,6 +109,9 @@ steps:
     code: "    # Go to the projects directory\n    cd projects\n    pwd  # Verify your location\n\n    # Go back one level\n    cd ..\n    pwd  # You should now be in ~/code/lab\n\n    # Navigate to the notes directory using an absolute path\n    cd ~/code/lab/documents/notes\n    pwd  # Verify your location"
   - type: text
     md: '**Explanation**: `cd ..` moves up one level in the directory hierarchy, and absolute paths start from the root (`/`).'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-1.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Exercise 3: Listing Directory Contents with `ls`'
@@ -150,9 +138,15 @@ steps:
     code: '        ls ~/code/lab/projects'
   - type: text
     md: '**Explanation**: The `ls` command lists files and directories. The `-la` option shows hidden files (those starting with `.`) and provides detailed information like permissions, size, and modification date.'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-2.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Exercise 4: Finding Files with `find`'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/Find.svg
+    alt: alt text
   - type: list
     items:
     - 'Return to the lab directory:'
@@ -167,6 +161,9 @@ steps:
     code: "   # Find all .txt files\n   find . -name \"*.txt\"\n\n   # Find all files in the notes directory\n   find ./documents/notes -type f"
   - type: text
     md: '**Explanation**: The `find` command searches for files and directories. The `-name` option specifies a pattern, and `-type f` limits the search to files.'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Exercise 5: Searching File Contents with `grep`'
@@ -179,15 +176,12 @@ steps:
   - type: text
     md: '**Explanation**: The `grep` command (`Global Regular Expression Print`) searches for text patterns within files. The `-r` option enables recursive search through directories.'
   - type: image
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-5.png
-    alt: Original screenshot from the Mastering Linux File System Navigation lab (image-5.png), preserved from the source lab.
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-4.png
+    alt: alt text
 - id: step-5-search-challenge
   title: Search Challenge
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-5-search-challenge.svg
-    alt: 'Animated diagram for “Search Challenge” (Mastering Linux File System Navigation): components — FILE ~/code/lab; ACTOR You (terminal). Action: grep -r "List" ~/code/lab.'
   - type: list
     items:
     - Find all files containing the word "List".
@@ -195,6 +189,9 @@ steps:
     - List all directories (not files) in the lab structure.
   - type: text
     md: '**Solution**:'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-5-search-challenge.svg
+    alt: 'Animated diagram for “Search Challenge” (Mastering Linux File System Navigation): components — FILE ~/code/lab; ACTOR You (terminal). Action: grep -r "List" ~/code/lab.'
   - type: command
     lang: bash
     code: 'grep -r "List" ~/code/lab
@@ -202,25 +199,25 @@ steps:
       find ~/code/lab -name "*.txt"
 
       find ~/code/lab -type d'
+  - type: image
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/original/image-5.png
+    alt: alt text
 - id: step-6-common-issues-and-troubleshooting
   title: Common Issues and Troubleshooting
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-6-common-issues-and-troubleshooting.svg
-    alt: 'Animated diagram for “Common Issues and Troubleshooting” (Mastering Linux File System Navigation): components — NETWORK host interfaces; ENGINE ss / netstat; RESULT connection table. Action: see the step text.'
   - type: list
     items:
     - '**Permission Denied**: Use `ls -la` to check permissions. Modify permissions with `chmod` if necessary.'
     - '**No such file or directory**: Verify the path you entered. Use tab completion to avoid typos.'
     - '**Command not found**: Ensure the command syntax is correct and the required tools are installed.'
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-6-common-issues-and-troubleshooting.svg
+    alt: 'Animated diagram for “Common Issues and Troubleshooting” (Mastering Linux File System Navigation): components — NETWORK host interfaces; ENGINE ss / netstat; RESULT connection table. Action: see the step text.'
 - id: step-7-conclusion
   title: Conclusion
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-7-conclusion.svg
-    alt: 'Animated recap diagram for “Mastering Linux File System Navigation”: Introduction → Prerequisites → Lab Setup → Lab Exercises.'
   - type: text
     md: 'Now that you''ve completed this lab, you should be comfortable with:'
   - type: list
@@ -230,3 +227,6 @@ steps:
     - Listing directory contents with `ls`
     - Finding files using `find`
     - Searching file contents with `grep`
+  - type: diagram
+    image: /labs/linux/linux-mastering-linux-file-system-navigation/images/animated/step-7-conclusion.svg
+    alt: 'Animated recap diagram for “Mastering Linux File System Navigation”: Introduction → Prerequisites → Lab Setup → Lab Exercises.'

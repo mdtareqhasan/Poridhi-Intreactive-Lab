@@ -623,8 +623,8 @@ def process_lab(lab_dir: Path, module: str) -> dict:
             img = str((b or {}).get("image") or "")
             if b.get("type") == "diagram" and ("concept-overview" in img or img.endswith("/new.svg") or re.search(r"/animated/step-\d+-", img)):
                 continue
-            if b.get("type") == "image" and "/images/original/" in img:
-                continue
+            # NOTE: /images/original/ blocks are KEPT — their placement comes from
+            # scripts/resequence_lab_images.py (README order), not this generator.
             if "/labs/" in img:
                 b = dict(b); b["image"] = normalize_img(img)
             kept.append(b)
@@ -640,17 +640,22 @@ def process_lab(lab_dir: Path, module: str) -> dict:
             for dd in (content_anim, public_anim):
                 (dd / fname).write_text(svg, encoding="utf-8")
             block = {"type": "diagram", "image": f"/labs/{module}/{lab_id}/images/animated/{fname}", "alt": alt}
-            pos = 0
-            while pos < len(blocks) and blocks[pos].get("type") == "callout":
-                pos += 1
+            # Concept placement: after the step's intro text, before its first
+            # command/code block (matches scripts/resequence_lab_images.py).
+            pos = next((i for i, b in enumerate(blocks) if b.get("type") in ("command", "code")), None)
+            if pos is None:
+                pos = 0
+                while pos < len(blocks) and blocks[pos].get("type") == "callout":
+                    pos += 1
             blocks.insert(pos, block)
             made += 1
+        # Copy originals into both trees, but do NOT append blocks here: placement
+        # inside the step is owned by scripts/resequence_lab_images.py, which
+        # interleaves them at their original README positions.
         for src in assignments.get(idx, []):
             for dd in (content_orig, public_orig):
                 dd.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dd / src.name)
-            blocks.append({"type": "image", "image": f"/labs/{module}/{lab_id}/images/original/{src.name}",
-                           "alt": f"Original screenshot from the {data['lab'].get('title','')} lab ({src.name}), preserved from the source lab."})
             copied += 1
     for tree in (CONTENT, PUBLIC):
         for stale in ("concept-overview.svg", "new.svg"):

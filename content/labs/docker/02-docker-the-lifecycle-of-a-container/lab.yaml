@@ -18,23 +18,23 @@ steps:
   title: Introduction
   checks: []
   blocks:
+  - type: image
+    image: /labs/docker/docker-the-lifecycle-of-a-container/images/original/container-lifecycle.PNG
+    alt: alt text
+  - type: text
+    md: This document outlines the lifecycle of a Docker container, from creation to deletion, using the example of a container named "percy."
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-1-introduction.svg
     alt: 'Animated diagram for “Introduction” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
-  - type: text
-    md: This document outlines the lifecycle of a Docker container, from creation to deletion, using the example of a container named "percy."
-  - type: image
-    image: /labs/docker/docker-the-lifecycle-of-a-container/images/original/container-lifecycle.PNG
-    alt: Original screenshot from the The Lifecycle of a Container lab (container-lifecycle.PNG), preserved from the source lab.
 - id: step-2-1-creating-and-starting-a-container
   title: 1. Creating and Starting a Container
   checks: []
   blocks:
+  - type: text
+    md: 'To create and start a Docker container, use the `docker run` command. This example names the container "percy" and starts an interactive bash shell within an Ubuntu container:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-2-1-creating-and-starting-a-containe.svg
     alt: 'Animated diagram for “1. Creating and Starting a Container” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER percy. Action: docker run --name percy -it ubuntu:latest /bin/bash.'
-  - type: text
-    md: 'To create and start a Docker container, use the `docker run` command. This example names the container "percy" and starts an interactive bash shell within an Ubuntu container:'
   - type: command
     lang: sh
     code: docker run --name percy -it ubuntu:latest /bin/bash
@@ -43,18 +43,15 @@ steps:
   - type: command
     lang: sh
     code: root@b92ace4338e7:/#
-  - type: image
-    image: /labs/docker/docker-the-lifecycle-of-a-container/images/original/container-01.PNG
-    alt: Original screenshot from the The Lifecycle of a Container lab (container-01.PNG), preserved from the source lab.
 - id: step-3-2-writing-data-to-the-container
   title: 2. Writing Data to the Container
   checks: []
   blocks:
+  - type: text
+    md: 'Within the container, we can write data to the filesystem. The following commands navigate to the `/tmp` directory, create a new file, and verify its contents:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-3-2-writing-data-to-the-container.svg
     alt: 'Animated diagram for “2. Writing Data to the Container” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: cd /tmp.'
-  - type: text
-    md: 'Within the container, we can write data to the filesystem. The following commands navigate to the `/tmp` directory, create a new file, and verify its contents:'
   - type: command
     lang: sh
     code: 'cd /tmp
@@ -72,15 +69,18 @@ steps:
   - type: command
     lang: sh
     code: cat newfile
+  - type: image
+    image: /labs/docker/docker-the-lifecycle-of-a-container/images/original/container-01.PNG
+    alt: alt text
 - id: step-4-3-stopping-the-container
   title: 3. Stopping the Container
   checks: []
   blocks:
+  - type: text
+    md: 'Press Ctrl-PQ to exit the container without killing it. To stop the container, use the `docker stop` command:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-4-3-stopping-the-container.svg
     alt: 'Animated diagram for “3. Stopping the Container” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: docker stop percy.'
-  - type: text
-    md: 'Press Ctrl-PQ to exit the container without killing it. To stop the container, use the `docker stop` command:'
   - type: command
     lang: sh
     code: docker stop percy
@@ -90,11 +90,11 @@ steps:
   title: 4. Listing Containers
   checks: []
   blocks:
+  - type: text
+    md: 'To verify the container''s status, list all running containers:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-5-4-listing-containers.svg
     alt: 'Animated diagram for “4. Listing Containers” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: docker ps.'
-  - type: text
-    md: 'To verify the container''s status, list all running containers:'
   - type: command
     lang: sh
     code: docker ps
@@ -114,11 +114,11 @@ steps:
   title: 5. Restarting the Container
   checks: []
   blocks:
+  - type: text
+    md: 'Restart the stopped container with the `docker start` command:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-6-5-restarting-the-container.svg
     alt: 'Animated diagram for “5. Restarting the Container” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: docker start percy.'
-  - type: text
-    md: 'Restart the stopped container with the `docker start` command:'
   - type: command
     lang: sh
     code: docker start percy
@@ -138,11 +138,11 @@ steps:
   title: 6. Verifying Data Persistence
   checks: []
   blocks:
+  - type: text
+    md: 'Reattach to the container to verify the data persistence:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-7-6-verifying-data-persistence.svg
     alt: 'Animated diagram for “6. Verifying Data Persistence” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: docker exec -it percy bash.'
-  - type: text
-    md: 'Reattach to the container to verify the data persistence:'
   - type: command
     lang: sh
     code: docker exec -it percy bash
@@ -166,11 +166,11 @@ steps:
   title: 7. Deleting the Container
   checks: []
   blocks:
+  - type: text
+    md: 'Press Ctrl-PQ to exit the container without killing it. To delete the container, first stop it if it’s running:'
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-8-7-deleting-the-container.svg
     alt: 'Animated diagram for “7. Deleting the Container” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: docker stop percy.'
-  - type: text
-    md: 'Press Ctrl-PQ to exit the container without killing it. To delete the container, first stop it if it’s running:'
   - type: command
     lang: sh
     code: docker stop percy
@@ -190,8 +190,8 @@ steps:
   title: Conclusion
   checks: []
   blocks:
+  - type: text
+    md: This document outlined the lifecycle of a Docker container through the example of a container named "percy". We covered how to create, start, stop, restart, and delete a container, as well as how to verify data persistence within the container. By following these steps, we can effectively manage Docker containers and understand their lifecycle.
   - type: diagram
     image: /labs/docker/docker-the-lifecycle-of-a-container/images/animated/step-9-conclusion.svg
     alt: 'Animated recap diagram for “The Lifecycle of a Container”: Introduction → 1. Creating and Starting a Container → 2. Writing Data to the Container → 3. Stopping the Container.'
-  - type: text
-    md: This document outlined the lifecycle of a Docker container through the example of a container named "percy". We covered how to create, start, stop, restart, and delete a container, as well as how to verify data persistence within the container. By following these steps, we can effectively manage Docker containers and understand their lifecycle.

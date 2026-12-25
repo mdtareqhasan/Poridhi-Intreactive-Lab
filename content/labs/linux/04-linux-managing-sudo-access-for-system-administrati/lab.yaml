@@ -18,21 +18,18 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
   - type: text
     md: In a production environment, granting root password access to multiple users poses security risks. Instead, privileged users are given sudo access based on their roles. This lab will guide you through creating users with different levels of sudo privileges and configuring restricted administrative access.
   - type: image
     image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/intro.svg
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (intro.svg), preserved from the source lab.
+    alt: alt text
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
 - id: step-2-lab-scenario
   title: Lab Scenario
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-2-lab-scenario.svg
-    alt: 'Animated diagram for “Lab Scenario” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
   - type: text
     md: You are a system administrator tasked with creating and managing users with different sudo privileges. The company's security policy prohibits sharing the root password and requires role-based access for all administrative tasks.
   - type: text
@@ -43,24 +40,24 @@ steps:
     - Set up a `rootuser` user with complete administrative privileges
     - Configure a `serviceop` user with limited permissions to manage only specific services
     - Verify that each user can only perform their authorized tasks
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-2-lab-scenario.svg
+    alt: 'Animated diagram for “Lab Scenario” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
 - id: step-3-what-is-sudo-management
   title: What is `sudo` Management?
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-3-what-is-sudo-management.svg
-    alt: 'Animated diagram for “What is `sudo` Management?” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
   - type: text
     md: Sudo management is a technique to restrict and manage privileged access, using sudo configuration files. Administrators can either use a single configuration file (`/etc/sudoers`), or create multiple per-user configuration files inside the `/etc/sudoers.d` directory.
   - type: text
     md: These files define which users can run specific commands as root. They also include settings like whether a password is needed, which computers or networks can use these rules, and where to log failed login attempts.
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-3-what-is-sudo-management.svg
+    alt: 'Animated diagram for “What is `sudo` Management?” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step text.'
 - id: step-4-what-does-the-sudo-actually-do
   title: What does the `sudo` actually do?
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-4-what-does-the-sudo-actually-do.svg
-    alt: 'Animated diagram for “What does the `sudo` actually do?” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step t…'
   - type: text
     md: 'Adding the `sudo` keyword before a command instructs the operating system to execute it as the root user. Here’s how a typical sudo command is run:'
   - type: list
@@ -70,18 +67,18 @@ steps:
     - If required, ask the user to enter their password.
     - Create a new child process.
     - In that child process, run the command with root privileges.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image.png), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-4-what-does-the-sudo-actually-do.svg
+    alt: 'Animated diagram for “What does the `sudo` actually do?” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step t…'
 - id: step-5-step-1-creating-the-superadmin-group
   title: 'Step 1: Creating the `superadmin` Group and Users'
   checks: []
   blocks:
+  - type: text
+    md: 'First, create the superadmin group:'
   - type: diagram
     image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-5-step-1-creating-the-superadmin-gro.svg
     alt: 'Animated diagram for “Step 1: Creating the `superadmin` Group and Users” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action…'
-  - type: text
-    md: 'First, create the superadmin group:'
   - type: command
     lang: bash
     code: sudo groupadd superadmin
@@ -107,17 +104,20 @@ steps:
   - type: text
     md: Enter and confirm the password when prompted.
   - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/rootuser.svg
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (rootuser.svg), preserved from the source lab.
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image.png
+    alt: alt text
 - id: step-6-step-2-verifying-sudo-permissions
   title: 'Step 2: Verifying Sudo Permissions'
   checks: []
   blocks:
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/rootuser.svg
+    alt: alt text
+  - type: text
+    md: 'Check the `/etc/sudoers` file using `visudo` to ensure that the `superadmin` group has unrestricted sudo access:'
   - type: diagram
     image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-6-step-2-verifying-sudo-permissions.svg
     alt: 'Animated diagram for “Step 2: Verifying Sudo Permissions” (Managing Sudo Access for System Administration): components — FILE sudoers; ACTOR Owner; ACTOR Group; ACTOR Others. Action: sudo visudo.'
-  - type: text
-    md: 'Check the `/etc/sudoers` file using `visudo` to ensure that the `superadmin` group has unrestricted sudo access:'
   - type: command
     lang: bash
     code: sudo visudo
@@ -128,21 +128,18 @@ steps:
     code: '%superadmin ALL=(ALL) ALL'
   - type: text
     md: Save and exit the editor.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-1.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image-1.png), preserved from the source lab.
 - id: step-7-step-3-testing-administrative-access
   title: 'Step 3: Testing Administrative Access'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-7-step-3-testing-administrative-acce.svg
-    alt: 'Animated diagram for “Step 3: Testing Administrative Access” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo su -…'
   - type: heading
     level: 3
     text: Switching to the `rootuser` User
   - type: text
     md: 'From the root account, switch to `rootuser`:'
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-7-step-3-testing-administrative-acce.svg
+    alt: 'Animated diagram for “Step 3: Testing Administrative Access” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo su -…'
   - type: command
     lang: bash
     code: sudo su - rootuser
@@ -151,6 +148,9 @@ steps:
   - type: command
     lang: bash
     code: cat /etc/shadow
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-1.png
+    alt: alt text
   - type: text
     md: 'This will be denied. Now, try using `sudo`:'
   - type: command
@@ -163,21 +163,21 @@ steps:
   - type: command
     lang: bash
     code: exit
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/serviceop.svg
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (serviceop.svg), preserved from the source lab.
 - id: step-8-step-4-configuring-sudo-access-for-a
   title: 'Step 4: Configuring Sudo Access for a Service Operator'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-8-step-4-configuring-sudo-access-for.svg
-    alt: 'Animated diagram for “Step 4: Configuring Sudo Access for a Service Operator” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. A…'
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/serviceop.svg
+    alt: alt text
   - type: heading
     level: 3
     text: Creating a Custom Sudoers File
   - type: text
     md: 'Create a new `sudoers` file for service operators:'
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-8-step-4-configuring-sudo-access-for.svg
+    alt: 'Animated diagram for “Step 4: Configuring Sudo Access for a Service Operator” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. A…'
   - type: command
     lang: bash
     code: sudo visudo -f /etc/sudoers.d/serviceop
@@ -193,28 +193,16 @@ steps:
     code: serviceop ALL=SERVICE
   - type: text
     md: Save and exit.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-2.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-3.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-4.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-5.png
-    alt: Original screenshot from the Managing Sudo Access for System Administration lab (image-5.png), preserved from the source lab.
 - id: step-9-step-5-testing-service-operator-priv
   title: 'Step 5: Testing Service Operator Privileges'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-9-step-5-testing-service-operator-pr.svg
-    alt: 'Animated diagram for “Step 5: Testing Service Operator Privileges” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo…'
   - type: heading
     level: 3
     text: Switching to `serviceop`
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-9-step-5-testing-service-operator-pr.svg
+    alt: 'Animated diagram for “Step 5: Testing Service Operator Privileges” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo…'
   - type: command
     lang: bash
     code: sudo su - serviceop
@@ -226,6 +214,9 @@ steps:
     code: sudo systemctl restart sshd.service
   - type: text
     md: This should succeed since `serviceop` has been granted permission to restart the SSH service.
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-2.png
+    alt: alt text
   - type: heading
     level: 3
     text: Testing Access Restriction
@@ -236,9 +227,15 @@ steps:
     code: sudo systemctl status sshd.service
   - type: text
     md: This will be denied, confirming that `serviceop` only has permissions for restarting the SSH service.
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: Verifying Service Restart
+  - type: heading
+    level: 4
+    text: Using the Process ID
   - type: text
     md: 'After restarting the service, verify it actually restarted using this method:'
   - type: list
@@ -261,20 +258,26 @@ steps:
     code: '    pidof sshd'
   - type: text
     md: We can see that the process ID has changed, confirming that the service has been restarted.
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-4.png
+    alt: alt text
+  - type: heading
+    level: 4
+    text: Using the Process Name
   - type: text
     md: 'Check how long the sshd process has been running:'
   - type: command
     lang: bash
     code: ps -eo pid,etime,cmd | grep sshd
+  - type: image
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/original/image-5.png
+    alt: alt text
   - type: text
     md: We can see that the process has been running for `00:40`, confirming that the service has been restarted 40 seconds ago.
 - id: step-10-what-sudo-does-in-this-process
   title: What `sudo` Does in This Process
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-10-what-sudo-does-in-this-process.svg
-    alt: 'Animated diagram for “What `sudo` Does in This Process” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo systemctl…'
   - type: list
     items:
     - '**Authentication Gateway**:'
@@ -305,6 +308,9 @@ steps:
     text: Example in Action
   - type: text
     md: 'When serviceop runs:'
+  - type: diagram
+    image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-10-what-sudo-does-in-this-process.svg
+    alt: 'Animated diagram for “What `sudo` Does in This Process” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: sudo systemctl…'
   - type: command
     lang: bash
     code: sudo systemctl restart sshd.service
@@ -333,8 +339,8 @@ steps:
   title: Conclusion
   checks: []
   blocks:
+  - type: text
+    md: This lab demonstrated how to create and manage sudo access for different users. By following best practices, system security can be maintained while ensuring administrators have the necessary privileges for their tasks. The principle of least privilege helps minimize risk while still enabling staff to perform their duties effectively.
   - type: diagram
     image: /labs/linux/linux-managing-sudo-access-for-system-administrati/images/animated/step-11-conclusion.svg
     alt: 'Animated recap diagram for “Managing Sudo Access for System Administration”: Introduction → Lab Scenario → What is `sudo` Management? → What does the `sudo` actually do?.'
-  - type: text
-    md: This lab demonstrated how to create and manage sudo access for different users. By following best practices, system security can be maintained while ensuring administrators have the necessary privileges for their tasks. The principle of least privilege helps minimize risk while still enabling staff to perform their duties effectively.

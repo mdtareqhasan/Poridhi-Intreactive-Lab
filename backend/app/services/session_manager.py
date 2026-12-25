@@ -93,6 +93,13 @@ def end(db: Session, session: SessionRow) -> SessionRow:
         return session
     session.state = "ending"
     db.commit()
+    # Kill the persistent PTY shell before the container goes away.
+    try:
+        from . import pty_manager
+
+        pty_manager.close_session(session.id)
+    except Exception:  # pragma: no cover - best effort only
+        log.warning("pty close on session end failed", exc_info=True)
     if session.container_ref:
         docker.remove(session.container_ref)
         session.container_ref = None

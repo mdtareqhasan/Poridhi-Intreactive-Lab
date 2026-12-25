@@ -1,4 +1,11 @@
-"""Terminal WebSocket route (§6.4)."""
+"""Terminal WebSocket route (§6.4).
+
+The PTY itself is backend-owned per session (services/pty_manager.py): the exec
+is started exactly once, a reader thread owns its socket, and each WebSocket
+here merely subscribes to the output stream. Reconnecting therefore never calls
+exec_start again (which the daemon rejects with "exec ... is already running"
+— the text that used to flood the terminal) and never spawns a fresh prompt.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +21,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import SessionRow, utcnow
 from ..services import docker_gateway as docker
+from ..services import pty_manager
 from ..services import terminal_gateway
 
 log = logging.getLogger("puku.ws")
@@ -56,7 +64,6 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             return
 
         container_ref = session.container_ref
-        stored_exec = session.pty_exec_id
         if not container_ref:
             await websocket.send_text(
                 json.dumps({"t": "error", "code": 4409, "message": "session has no container"})
@@ -76,6 +83,7 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
             session.error = "lab container no longer exists (deleted or host restarted) — start the lab again"
             db.commit()
             db.close()
+            pty_manager.close_session(session_id)
             await websocket.send_text(
                 json.dumps({"t": "error", "code": 4409, "message": "lab environment ended — start the lab again"})
             )
@@ -91,29 +99,16 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
     finally:
         db.close()
 
-    exec_id = None
-    sock = None
     try:
-        # Re-attach to the session's existing shell when it is still alive: a fresh
-        # `bash` on every reconnect printed another prompt line, so a page left open
-        # slowly filled the terminal with prompts.
-        reusable = stored_exec if await asyncio.to_thread(docker.exec_alive, stored_exec) else None
-        exec_id = reusable or await asyncio.to_thread(docker.attach_pty, container_ref, 80, 24)
-        if reusable is None:
-            db = SessionLocal()
-            try:
-                row = db.get(SessionRow, session_id)
-                if row is not None:
-                    row.pty_exec_id = exec_id
-                    db.commit()
-            finally:
-                db.close()
-        sock = await asyncio.to_thread(docker.exec_socket, exec_id)
+        pty = await asyncio.to_thread(
+            pty_manager.get_or_create, session_id, container_ref, asyncio.get_running_loop()
+        )
     except Exception as exc:
         await websocket.send_text(json.dumps({"t": "error", "code": 4500, "message": f"attach failed: {exc}"}))
         await websocket.close(code=4500)
         return
 
+    queue = pty.subscribe()
     await websocket.send_text(json.dumps({"t": "state", "state": "running"}))
 
     async def pump_client() -> None:
@@ -130,65 +125,43 @@ async def terminal_ws(websocket: WebSocket, session_id: str) -> None:
                 if not data:
                     continue
                 try:
-                    await asyncio.to_thread(docker.exec_write, sock, data)
+                    await asyncio.to_thread(pty.write, data)
                 except Exception as exc:
-                    # The exec socket is gone (container stopped, PTY closed). Ending the
-                    # pump lets the client reconnect with a fresh ticket instead of the
-                    # connection hanging open with input silently dropped.
+                    # The PTY socket is gone (container stopped): ending the pump
+                    # lets the client reconnect — if the container is truly gone
+                    # the prelude above marks the session error with a 4409.
                     log.warning("terminal input failed: %s", exc)
                     return
             elif frame["t"] == "resize":
                 await asyncio.to_thread(
-                    docker.exec_resize, exec_id, int(frame.get("cols", 80)), int(frame.get("rows", 24))
+                    pty.resize, int(frame.get("cols", 80)), int(frame.get("rows", 24))
                 )
 
-    async def pump_pty() -> None:
-        loop = asyncio.get_running_loop()
+    async def pump_out() -> None:
         while True:
-            try:
-                data = await loop.run_in_executor(None, docker.exec_read, sock, 8192)
-            except TimeoutError:
-                continue  # idle-socket timeout, not EOF (exec_read also retries internally)
-            except Exception as exc:
-                # EOF on a named pipe / socket surfaces as an exception, not b"" — that
-                # is the normal end of a shell session, not a crash.
-                log.info("terminal pty closed: %s", exc)
-                return
-            if not data:
-                return
-            for chunk in terminal_gateway.chunk_output(data):
-                await websocket.send_text(json.dumps({"t": "output", "data": chunk}))
+            chunk = await queue.get()
+            await websocket.send_text(json.dumps({"t": "output", "data": chunk}))
 
     client_task = asyncio.create_task(pump_client())
-    pty_task = asyncio.create_task(pump_pty())
+    out_task = asyncio.create_task(pump_out())
     try:
-        done, pending = await asyncio.wait({client_task, pty_task}, return_when=asyncio.FIRST_COMPLETED)
+        done, pending = await asyncio.wait({client_task, out_task}, return_when=asyncio.FIRST_COMPLETED)
         for task in pending:
             task.cancel()
         for task in done:
             exc = task.exception()
             if exc and not isinstance(exc, WebSocketDisconnect):
                 log.warning("terminal pump ended: %s", exc)
-        # Drop the client too, so it reconnects with a fresh ticket instead of holding a
-        # half-open socket whose input goes nowhere. 4000 (normal) is what the frontend
-        # treats as "socket ended, mint a new ticket and come back".
         try:
             await websocket.close(code=4000)
         except Exception:
             pass
     finally:
-        for task in (client_task, pty_task):
+        for task in (client_task, out_task):
             task.cancel()
-        # Keep the shell alive across a reconnect (§6.4: "the PTY persists in the
-        # container"): closing the socket is enough, and the next connect re-attaches to
-        # the same exec via `pty_exec_id`. Killing it here is what made every reconnect
-        # print a fresh prompt and lose the student's `cd`/files.
-        try:
-            if sock is not None:
-                sock.close()
-        except Exception:
-            pass
-        # PTY persists in the container (§6.4): a reconnect re-attaches with a new ticket.
+        # Unsubscribe only: the shell (and its scrollback buffer) stays alive for
+        # the next connect (§6.4). Session end/reap closes it via pty_manager.
+        pty.unsubscribe(queue)
         db = SessionLocal()
         try:
             row = db.get(SessionRow, session_id)

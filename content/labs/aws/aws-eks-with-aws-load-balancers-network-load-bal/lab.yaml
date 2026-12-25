@@ -30,13 +30,13 @@ steps:
     - Deploy an Apache HTTP Server on EKS
     - Expose the Apache Server Using Network Load Balancer
     - Test the Deployment
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/nlb.svg
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (nlb.svg), preserved from the source lab.'
 - id: step-3-overall-architecture
   title: Overall Architecture
   checks: []
   blocks:
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/nlb.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nlb-arch.svg
     alt: Browser traffic enters the Layer 4 Network Load Balancer with static IP and health checks, forwarded to healthy Apache pods.
@@ -116,33 +116,6 @@ steps:
     code: '  aws configure'
   - type: text
     md: Provide access-key, secret-key, region(`ap-southeast-1`).
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-1.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-1.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-2.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-2.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-3.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-3.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-4.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-4.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-5.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-5.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-6.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-6.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-8.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-8.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-7.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Network Load Balancer lab (image-7.png), preserved from the source lab.'
 - id: step-5-step-by-step-guide
   title: Step by step guide
   checks: []
@@ -172,12 +145,24 @@ steps:
     items:
     - The command will initiate the creation of the necessary VPC components, such as subnets, route tables, and NAT gateways, along with the EKS control plane. It may take a few minutes `(8-10 minutes)` to complete.
     - If the creation is successful, you will see messages indicating that the cluster has been successfully created.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image.png
+    alt: alt text
   - type: list
     items:
     - 'Go to the AWS management console, check out the created resources (VPC and resource map):'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-1.png
+    alt: alt text
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-2.png
+    alt: alt text
   - type: list
     items:
     - Go to `EKS > Clusters` and check the created cluster
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 2: Create NodeGroup Using `eksctl`'
@@ -191,11 +176,17 @@ steps:
     code: "    eksctl create nodegroup \\\n    --cluster=lab-05-cluster \\\n    --name=eks-node-group \\\n    --region=ap-southeast-1 \\\n    --node-type=t3.medium \\\n    --managed \\\n    --nodes=2 \\\n    --nodes-min=1 \\\n    --nodes-max=2 \\\n    --node-private-networking"
   - type: text
     md: This command creates a managed node group named `eks-node-group` in the `lab-05-cluster` Amazon EKS cluster, located in the `ap-southeast-1` AWS region. The node group uses `t3.medium` EC2 instances, with a desired number of 2 nodes. The node group will automatically scale between a minimum of 1 node and a maximum of 2 nodes based on demand.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-4.png
+    alt: alt text
   - type: list
     items:
     - '**Wait for Node Group Creation:**'
   - type: text
     md: 'Once created, the node group will automatically join the cluster. You can verify this by checking the Nodes section in the EKS Console:'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-5.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nodegroup-add.svg
     alt: 'Cluster with no nodes runs nothing: eksctl create nodegroup adds Ready EC2 nodes.'
@@ -216,6 +207,9 @@ steps:
   - type: command
     lang: sh
     code: '  kubectl get nodes'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-6.png
+    alt: alt text
   - type: text
     md: You should see the worker nodes in a "Ready" state.
   - type: heading
@@ -304,6 +298,9 @@ steps:
   - type: command
     lang: sh
     code: '    kubectl get services'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-8.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/nlb-service.svg
     alt: Service annotation aws-load-balancer-type nlb provisions an NLB; describe service shows its DNS ingress.
@@ -331,6 +328,9 @@ steps:
   - type: code
     lang: text
     code: '   http://<external-ip-or-dns-name>'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/original/image-7.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-network-load-bal/images/animated/test-cleanup.svg
     alt: Browser loads the Apache page through the NLB address; clean up with eksctl delete cluster afterwards.

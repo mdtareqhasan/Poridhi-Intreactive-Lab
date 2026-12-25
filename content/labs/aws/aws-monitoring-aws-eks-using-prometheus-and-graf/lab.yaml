@@ -17,9 +17,6 @@ steps:
   blocks:
   - type: text
     md: In this lab, you will learn how to set up monitoring for an Amazon EKS (Elastic Kubernetes Service) cluster using Prometheus and Grafana. This process will enable you to track metrics, visualize data, and set up alerts, ensuring optimal performance and health of your Kubernetes clusters on AWS.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-23.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-23.png), preserved from the source lab.
 - id: step-2-amazon-eks-grafana-and-prometheus
   title: Amazon EKS, Grafana and Prometheus
   checks: []
@@ -32,6 +29,9 @@ steps:
     md: '**Prometheus** is an open-source monitoring and alerting toolkit designed for reliability and scalability in dynamic environments. It collects and stores time-series data, which can be visualized using Grafana.'
   - type: text
     md: 'Here''s how monitoring AWS EKS works:'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-23.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/monitoring-flow.svg
     alt: EKS pods and nodes expose metrics, Prometheus scrapes and stores them, Grafana visualizes dashboards and alerts.
@@ -55,9 +55,6 @@ steps:
     - Access Grafana Dashboard
   - type: text
     md: The step-by-step implementation is given below.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image.png), preserved from the source lab.
 - id: step-4-step-1-configure-aws-cli
   title: 'Step 1: Configure AWS CLI'
   checks: []
@@ -67,11 +64,11 @@ steps:
   - type: command
     lang: bash
     code: aws configure
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image.png
+    alt: alt text
   - type: text
     md: Provide your secret key, secret access key, region etc.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-1.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-1.png), preserved from the source lab.
 - id: step-5-step-2-install-and-set-up-kubectl
   title: 'Step 2: Install and Set Up `kubectl`'
   checks: []
@@ -96,11 +93,11 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl version --short --client'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-1.png
+    alt: alt text
   - type: text
     md: This command should display the `kubectl` version, confirming that the installation was successful.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-2.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-2.png), preserved from the source lab.
 - id: step-6-step-3-install-and-set-up-eksctl
   title: 'Step 3: Install and Set Up `eksctl`'
   checks: []
@@ -128,8 +125,8 @@ steps:
   - type: text
     md: This command should display the `eksctl` version, confirming that it’s correctly installed.
   - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-3.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-3.png), preserved from the source lab.
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-2.png
+    alt: alt text
 - id: step-7-step-4-install-helm
   title: 'Step 4: Install Helm'
   checks: []
@@ -142,6 +139,9 @@ steps:
   - type: command
     lang: bash
     code: "    curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3\n\n    chmod 700 get_helm.sh\n    \n    ./get_helm.sh\n    DESIRED_VERSION=v3.8.2 bash get_helm.sh\n    curl -L https://git.io/get_helm.sh | bash -s -- --version v3.8.2"
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-3.png
+    alt: alt text
   - type: list
     items:
     - 'Verify the installation:'
@@ -150,15 +150,6 @@ steps:
     code: '    helm version'
   - type: text
     md: This command should display the Helm version, ensuring it’s ready for use.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-5.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-5.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-8.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-8.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-7.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-7.png), preserved from the source lab.
 - id: step-8-step-5-create-an-amazon-eks-cluster
   title: 'Step 5: Create an Amazon EKS Cluster Using `eksctl`'
   checks: []
@@ -175,8 +166,14 @@ steps:
     items:
     - '**`--name`**: Specifies the name of the cluster.'
     - '**`--region`**: Defines the AWS region.'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-5.png
+    alt: alt text
   - type: text
     md: '**Note:** It may take 15–20 minutes for the cluster to be fully operational. You will see the status of the cluster ''Active'' once it is fully operational.'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-8.png
+    alt: alt text
   - type: list
     items:
     - 'Verify the cluster creation in the AWS Console:'
@@ -188,11 +185,8 @@ steps:
   - type: text
     md: 'This steps automatically creates necessary VPC, Subnet etc. Here''s the resource-map of our VPC. You can see this in AWS Console:'
   - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-9.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-9.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-4.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-4.png), preserved from the source lab.
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-7.png
+    alt: alt text
 - id: step-9-step-6-create-nodegroup-using-eksctl
   title: 'Step 6: Create NodeGroup Using `eksctl`'
   checks: []
@@ -212,6 +206,9 @@ steps:
     - Wait for Completion
   - type: text
     md: It might take a few minutes for the Node Group to be fully created. You can monitor the progress in the EKS Console. The status of the Node Group will be updated to 'active' once it is fully created.
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-9.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/cluster-nodes.svg
     alt: eksctl creates the poridhi-cluster control plane and a managed node group of two Ready nodes.
@@ -227,6 +224,9 @@ steps:
   - type: command
     lang: bash
     code: "    kubectl get nodes\n    kubectl get ns"
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-4.png
+    alt: alt text
   - type: text
     md: These commands list the worker nodes and namespaces in the cluster.
   - type: text
@@ -259,9 +259,6 @@ steps:
     code: '    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts'
   - type: text
     md: This command adds the Prometheus community Helm repository to your local Helm setup.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-12.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-12.png), preserved from the source lab.
 - id: step-12-step-9-create-a-namespace-for-promet
   title: 'Step 9: Create a Namespace for Prometheus'
   checks: []
@@ -280,20 +277,14 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl get ns'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-12.png
+    alt: alt text
   - type: text
     md: This command lists all namespaces, including the newly created Prometheus namespace.
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/helm-concepts.svg
     alt: 'Helm vocabulary: repo holds charts, a chart is templates plus values, installing creates release stable.'
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-13.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-13.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-14.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-14.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-15.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-15.png), preserved from the source lab.
 - id: step-13-step-8-install-prometheus-using-helm
   title: 'Step 8: Install Prometheus Using Helm'
   checks: []
@@ -311,6 +302,9 @@ steps:
     - '**`prometheus`**: Name of the Helm release.'
     - '**`prometheus-community/kube-prometheus-stack`**: Specifies the chart to be used.'
     - '**`-n prometheus`**: Specifies the namespace.'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-13.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/helm-install.svg
     alt: Helm installs kube-prometheus-stack into the prometheus namespace with Prometheus, Grafana and Alertmanager pods.
@@ -320,6 +314,9 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl get pods -n prometheus'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-14.png
+    alt: alt text
   - type: text
     md: This command lists all the pods in the Prometheus namespace, confirming that Prometheus is running.
   - type: list
@@ -328,6 +325,9 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl get svc -n prometheus'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-15.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/expose-lb.svg
     alt: Editing services to type LoadBalancer gives Prometheus and Grafana external IPs.
@@ -335,18 +335,6 @@ steps:
     md: This command lists all the services in the Prometheus namespace, confirming that
   - type: text
     md: Prometheus services are running.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-10.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-10.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-17.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-17.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-11.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-11.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-16.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-16.png), preserved from the source lab.
 - id: step-14-step-10-expose-prometheus-and-grafan
   title: 'Step 10: Expose Prometheus and Grafana to the External World'
   checks: []
@@ -372,10 +360,16 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl get svc -n prometheus'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-10.png
+    alt: alt text
   - type: text
     md: The `EXTERNAL-IP` will be assigned, which you can use to access Prometheus in a browser.
   - type: text
     md: 'Open `<EXTERNAL-IP>:9090` for prometheus:'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-17.png
+    alt: alt text
   - type: list
     items:
     - 'Expose Grafana similarly:'
@@ -395,23 +389,14 @@ steps:
   - type: command
     lang: bash
     code: '    kubectl get svc -n prometheus'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-11.png
+    alt: alt text
   - type: text
     md: The `EXTERNAL-IP` will be listed for Grafana, which you can use to access Grafana in a browser.
   - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-18.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-18.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-19.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-19.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-20.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-20.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-21.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-21.png), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-22.png
-    alt: Original screenshot from the Monitoring AWS EKS Using Prometheus and Grafana lab (image-22.png), preserved from the source lab.
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-16.png
+    alt: alt text
 - id: step-15-step-11-retrieve-grafana-admin-passw
   title: 'Step 11: Retrieve Grafana Admin Password and Open dashboard'
   checks: []
@@ -436,11 +421,26 @@ steps:
     items:
     - '**Explore the Grafana Dashboard:**'
     - Once logged in, you can start exploring the Grafana dashboards. By default, you may see some predefined dashboards for monitoring Kubernetes, which were set up as part of the Prometheus and Grafana installation. You can also create new dashboards tailored to your needs.
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-18.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/grafana-dashboard.svg
     alt: Decode the Grafana admin secret, log in, and read CPU and memory dashboard charts.
   - type: text
     md: 'This step allows you to securely access and manage your Grafana instance, viewing metrics and data visualizations for your Kubernetes environment. If you click any of the names in the dashboards you will see the detailed information. Below are some examples:'
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-19.png
+    alt: alt text
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-20.png
+    alt: alt text
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-21.png
+    alt: alt text
+  - type: image
+    image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/original/image-22.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-monitoring-aws-eks-using-prometheus-and-graf/images/animated/dash-panels.svg
     alt: Grafana dashboard panels are PromQL queries over Prometheus metrics — Grafana itself stores nothing.

@@ -17,9 +17,6 @@ steps:
   blocks:
   - type: text
     md: In this lab, you will learn how to deploy a complete e-commerce microservices application on Amazon EKS (Elastic Kubernetes Service). The application consists of four FastAPI microservices (User, Product, Order, and Inventory), backed by PostgreSQL and MongoDB databases, with an Nginx API gateway as the single entry point. You will create all Kubernetes manifests from scratch and deploy the entire stack on a managed EKS cluster.
-  - type: image
-    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/4.svg
-    alt: Original screenshot from the Deploying E-commerce Microservices on EKS lab (4.svg), preserved from the source lab.
 - id: step-2-microservices-architecture
   title: Microservices Architecture
   checks: []
@@ -40,16 +37,19 @@ steps:
     - '**Inventory Service** (port 8002) — Tracks product stock levels. Backed by PostgreSQL. Communicates with Product Service.'
   - type: text
     md: 'The architecture diagram below shows how requests flow through the system:'
+  - type: image
+    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/4.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/animated/arch-overview.svg
     alt: Browser enters through the Nginx gateway, routed to user, product, order and inventory services, each backed by its own PostgreSQL or MongoDB.
-  - type: image
-    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/5.svg
-    alt: Original screenshot from the Deploying E-commerce Microservices on EKS lab (5.svg), preserved from the source lab.
 - id: step-3-task
   title: Task
   checks: []
   blocks:
+  - type: image
+    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/5.svg
+    alt: diagram
   - type: text
     md: 'In this hands-on lab, we will do the following tasks:'
   - type: list
@@ -449,12 +449,6 @@ steps:
     code: kubectl get pods -n ecommerce -w
   - type: text
     md: Wait until all application pods show `1/1 Running`. Press `Ctrl+C` to exit the watch.
-  - type: image
-    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/3.svg
-    alt: Original screenshot from the Deploying E-commerce Microservices on EKS lab (3.svg), preserved from the source lab.
-  - type: image
-    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/2.svg
-    alt: Original screenshot from the Deploying E-commerce Microservices on EKS lab (2.svg), preserved from the source lab.
 - id: step-15-step-12-deploy-nginx-api-gateway
   title: 'Step 12: Deploy Nginx API Gateway'
   checks: []
@@ -473,6 +467,12 @@ steps:
   - type: heading
     level: 3
     text: Nginx ConfigMap
+  - type: heading
+    level: 4
+    text: Nginx Gateway Routing
+  - type: image
+    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/3.svg
+    alt: diagram
   - type: text
     md: 'Create a ConfigMap containing the Nginx configuration files:'
   - type: command
@@ -509,12 +509,12 @@ steps:
   - type: heading
     level: 3
     text: Network Topology
+  - type: image
+    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/2.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/animated/gateway-routing.svg
     alt: Nginx default.conf routes /products, /orders, /inventory and /auth|users prefixes to the matching service ports.
-  - type: image
-    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/image.png
-    alt: Original screenshot from the Deploying E-commerce Microservices on EKS lab (image.png), preserved from the source lab.
 - id: step-16-step-13-verify-the-deployment
   title: 'Step 13: Verify the Deployment'
   checks: []
@@ -543,6 +543,9 @@ steps:
     code: '{"status":"ok","service":"api-gateway"}'
   - type: text
     md: 'Or, open it in the browser:'
+  - type: image
+    image: /labs/aws/aws-deploying-e-commerce-microservices-on-eks/images/original/image.png
+    alt: alt text
   - type: text
     md: 'Install `jq` to make JSON output more readable:'
   - type: command

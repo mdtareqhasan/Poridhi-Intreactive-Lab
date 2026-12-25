@@ -30,13 +30,13 @@ steps:
     - Deploy a Flask Application on EKS
     - Expose the Flask Application Using Classic Load Balancer
     - Test the Deployment
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/eks-lb-6.drawio.svg
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (eks-lb-6.drawio.svg), preserved from the source lab.'
 - id: step-3-overall-architecture
   title: Overall Architecture
   checks: []
   blocks:
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/eks-lb-6.drawio.svg
+    alt: diagram
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/clb-arch.svg
     alt: Browser request hits the Classic Load Balancer listener 80 to 5001, routed to healthy Flask replicas; unhealthy pods are skipped.
@@ -56,15 +56,6 @@ steps:
     - The load balancer selects a healthy instance from the target group and routes the traffic to that instance.
     - The instance processes the request and returns a response to the load balancer.
     - The load balancer returns the response to the client.
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-1.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-1.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-2.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-2.png), preserved from the source lab.'
 - id: step-5-prerequisites
   title: Prerequisites
   checks: []
@@ -89,6 +80,9 @@ steps:
   - type: command
     lang: sh
     code: '  eksctl version'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image.png
+    alt: alt text
   - type: text
     md: '**2. Install `kubectl` (if not already installed):**'
   - type: list
@@ -109,6 +103,9 @@ steps:
   - type: command
     lang: sh
     code: '  kubectl version --client'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-1.png
+    alt: alt text
   - type: text
     md: '**3. Install `aws cli` (if not already installed):**'
   - type: list
@@ -143,41 +140,8 @@ steps:
     lang: sh
     code: '  aws configure'
   - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-3.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-3.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-4.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-4.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-5.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-5.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-6.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-6.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-7.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-7.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-10.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-10.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-8.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-8.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-9.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-9.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-11.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-11.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-14.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-14.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-13.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-13.png), preserved from the source lab.'
-  - type: image
-    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-15.png
-    alt: 'Original screenshot from the EKS with AWS Load Balancers: Classic Load Balancer lab (image-15.png), preserved from the source lab.'
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-2.png
+    alt: alt text
 - id: step-6-step-by-step-guide
   title: Step by step guide
   checks: []
@@ -211,6 +175,9 @@ steps:
     - '**Region**: AWS region (`ap-southeast-1`).'
     - '**Zones**: Availability zones to be used (`ap-southeast-1a`, `ap-southeast-1b`).'
     - '**Without Node Group**: Creates the cluster without any associated node groups.'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-3.png
+    alt: alt text
   - type: text
     md: '**2. Monitor the Creation:**'
   - type: list
@@ -219,20 +186,35 @@ steps:
   - type: list
     items:
     - If the creation is successful, you will see messages indicating that the cluster has been successfully created.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-4.png
+    alt: alt text
   - type: list
     items:
     - 'Go to the AWS management console, check out the created resources (VPC):'
   - type: text
     md: <!--
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-5.png
+    alt: diagram
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-5.png
+    alt: alt text
   - type: list
     items:
     - Go to `EKS > Clusters` and check the created cluster
   - type: text
     md: <!--
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-6.png
+    alt: diagram
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-6.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 02: Create NodeGroup'
@@ -243,6 +225,9 @@ steps:
   - type: command
     lang: sh
     code: "eksctl create nodegroup \\\n    --cluster=demo-cluster-1 \\\n    --name=eks-node-group \\\n    --region=ap-southeast-1 \\\n    --node-type=t3.medium \\\n    --managed \\\n    --nodes=2 \\\n    --nodes-min=1 \\\n    --nodes-max=2 \\\n    --node-private-networking"
+  - type: heading
+    level: 4
+    text: 'Command Breakdown:'
   - type: list
     items:
     - '**`eksctl create nodegroup`**: This creates a new node group (a collection of EC2 instances) within an existing EKS cluster(`demo-cluster-1`).'
@@ -276,14 +261,23 @@ steps:
     md: <!--
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-7.png
+    alt: alt text
   - type: text
     md: '**2. Wait for Completion**'
   - type: text
     md: It might take a few minutes for the Node Group to be fully created. You can monitor the progress in the EKS Console. The status of the Node Group will be updated to 'active' once it is fully created.
   - type: text
     md: <!--
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-10.png
+    alt: diagram
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-8.png
+    alt: alt text
   - type: heading
     level: 3
     text: 'Step 03: Update kubeconfig to connect to your cluster'
@@ -299,6 +293,9 @@ steps:
     md: <!--
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-9.png
+    alt: alt text
   - type: list
     items:
     - '**Confirm the connection:**'
@@ -309,6 +306,9 @@ steps:
     md: <!--
   - type: text
     md: -->
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-10.png
+    alt: alt text
   - type: text
     md: You should see the worker nodes are in a "Ready" state.
   - type: heading
@@ -395,6 +395,9 @@ steps:
     code: 'kubectl get deployments
 
       kubectl get pods'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-11.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/deploy-verify.svg
     alt: 'Flask deployment with 2 replicas: both pods 1/1 Running after apply.'
@@ -428,6 +431,9 @@ steps:
   - type: list
     items:
     - Go to EC2 section and in the left bar search for `load balancers`. You will see the created load-balancer service.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-14.png
+    alt: alt text
   - type: diagram
     image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/animated/clb-service.svg
     alt: Service annotation aws-load-balancer-type classic provisions an AWS Classic Load Balancer; get svc shows its DNS name.
@@ -445,6 +451,9 @@ steps:
   - type: command
     lang: sh
     code: '  kubectl get svc'
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-13.png
+    alt: alt text
   - type: list
     items:
     - The `EXTERNAL-IP` field will show the `DNS name` of the Classic Load Balancer.
@@ -457,6 +466,9 @@ steps:
   - type: list
     items:
     - You should see the flask application.
+  - type: image
+    image: /labs/aws/aws-eks-with-aws-load-balancers-classic-load-bal/images/original/image-15.png
+    alt: alt text
   - type: text
     md: '**2. Verify Load Balancer Functionality:**'
   - type: text

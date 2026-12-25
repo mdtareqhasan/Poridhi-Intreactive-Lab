@@ -18,11 +18,11 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-user-and-group-management/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
   - type: text
     md: Managing users and groups is a fundamental aspect of Linux system administration. This lab will guide you through creating user accounts, managing groups, assigning users to groups, and locking user accounts. These tasks are crucial for effectively controlling user access and permissions.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/Linux-user.svg
+    alt: alt text
   - type: text
     md: 'By the end of this lab, you will be able to:'
   - type: list
@@ -33,16 +33,13 @@ steps:
     - Lock and verify user accounts.
     - Unlock user accounts.
     - List all users.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/Linux-user.svg
-    alt: Original screenshot from the Linux User and Group Management lab (Linux-user.svg), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
 - id: step-2-understanding-key-concepts
   title: Understanding Key Concepts
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-user-and-group-management/images/animated/step-2-understanding-key-concepts.svg
-    alt: 'Animated diagram for “Understanding Key Concepts” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
   - type: heading
     level: 3
     text: Primary Group
@@ -61,6 +58,9 @@ steps:
     items:
     - A user can belong to **multiple supplementary groups**.
     - These are stored in `/etc/group`.
+  - type: heading
+    level: 4
+    text: 'Example Scenario:'
   - type: text
     md: Imagine a company where employees belong to different departments. When a new software developer joins, they are assigned to the `Developers` group as their primary group. However, they also need access to project documentation, so they are added to the `Docs` group as a supplementary group.
   - type: heading
@@ -68,48 +68,18 @@ steps:
     text: Locking a User Account
   - type: text
     md: Locking a user account prevents the user from logging in without deleting their data or removing their access permanently. This is useful for temporarily restricting access.
+  - type: heading
+    level: 4
+    text: 'Example Scenario:'
   - type: text
     md: A system administrator needs to temporarily disable access for an employee who is on a long vacation. Instead of deleting their account, the admin locks it so that they cannot log in until they return.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image.png
-    alt: Original screenshot from the Linux User and Group Management lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-1.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-1.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-2.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-3.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-4.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-5.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-5.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-6.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-6.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-7.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-7.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-8.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-8.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-9.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-9.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-user-and-group-management/images/original/image-10.png
-    alt: Original screenshot from the Linux User and Group Management lab (image-10.png), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-2-understanding-key-concepts.svg
+    alt: 'Animated diagram for “Understanding Key Concepts” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
 - id: step-3-lab-tasks
   title: Lab Tasks
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-user-and-group-management/images/animated/step-3-lab-tasks.svg
-    alt: 'Animated diagram for “Lab Tasks” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd <username>.'
   - type: text
     md: We will understand the whole process of creating users and groups using the example of `Poridhi` where we will create 4 users and 1 group.
   - type: heading
@@ -119,6 +89,9 @@ steps:
     md: '**Objective:** Create user accounts for employees of `Poridhi`.'
   - type: text
     md: '**Command:**'
+  - type: diagram
+    image: /labs/linux/linux-user-and-group-management/images/animated/step-3-lab-tasks.svg
+    alt: 'Animated diagram for “Lab Tasks” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: sudo useradd <username>.'
   - type: command
     lang: bash
     code: sudo useradd <username>
@@ -145,6 +118,9 @@ steps:
   - type: command
     lang: bash
     code: id nabil
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image.png
+    alt: alt text
   - type: text
     md: 'The output shows that `nabil` has:'
   - type: list
@@ -172,6 +148,9 @@ steps:
   - type: command
     lang: bash
     code: getent group poridhi-minions
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-1.png
+    alt: alt text
   - type: text
     md: 'This output shows that the group **`poridhi-minions`** exists with:'
   - type: list
@@ -199,6 +178,9 @@ steps:
   - type: command
     lang: bash
     code: id nabil
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-2.png
+    alt: alt text
   - type: text
     md: 'This output shows that:'
   - type: list
@@ -211,6 +193,9 @@ steps:
   - type: command
     lang: bash
     code: groups nabil
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-3.png
+    alt: alt text
   - type: heading
     level: 3
     text: 4. Adding Users to a Supplementary Group
@@ -241,6 +226,9 @@ steps:
   - type: command
     lang: bash
     code: id minhaz
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-4.png
+    alt: alt text
   - type: text
     md: 'The output shows the user `minhaz` and their group memberships:'
   - type: list
@@ -253,11 +241,17 @@ steps:
   - type: command
     lang: bash
     code: groups minhaz
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-5.png
+    alt: alt text
   - type: text
     md: 'We can also check the members of the group `poridhi-minions` by:'
   - type: command
     lang: bash
     code: getent group poridhi-minions
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-6.png
+    alt: alt text
   - type: text
     md: 'This output shows that:'
   - type: list
@@ -288,6 +282,9 @@ steps:
   - type: command
     lang: bash
     code: passwd -S fazlul
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-7.png
+    alt: alt text
   - type: text
     md: 'The output of `passwd -S fazlul` provides the status of the user account `fazlul`:'
   - type: list
@@ -313,6 +310,9 @@ steps:
   - type: list
     items:
     - The `-U` option unlocks an account.
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-8.png
+    alt: alt text
   - type: text
     md: Oops! Seems like we have encountered an error. This error occurs because the user account `fazlul` does **not have a password set**, and unlocking it with `usermod -U` would leave the account passwordless (a security risk). To resolve this, you need to **set a password** for the user first.
   - type: text
@@ -330,6 +330,9 @@ steps:
   - type: command
     lang: bash
     code: passwd -S fazlul
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-9.png
+    alt: alt text
   - type: text
     md: The command `passwd -S fazlul` shows the status of the user `fazlul`'s password.
   - type: list
@@ -350,12 +353,15 @@ steps:
   - type: command
     lang: bash
     code: cat /etc/passwd
+  - type: image
+    image: /labs/linux/linux-user-and-group-management/images/original/image-10.png
+    alt: alt text
 - id: step-4-conclusion
   title: Conclusion
   checks: []
   blocks:
+  - type: text
+    md: Effective user and group management is essential for maintaining security and organization in a Linux system. Through this lab, you have learned how to create user accounts, manage groups, and control access by assigning users to primary and supplementary groups. Additionally, you explored how to lock user accounts when necessary to ensure better security control and unlock them when necessary.
   - type: diagram
     image: /labs/linux/linux-user-and-group-management/images/animated/step-4-conclusion.svg
     alt: 'Animated recap diagram for “Linux User and Group Management”: Introduction → Understanding Key Concepts → Lab Tasks → Conclusion.'
-  - type: text
-    md: Effective user and group management is essential for maintaining security and organization in a Linux system. Through this lab, you have learned how to create user accounts, manage groups, and control access by assigning users to primary and supplementary groups. Additionally, you explored how to lock user accounts when necessary to ensure better security control and unlock them when necessary.

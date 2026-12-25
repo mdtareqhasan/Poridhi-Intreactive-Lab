@@ -18,11 +18,11 @@ steps:
   title: Introduction
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-1-introduction.svg
-    alt: 'Animated diagram for “Introduction” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
   - type: text
     md: The `/etc/skel/` directory in Linux serves as a **template** for new user home directories. Whenever a new user is created, the contents of `/etc/skel/` are copied into their home directory (`/home/username`). This ensures that each new user starts with predefined settings and necessary configuration files.
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/arch-diagram.svg
+    alt: alt text
   - type: text
     md: 'In this lab, we will cover:'
   - type: list
@@ -32,27 +32,24 @@ steps:
     - How to verify its functionality
     - Customizing `/etc/skel/` for system-wide user configurations
     - Practical examples
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/arch-diagram.svg
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (arch-diagram.svg), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-1-introduction.svg
+    alt: 'Animated diagram for “Introduction” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
 - id: step-2-what-is-etc-skel
   title: What is `/etc/skel/`?
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-2-what-is-etc-skel.svg
-    alt: 'Animated diagram for “What is `/etc/skel/`?” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
   - type: text
     md: The `/etc/skel/` folder in Linux is like a **starter kit** for new users. `Skel` stands for `skeleton` because it provides the basic structure for a new user's home directory.
   - type: text
     md: Whenever a new user is created, the files and folders inside `/etc/skel/` are automatically copied to their home directory. This ensures that every user starts with essential configurations, default settings, and any necessary files. It’s a simple way to give new users a **consistent and ready-to-use setup** right from the start.
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-2-what-is-etc-skel.svg
+    alt: 'Animated diagram for “What is `/etc/skel/`?” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
 - id: step-3-purpose-of-etc-skel
   title: '**Purpose of `/etc/skel/`**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-3-purpose-of-etc-skel.svg
-    alt: 'Animated diagram for “**Purpose of `/etc/skel/`**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: .bashrc # User-specif…'
   - type: text
     md: 'The primary function of `/etc/skel/` is to provide default configuration files for new users. This is useful for:'
   - type: list
@@ -62,6 +59,9 @@ steps:
     - Setting up necessary directories or files required for user operations.
   - type: text
     md: 'By default, `/etc/skel/` includes basic shell configuration files such as:'
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-3-purpose-of-etc-skel.svg
+    alt: 'Animated diagram for “**Purpose of `/etc/skel/`**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: .bashrc # User-specif…'
   - type: command
     lang: bash
     code: '.bashrc   # User-specific bash settings
@@ -75,9 +75,6 @@ steps:
   title: '**How `/etc/skel/` Works**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-4-how-etc-skel-works.svg
-    alt: 'Animated diagram for “**How `/etc/skel/` Works**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
   - type: text
     md: 'When a new user is created using the `useradd` command with the `-m` flag, the system:'
   - type: list
@@ -85,19 +82,13 @@ steps:
     - Creates a new home directory at `/home/username`.
     - Copies all files and directories from `/etc/skel/` into `/home/username/`.
     - Assigns ownership of the copied files to the new user.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-1.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-1.png), preserved from the source lab.
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-4-how-etc-skel-works.svg
+    alt: 'Animated diagram for “**How `/etc/skel/` Works**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
 - id: step-5-verifying-etc-skel-functionality
   title: '**Verifying `/etc/skel/` Functionality**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-5-verifying-etc-skel-functionality.svg
-    alt: 'Animated diagram for “**Verifying `/etc/skel/` Functionality**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: ls -la /…'
   - type: text
     md: 'We can verify the functionality of `/etc/skel/` by:'
   - type: list
@@ -109,11 +100,17 @@ steps:
     text: List Files in `/etc/skel/`
   - type: text
     md: We can list the files in `/etc/skel/` using the `ls` command.
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-5-verifying-etc-skel-functionality.svg
+    alt: 'Animated diagram for “**Verifying `/etc/skel/` Functionality**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: ls -la /…'
   - type: command
     lang: bash
     code: ls -la /etc/skel/
   - type: text
     md: This command lists all files including hidden files(files starting with `.`) in `/etc/skel/` with their permissions, ownership, and size.
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image.png
+    alt: alt text
   - type: heading
     level: 3
     text: '**Example: Creating a New User**'
@@ -130,24 +127,12 @@ steps:
   - type: text
     md: You will see files from `/etc/skel/` copied over.
   - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-2.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-2.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-3.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-3.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-4.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-4.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-5.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-5.png), preserved from the source lab.
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-1.png
+    alt: alt text
 - id: step-6-customizing-etc-skel
   title: '**Customizing `/etc/skel/`**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-6-customizing-etc-skel.svg
-    alt: 'Animated diagram for “**Customizing `/etc/skel/`**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: echo "Welcome to thi…'
   - type: text
     md: You can modify `/etc/skel/` to include additional files or folders that every new user should have.
   - type: heading
@@ -155,6 +140,9 @@ steps:
     text: '**Example 1: Adding a Welcome Message**'
   - type: text
     md: 'To ensure every new user gets a welcome message, create a `welcome.txt` file:'
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-6-customizing-etc-skel.svg
+    alt: 'Animated diagram for “**Customizing `/etc/skel/`**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: echo "Welcome to thi…'
   - type: command
     lang: bash
     code: echo "Welcome to this system, enjoy your stay!" | sudo tee /etc/skel/welcome.txt
@@ -169,6 +157,9 @@ steps:
       ls -la /home/testuser2/'
   - type: text
     md: You will see `welcome.txt` in their home directory.
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-2.png
+    alt: alt text
   - type: heading
     level: 3
     text: '**Example 2: Setting Up a Custom `.bashrc`**'
@@ -210,6 +201,9 @@ steps:
     code: su - testuser3
   - type: text
     md: 'When you switch to the user, you''ll see output similar to this:'
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-3.png
+    alt: alt text
   - type: text
     md: The SSH agent errors can be safely ignored - they're related to the container environment. The important part is that the welcome message appears at the end, confirming that your `.bashrc` modifications are working.
   - type: callout
@@ -220,6 +214,9 @@ steps:
   - type: command
     lang: bash
     code: ls -la /home/testuser3/
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-4.png
+    alt: alt text
   - type: text
     md: 'Check if the custom aliases are working:'
   - type: command
@@ -230,26 +227,20 @@ steps:
   - type: text
     md: You should see that the `myinfo` command displays the current username, and `diskspace` shows available disk space. You should also see the welcome message when opening a new shell session.
   - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-6.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-6.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-7.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-7.png), preserved from the source lab.
-  - type: image
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-8.png
-    alt: Original screenshot from the Understanding `/etc/skel/` in Linux lab (image-8.png), preserved from the source lab.
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-5.png
+    alt: alt text
 - id: step-7-example-scenarios
   title: '**Example Scenarios**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-7-example-scenarios.svg
-    alt: 'Animated diagram for “**Example Scenarios**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: sudo rm /etc/skel/welcome.t…'
   - type: heading
     level: 3
     text: '**Scenario 1: Preventing Certain Files from Being Copied**'
   - type: text
     md: 'If you do **not** want certain files from `/etc/skel/` to be copied to new users, you can remove them:'
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-7-example-scenarios.svg
+    alt: 'Animated diagram for “**Example Scenarios**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: sudo rm /etc/skel/welcome.t…'
   - type: command
     lang: bash
     code: sudo rm /etc/skel/welcome.txt
@@ -262,6 +253,9 @@ steps:
     code: 'sudo useradd -m testuser4
 
       ls -la /home/testuser4/'
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-6.png
+    alt: alt text
   - type: text
     md: We can see that the `welcome.txt` file is not copied to the new user's home directory which was there in the previous user.
   - type: heading
@@ -289,6 +283,9 @@ steps:
     code: '    ls -la /home/testuser5/'
   - type: text
     md: There is no files from `/etc/skel/` in the new user's home directory. So, we need to copy them manually.
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-7.png
+    alt: alt text
   - type: list
     items:
     - 'Copy files from `/etc/skel/` to the new user''s home directory:'
@@ -303,16 +300,19 @@ steps:
     code: '    ls -la /home/testuser5/'
   - type: text
     md: You will see the files from `/etc/skel/` in the new user's home directory.
+  - type: image
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/original/image-8.png
+    alt: alt text
   - type: text
     md: This ensures they receive the default configurations.
 - id: step-8-conclusion
   title: '**Conclusion**'
   checks: []
   blocks:
-  - type: diagram
-    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-8-conclusion.svg
-    alt: 'Animated recap diagram for “Understanding `/etc/skel/` in Linux”: Introduction → What is `/etc/skel/`? → **Purpose of `/etc/skel/`** → **How `/etc/skel/` Works**.'
   - type: text
     md: The `/etc/skel/` directory is a **powerful tool** for setting up new user environments automatically. By customizing `/etc/skel/`, administrators can ensure a **consistent**, **pre-configured**, and **ready-to-use** environment for every new user.
   - type: text
     md: By leveraging `/etc/skel/`, you can automate user setups and maintain consistency across a multi-user Linux system.
+  - type: diagram
+    image: /labs/linux/linux-understanding-etc-skel-in-linux/images/animated/step-8-conclusion.svg
+    alt: 'Animated recap diagram for “Understanding `/etc/skel/` in Linux”: Introduction → What is `/etc/skel/`? → **Purpose of `/etc/skel/`** → **How `/etc/skel/` Works**.'
