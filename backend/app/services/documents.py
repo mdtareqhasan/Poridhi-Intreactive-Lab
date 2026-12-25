@@ -103,6 +103,82 @@ def set_module_order(db: Session, module_id: str, order: int) -> LabModule:
     return row
 
 
+def update_module(
+    db: Session,
+    module_id: str,
+    *,
+    title: str | None = None,
+    category: str | None = None,
+    order: int | None = None,
+) -> LabModule:
+    """Rename / recategorise / reorder a module. The slug (id) is its identity."""
+    row = db.get(LabModule, slugify_module(module_id))
+    if row is None:
+        raise DocumentError(f"module {module_id!r} not found")
+    if title is not None and title.strip():
+        row.title = title.strip()
+    if category is not None:
+        row.category = category.strip()
+    if order is not None:
+        row.order_hint = max(0, int(order))
+    db.commit()
+    db.refresh(row)
+    _invalidate_listing()
+    return row
+
+
+def update_lab_meta(
+    db: Session,
+    lab_id: str,
+    *,
+    title: str | None = None,
+    category: str | None = None,
+    module: str | None = None,
+    level: str | None = None,
+    duration_min: int | None = None,
+    order: int | None = None,
+) -> dict:
+    """Edit a lab's catalogue metadata without rewriting its YAML document.
+
+    The YAML stays the source of truth for steps/blocks; this updates the row the
+    grid reads (title, category, module, level, duration, position). A module change
+    also registers the target module so the card exists.
+    """
+    row = db.get(Lab, lab_id)
+    if row is None:
+        raise DocumentError(f"lab {lab_id!r} not found")
+    if title is not None and title.strip():
+        row.title = title.strip()
+    if category is not None and category.strip():
+        row.category = category.strip()
+    if module is not None and module.strip():
+        row.module = slugify_module(module)
+        ensure_module(db, row.module, category=row.category or "")
+    if level is not None and level.strip() in {"beginner", "intermediate", "advanced"}:
+        row.level = level.strip()
+    if duration_min is not None:
+        row.duration_min = max(1, min(int(duration_min), 480))
+    if order is not None:
+        row.order_hint = max(0, int(order))
+    doc = db.get(LabDocument, lab_id)
+    if doc is not None:
+        doc.title = row.title
+        doc.category = row.category or doc.category
+        doc.module = row.module or doc.module
+    db.commit()
+    db.refresh(row)
+    _invalidate_listing()
+    return {
+        "id": row.id,
+        "title": row.title,
+        "category": row.category,
+        "module": row.module,
+        "level": row.level,
+        "durationMin": row.duration_min,
+        "order": row.order_hint,
+    }
+
+
 def delete_module(db: Session, module_id: str) -> bool:
     row = db.get(LabModule, slugify_module(module_id))
     if row is None:

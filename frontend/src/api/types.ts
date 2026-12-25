@@ -240,3 +240,13 @@ export interface AdminModule {
   order: number;
   labs: number;
 }
+
+/** Catalogue metadata for a lab — editable without touching its YAML. */
+export interface AdminLabMeta {
+  title?: string | null;
+  category?: string | null;
+  module?: string | null;
+  level?: string | null;
+  durationMin?: number | null;
+  order?: number | null;
+}

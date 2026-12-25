@@ -5,6 +5,7 @@ import type {
   AdminImportResult,
   AdminLabDetail,
   AdminLabDoc,
+  AdminLabMeta,
   AdminModule,
   AdminSaveResult,
   GitHubImportResult,
@@ -70,6 +71,11 @@ export function AdminPage() {
   const [ghProfile, setGhProfile] = useState('linux-basic');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghResult, setGhResult] = useState<GitHubImportResult | null>(null);
+  const [editingModule, setEditingModule] = useState<string | null>(null);
+  const [moduleTitleDraft, setModuleTitleDraft] = useState('');
+  const [moduleCategoryDraft, setModuleCategoryDraft] = useState('');
+  const [meta, setMeta] = useState<AdminLabMeta>({});
+  const [metaBusy, setMetaBusy] = useState(false);
 
   const ok = (text: string) => setToast({ kind: 'ok', text });
   const fail = (text: string) => setToast({ kind: 'error', text });
@@ -155,9 +161,62 @@ export function AdminPage() {
       const detail = await api.get<AdminLabDetail>(`/admin/labs/${id}`);
       setYaml(detail.yaml);
       setEditOrder(detail.order === undefined ? '' : String(detail.order));
+      const listed = docs.find((d) => d.id === id);
+      setMeta({
+        title: listed?.title ?? detail.title,
+        category: listed?.category ?? '',
+        module: listed?.module ?? '',
+        level: '',
+        durationMin: null,
+        order: detail.order ?? 0,
+      });
       void refreshAssets(id);
     } catch (e) {
       fail((e as Error).message);
+    }
+  }
+
+  async function saveMeta() {
+    const id = selected;
+    if (!id) return;
+    setMetaBusy(true);
+    try {
+      await api.put(`/admin/labs/${id}/meta`, {
+        title: meta.title?.trim() || null,
+        category: meta.category?.trim() || null,
+        module: meta.module?.trim() || null,
+        level: meta.level || null,
+        durationMin: meta.durationMin === undefined || meta.durationMin === null ? null : Number(meta.durationMin),
+        order: meta.order === undefined || meta.order === null ? null : Number(meta.order),
+      });
+      ok(`Updated catalogue details for ${id}`);
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not update this lab');
+    } finally {
+      setMetaBusy(false);
+    }
+  }
+
+  function startModuleEdit(m: AdminModule) {
+    setEditingModule(m.id);
+    setModuleTitleDraft(m.title);
+    setModuleCategoryDraft(m.category || '');
+  }
+
+  async function saveModuleEdit(id: string) {
+    const title = moduleTitleDraft.trim();
+    if (!title) {
+      fail('Module name cannot be empty.');
+      return;
+    }
+    try {
+      await api.put(`/admin/modules/${id}`, { title, category: moduleCategoryDraft.trim() || '' });
+      ok(`Module ${id} updated`);
+      setEditingModule(null);
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not update that module');
     }
   }
 
@@ -860,6 +919,98 @@ export function AdminPage() {
                 placeholder="Paste a lab.yaml here, or upload a file."
               />
 
+              {selected && (
+                <div className="admin-meta" aria-label="Catalogue details">
+                  <span className="micro">Catalogue details</span>
+                  <div className="admin-meta-grid">
+                    <label className="admin-field">
+                      <span>Title</span>
+                      <input
+                        value={meta.title ?? ''}
+                        onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
+                        placeholder="Lab title"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Category</span>
+                      <input
+                        value={meta.category ?? ''}
+                        onChange={(e) => setMeta((m) => ({ ...m, category: e.target.value }))}
+                        placeholder="linux"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Module</span>
+                      <select
+                        value={meta.module ?? ''}
+                        onChange={(e) => setMeta((m) => ({ ...m, module: e.target.value }))}
+                      >
+                        <option value="">— keep —</option>
+                        {modules.map((m) => (
+                          <option key={m} value={m}>{m}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="admin-field">
+                      <span>Level</span>
+                      <select
+                        value={meta.level ?? ''}
+                        onChange={(e) => setMeta((m) => ({ ...m, level: e.target.value }))}
+                      >
+                        <option value="">— keep —</option>
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                      </select>
+                    </label>
+                    <label className="admin-field">
+                      <span>Duration <em>min</em></span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={480}
+                        value={meta.durationMin ?? ''}
+                        onChange={(e) =>
+                          setMeta((m) => ({
+                            ...m,
+                            durationMin: e.target.value === '' ? null : Number(e.target.value),
+                          }))
+                        }
+                        placeholder="60"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Position</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={meta.order ?? ''}
+                        onChange={(e) =>
+                          setMeta((m) => ({
+                            ...m,
+                            order: e.target.value === '' ? null : Number(e.target.value),
+                          }))
+                        }
+                        placeholder="0"
+                      />
+                    </label>
+                  </div>
+                  <div className="admin-actions-row">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={metaBusy}
+                      onClick={() => void saveMeta()}
+                    >
+                      {metaBusy ? 'Saving…' : 'Save details'}
+                    </button>
+                    <span className="micro">
+                      Updates the grid card — the YAML document is left untouched.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {problems.length > 0 && (
                 <ul className="admin-problems" aria-label="Validation problems">
                   {problems.map((p) => (
@@ -914,30 +1065,84 @@ export function AdminPage() {
               </div>
               {moduleRows.map((m) => (
                 <div key={m.id} className="admin-table-row">
-                  <span className="admin-table-name">
-                    <strong>{m.title}</strong>
-                    <code>{m.id}</code>
-                  </span>
-                  <span>{m.category || '—'}</span>
-                  <span>{m.labs}</span>
-                  <span>
-                    <input
-                      className="admin-order-input"
-                      type="number"
-                      min={0}
-                      defaultValue={m.order}
-                      aria-label={`Order for ${m.title}`}
-                      onBlur={(e) => {
-                        const next = Number(e.target.value);
-                        if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
-                      }}
-                    />
-                  </span>
-                  <span>
-                    <button type="button" className="admin-ghost-danger" onClick={() => void removeModule(m.id, m.labs)}>
-                      Remove
-                    </button>
-                  </span>
+                  {editingModule === m.id ? (
+                    <>
+                      <span className="admin-table-edit">
+                        <input
+                          className="admin-module-title-input"
+                          value={moduleTitleDraft}
+                          onChange={(e) => setModuleTitleDraft(e.target.value)}
+                          aria-label={`Title for ${m.id}`}
+                        />
+                        <code>{m.id}</code>
+                      </span>
+                      <span>
+                        <input
+                          className="admin-module-cat-input"
+                          value={moduleCategoryDraft}
+                          onChange={(e) => setModuleCategoryDraft(e.target.value)}
+                          aria-label={`Category for ${m.id}`}
+                          placeholder="category"
+                        />
+                      </span>
+                      <span>{m.labs}</span>
+                      <span>
+                        <input
+                          className="admin-order-input"
+                          type="number"
+                          min={0}
+                          defaultValue={m.order}
+                          aria-label={`Order for ${m.title}`}
+                          onBlur={(e) => {
+                            const next = Number(e.target.value);
+                            if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
+                          }}
+                        />
+                      </span>
+                      <span className="admin-table-actions">
+                        <button type="button" className="btn btn-primary admin-btn-sm" onClick={() => void saveModuleEdit(m.id)}>
+                          Save
+                        </button>
+                        <button type="button" className="btn admin-btn-sm" onClick={() => setEditingModule(null)}>
+                          Cancel
+                        </button>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="admin-table-name">
+                        <strong>{m.title}</strong>
+                        <code>{m.id}</code>
+                      </span>
+                      <span>{m.category || '—'}</span>
+                      <span>{m.labs}</span>
+                      <span>
+                        <input
+                          className="admin-order-input"
+                          type="number"
+                          min={0}
+                          defaultValue={m.order}
+                          aria-label={`Order for ${m.title}`}
+                          onBlur={(e) => {
+                            const next = Number(e.target.value);
+                            if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
+                          }}
+                        />
+                      </span>
+                      <span className="admin-table-actions">
+                        <button type="button" className="btn admin-btn-sm" onClick={() => startModuleEdit(m)}>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-ghost-danger admin-btn-sm"
+                          onClick={() => void removeModule(m.id, m.labs)}
+                        >
+                          Remove
+                        </button>
+                      </span>
+                    </>
+                  )}
                 </div>
               ))}
             </div>

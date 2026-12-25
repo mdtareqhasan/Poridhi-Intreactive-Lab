@@ -46,6 +46,25 @@ class LabOrderIn(BaseModel):
     order: int = Field(ge=0, le=100000)
 
 
+class ModuleUpdateIn(BaseModel):
+    """Rename / recategorise / reorder a module."""
+
+    title: str | None = Field(default=None, max_length=255)
+    category: str | None = Field(default=None, max_length=64)
+    order: int | None = Field(default=None, ge=0, le=100000)
+
+
+class LabMetaIn(BaseModel):
+    """Catalogue metadata for a lab (steps/blocks stay in its YAML)."""
+
+    title: str | None = Field(default=None, max_length=255)
+    category: str | None = Field(default=None, max_length=64)
+    module: str | None = Field(default=None, max_length=64)
+    level: str | None = Field(default=None, max_length=32)
+    durationMin: int | None = Field(default=None, ge=1, le=480)
+    order: int | None = Field(default=None, ge=0, le=100000)
+
+
 class GitHubImportIn(BaseModel):
     """Import lab documents from a GitHub repository or folder."""
 
@@ -244,6 +263,25 @@ def admin_module_order(
     return {"id": row.id, "order": row.order_hint}
 
 
+@router.put("/admin/modules/{module_id}")
+def admin_update_module(
+    module_id: str, body: ModuleUpdateIn, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    """Edit a module: rename it, move it to another category, change its position."""
+    try:
+        row = documents.update_module(
+            db, module_id, title=body.title, category=body.category, order=body.order
+        )
+    except DocumentError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {
+        "id": row.id,
+        "title": row.title,
+        "category": row.category,
+        "order": row.order_hint,
+    }
+
+
 @router.delete("/admin/modules/{module_id}")
 def admin_delete_module(
     module_id: str, db: Session = Depends(get_db), user: User = Depends(require_author)
@@ -265,6 +303,26 @@ def admin_lab_order(
     db.commit()
     catalog.invalidate_listing()
     return {"id": lab_id, "order": row.order_hint}
+
+
+@router.put("/admin/labs/{lab_id}/meta")
+def admin_lab_meta(
+    lab_id: str, body: LabMetaIn, db: Session = Depends(get_db), user: User = Depends(require_author)
+) -> dict:
+    """Edit a lab's catalogue metadata (title, category, module, level, duration, order)."""
+    try:
+        return documents.update_lab_meta(
+            db,
+            lab_id,
+            title=body.title,
+            category=body.category,
+            module=body.module,
+            level=body.level,
+            duration_min=body.durationMin,
+            order=body.order,
+        )
+    except DocumentError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/admin/profiles")

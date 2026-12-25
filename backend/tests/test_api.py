@@ -492,3 +492,74 @@ def test_publish_requires_author_and_blocks_bad_content(client, author_client):
         "/api/admin/labs/linux-files-and-directories/publish", json={"version": "9.9.9"}
     )
     assert denied.status_code == 403
+
+
+def test_module_and_lab_edit_endpoints(client, author_client):
+    """The panel can rename/reorder a module and edit a lab's catalogue metadata."""
+    opened = author_client.post(
+        "/api/admin/modules",
+        json={"name": "Edit Probe", "title": "Edit Probe", "category": "linux", "order": 50},
+    )
+    assert opened.status_code == 201, opened.text
+    module_id = opened.json()["id"]
+
+    edited = author_client.put(
+        f"/api/admin/modules/{module_id}",
+        json={"title": "Edited Module", "category": "docker", "order": 77},
+    )
+    assert edited.status_code == 200, edited.text
+    body = edited.json()
+    assert (body["title"], body["category"], body["order"]) == ("Edited Module", "docker", 77)
+
+    listed = author_client.get("/api/admin/modules").json()["modules"]
+    row = next(m for m in listed if m["id"] == module_id)
+    assert (row["title"], row["category"], row["order"]) == ("Edited Module", "docker", 77)
+
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    assert next(g for g in groups if g["module"] == module_id)["title"] == "Edited Module"
+
+    # A lab's catalogue metadata is editable without rewriting its YAML document.
+    spec_yaml = Path("content/labs/linux/linux-files-and-directories/lab.yaml").read_text(encoding="utf-8")
+    spec_yaml = spec_yaml.replace("id: linux-files-and-directories", "id: edit-meta-lab")
+    uploaded = author_client.put("/api/admin/labs/edit-meta-lab", json={"yaml": spec_yaml})
+    assert uploaded.status_code == 200, uploaded.text
+
+    moved = author_client.put(
+        "/api/admin/labs/edit-meta-lab/meta",
+        json={
+            "title": "Edited Lab Title",
+            "category": "networking",
+            "module": module_id,
+            "level": "advanced",
+            "durationMin": 45,
+            "order": 4,
+        },
+    )
+    assert moved.status_code == 200, moved.text
+    meta = moved.json()
+    assert (meta["title"], meta["category"], meta["module"]) == (
+        "Edited Lab Title",
+        "networking",
+        module_id,
+    )
+    assert (meta["level"], meta["durationMin"], meta["order"]) == ("advanced", 45, 4)
+
+    groups = author_client.get("/api/lab-groups").json()["groups"]
+    group = next(g for g in groups if g["module"] == module_id)
+    lab = next(item for item in group["labs"] if item["id"] == "edit-meta-lab")
+    assert (lab["title"], lab["level"], lab["durationMin"], lab["order"]) == (
+        "Edited Lab Title",
+        "advanced",
+        45,
+        4,
+    )
+
+    detail = author_client.get("/api/admin/labs/edit-meta-lab").json()
+    assert "id: edit-meta-lab" in detail["yaml"]
+
+    # Unknown targets are reported, not silently created.
+    assert author_client.put("/api/admin/modules/nope-module", json={"title": "x"}).status_code == 404
+    assert author_client.put("/api/admin/labs/nope-lab/meta", json={"title": "x"}).status_code == 404
+
+    author_client.delete("/api/admin/labs/edit-meta-lab")
+    author_client.delete(f"/api/admin/modules/{module_id}")
