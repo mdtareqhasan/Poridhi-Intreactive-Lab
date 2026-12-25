@@ -112,11 +112,13 @@ export function LoginCard({
   const [email, setEmail] = useState(ROLE_COPY[initialRole].email);
   const [password, setPassword] = useState(ROLE_COPY[initialRole].password);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function pickRole(next: SignInRole) {
     setRole(next);
     setError(null);
+    setHint(null);
     // Switching doors swaps in that role's demo account; typing over it still works.
     setEmail(ROLE_COPY[next].email);
     setPassword(ROLE_COPY[next].password);
@@ -132,12 +134,25 @@ export function LoginCard({
         { email, password },
       );
       if (mode === 'login' && role === 'admin' && res.role !== 'admin' && res.role !== 'author') {
+        // Don't leave a student session cookie behind a failed admin sign-in.
+        try {
+          await api.post('/auth/logout', {});
+        } catch {
+          /* already signed out */
+        }
         setError('This account is not an admin — use the Student tab instead.');
         return;
       }
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'authentication failed');
+      if (mode === 'login') {
+        setHint(
+          role === 'admin'
+            ? 'No admin signed in yet? Set ADMIN_EMAIL/ADMIN_PASSWORD (or DEMO_SEED_ACCOUNTS=1) in the server .env and restart the backend.'
+            : 'First time here? Use Register new account below — then sign in with the same email and password.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -193,6 +208,7 @@ export function LoginCard({
             {error}
           </p>
         )}
+        {hint && <p className="signin-hint">{hint}</p>}
 
         <button type="submit" className="btn btn-primary signin-submit" disabled={busy}>
           {busy ? 'Signing in…' : copy.submit}

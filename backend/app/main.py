@@ -30,6 +30,9 @@ async def lifespan(app: FastAPI):
     try:
         catalog.seed_from_content(db)
         _seed_admin(db)
+        from .auth import seed_demo_accounts
+
+        seed_demo_accounts(db)
     finally:
         db.close()
     try:

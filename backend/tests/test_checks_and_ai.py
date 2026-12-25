@@ -436,6 +436,35 @@ def test_ai_context_uses_real_terminal_buffer_and_step(auth_client, monkeypatch)
         pty_manager._sessions.pop(session["id"], None)
 
 
+def test_demo_accounts_seeded_and_login(auth_client, monkeypatch):
+    from app.auth import seed_demo_accounts, verify_password
+    from app.config import settings
+    from app.models import User
+
+    monkeypatch.setattr(settings, "demo_seed_accounts", True)
+    db = SessionLocal()
+    try:
+        created = seed_demo_accounts(db)
+        again = seed_demo_accounts(db)  # idempotent: never overwrites existing accounts
+        student = db.query(User).filter_by(email="lab123@gmail.com").first()
+        admin = db.query(User).filter_by(email="admin123@gmail.com").first()
+    finally:
+        db.close()
+    # Either this call created them, or the TestClient lifespan already seeded them.
+    assert created == [] or "lab123@gmail.com" in created
+    assert again == []
+    assert student is not None and student.role == "student"
+    assert verify_password("lab123", student.password_hash)
+    assert admin is not None and admin.role == "admin"
+    assert verify_password("admin123", admin.password_hash)
+
+    # The prefilled sign-in card credentials actually authenticate.
+    r1 = auth_client.post("/api/auth/login", json={"email": "lab123@gmail.com", "password": "lab123"})
+    assert r1.status_code == 200 and r1.json()["role"] == "student"
+    r2 = auth_client.post("/api/auth/login", json={"email": "admin123@gmail.com", "password": "admin123"})
+    assert r2.status_code == 200 and r2.json()["role"] == "admin"
+
+
 def test_docker_absent_check_factory():
     from app.checks.registry import _docker_absent
 

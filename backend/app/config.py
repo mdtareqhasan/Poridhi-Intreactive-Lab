@@ -70,6 +70,10 @@ class Settings:
         # Automation convenience: auto-create a user when nobody is signed in, so the
         # demo works before a login screen exists. Never true in production.
         self.demo_auto_login = os.getenv("DEMO_AUTO_LOGIN", "").strip().lower() in {"1", "true", "yes"}
+        # Seed the sign-in card's demo accounts (student lab123 / admin admin123)
+        # at startup. On by default outside production; demo deployments set
+        # DEMO_SEED_ACCOUNTS=1 explicitly. Never overwrite an existing account.
+        self.demo_seed_accounts = os.getenv("DEMO_SEED_ACCOUNTS", "").strip().lower() in {"1", "true", "yes"}
 
 
 @lru_cache(maxsize=1)

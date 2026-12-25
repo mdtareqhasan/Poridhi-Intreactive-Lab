@@ -98,6 +98,32 @@ def ensure_demo_user(db: Session, email: str, role: str = "student", password: s
     return user
 
 
+# Demo accounts prefilled on the sign-in card (frontend ROLE_COPY must match).
+DEMO_ACCOUNTS = (
+    ("lab123@gmail.com", "student", "lab123"),
+    ("admin123@gmail.com", "admin", "admin123"),
+)
+
+
+def seed_demo_accounts(db: Session) -> list[str]:
+    """Create the demo student/admin accounts once (idempotent).
+
+    Runs outside production by default, or anywhere when DEMO_SEED_ACCOUNTS=1
+    (the demo deployment). Existing accounts (even with a changed password)
+    are left untouched apart from the role sync in ensure_demo_user.
+    Returns the emails that were newly created.
+    """
+    if not (settings.demo_seed_accounts or settings.app_env != "production"):
+        return []
+    created: list[str] = []
+    for email, role, password in DEMO_ACCOUNTS:
+        existed = db.scalar(select(User).where(User.email == email)) is not None
+        ensure_demo_user(db, email, role=role, password=password)
+        if not existed:
+            created.append(email)
+    return created
+
+
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     token = request.cookies.get(settings.cookie_name)
     if not token:
