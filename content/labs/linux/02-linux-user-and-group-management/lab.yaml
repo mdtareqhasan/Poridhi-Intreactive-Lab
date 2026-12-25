@@ -78,8 +78,12 @@ steps:
     alt: 'Animated diagram for “Understanding Key Concepts” (Linux User and Group Management): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
 - id: step-3-lab-tasks
   title: Lab Tasks
-  checks: []
+  checks:
+  - 02-linux-user-and-group--s3-user1
+  - 02-linux-user-and-group--s3-user2
+  - 02-linux-user-and-group--s3-user3
   blocks:
+  - type: checkCard
   - type: text
     md: We will understand the whole process of creating users and groups using the example of `Poridhi` where we will create 4 users and 1 group.
   - type: heading

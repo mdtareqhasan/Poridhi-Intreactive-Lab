@@ -50,11 +50,39 @@ export function GuidePane({
   const passed = steps.filter((s) => s.status === 'passed').length;
   const active = steps.find((s) => s.id === activeStepId) ?? steps[0];
 
-  // Tick click / auto-advance: bring the selected step section into view.
+  // Tick click / auto-advance: bring the selected step section into view
+  // (unless it is already visible — manual scrolling must not fight back).
   useEffect(() => {
-    const el = scrollRef.current?.querySelector(`#guide-${activeStepId}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const root = scrollRef.current;
+    const el = root?.querySelector(`#guide-${activeStepId}`);
+    if (!root || !el) return;
+    const rr = root.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (er.top >= rr.top && er.top < rr.bottom) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [activeStepId]);
+
+  // Scrollspy: as the student scrolls the guide, the active step follows —
+  // the AI assistant context (stepId) tracks what they are actually reading (§8).
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            onSelectStep(entry.target.id.replace(/^guide-/, ''));
+          }
+        }
+      },
+      { root, rootMargin: '-40% 0px -55% 0px', threshold: 0 },
+    );
+    for (const s of spec.steps) {
+      const el = root.querySelector(`#guide-${s.id}`);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [spec, onSelectStep]);
 
   if (!active) return null;
 

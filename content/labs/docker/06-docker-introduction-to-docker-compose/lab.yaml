@@ -71,8 +71,11 @@ steps:
     alt: 'Animated diagram for “What is Docker Compose?” (Introduction to Docker Compose): components — FILE docker-compose.yml; CONTAINER app service; STORAGE db service + volume. Action: see the step text.'
 - id: step-4-basic-docker-compose-commands
   title: Basic Docker Compose Commands
-  checks: []
+  checks:
+  - compose-intro-web-up
+  - compose-intro-redis-up
   blocks:
+  - type: checkCard
   - type: text
     md: '**Check Installation:**'
   - type: diagram
@@ -98,8 +101,11 @@ steps:
     code: docker compose ps
 - id: step-5-simple-docker-compose-example
   title: Simple Docker Compose Example
-  checks: []
+  checks:
+  - compose-intro-web-up
+  - compose-intro-redis-up
   blocks:
+  - type: checkCard
   - type: text
     md: Let's create a basic Docker Compose setup with a `web` server using ` nginx:alpine` image and a `redis` service using `redis:alpine` image.
   - type: heading

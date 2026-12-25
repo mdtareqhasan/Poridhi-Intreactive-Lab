@@ -136,8 +136,10 @@ steps:
     md: It’s also worth knowing that Compose builds `networks` and `volumes` before deploying `services`. This makes sense, as networks and volumes are lower-level infrastructure objects that are consumed by services (containers).
 - id: step-6-step-5-deploy-the-application
   title: 'Step 5: Deploy the Application'
-  checks: []
+  checks:
+  - compose-deploy-webfe-up
   blocks:
+  - type: checkCard
   - type: text
     md: 'With all the files in place, you can now deploy the application using Docker Compose. Run the following command from the `multi-container` directory:'
   - type: diagram
@@ -151,8 +153,10 @@ steps:
     alt: alt text
 - id: step-7-step-6-verify-the-deployment
   title: 'Step 6: Verify the Deployment'
-  checks: []
+  checks:
+  - compose-deploy-webfe-up
   blocks:
+  - type: checkCard
   - type: text
     md: 'Verify that the services are running:'
   - type: diagram

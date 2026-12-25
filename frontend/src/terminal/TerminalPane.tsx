@@ -12,12 +12,6 @@ interface Props {
   running: boolean;
   onWsState?: (state: WsState) => void;
   onTicketError?: (message: string) => void;
-  /**
-   * Starts the lab's service inside the container (e.g. `service docker start`).
-   * Without it the button is not rendered. Returns a short message to show the
-   * student, or null when it already succeeded.
-   */
-  onActivateServer?: () => Promise<string | null>;
 }
 
 /**
@@ -39,16 +33,19 @@ function xtermTheme(theme: string) {
       }
     : {
         background: '#0b0c0a',
-        foreground: '#eeeee5',
+        foreground: '#e6edf3',
         cursor: '#b0b3fc',
         selectionBackground: '#b0b3fc40',
+        black: '#484f58', red: '#ff7b72', green: '#3fb950', yellow: '#d29922',
+        blue: '#58a6ff', magenta: '#bc8cff', cyan: '#39c5cf', white: '#b1bac4',
+        brightBlack: '#6e7681', brightRed: '#ffa198', brightGreen: '#56d364',
+        brightYellow: '#e3b341', brightBlue: '#79b8ff', brightMagenta: '#d2a8ff',
+        brightCyan: '#56d4dd', brightWhite: '#f0f6fc',
       };
 }
 
-export function TerminalPane({ sessionId, running, onWsState, onTicketError, onActivateServer }: Props) {
+export function TerminalPane({ sessionId, running, onWsState, onTicketError }: Props) {
   const { theme } = useTheme();
-  const [activating, setActivating] = useState(false);
-  const [activated, setActivated] = useState(false);
   // Terminal connects only on explicit activation (button or guide Run) — never
   // auto-attaches on lab open, so no shell/output spam before the student acts.
   const [terminalOn, setTerminalOn] = useState(false);
@@ -276,43 +273,8 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError, onA
     };
   }, [sessionId, running, terminalOn]);
 
-  async function activate() {
-    if (!onActivateServer || activating) return;
-    setActivating(true);
-    try {
-      const problem = await onActivateServer();
-      if (!problem) {
-        setActivated(true);
-        window.setTimeout(() => setActivated(false), 4000);
-      }
-    } finally {
-      setActivating(false);
-    }
-  }
-
   return (
     <div className="terminal-wrap">
-      {onActivateServer && (
-        <div className="terminal-bar">
-          <button
-            className={`btn btn-primary terminal-activate ${activated ? 'is-done' : ''}`}
-            onClick={() => void activate()}
-            disabled={!running || activating}
-            title={
-              running
-                ? 'Start the lab service inside your container (for example the Docker daemon)'
-                : 'Start the lab first'
-            }
-          >
-            {activating ? 'Activating…' : activated ? 'Server active ✓' : 'Activate Server'}
-          </button>
-          <span className="terminal-bar-note">
-            {running
-              ? 'Starts the service this lab needs before you run commands.'
-              : 'Waiting for the environment…'}
-          </span>
-        </div>
-      )}
       <div className="terminal-surface" ref={hostRef} />
       {!terminalOn && (
         <div className="terminal-off">

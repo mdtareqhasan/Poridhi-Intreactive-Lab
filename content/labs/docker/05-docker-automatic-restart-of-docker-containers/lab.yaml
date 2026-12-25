@@ -61,8 +61,10 @@ steps:
     alt: 'Animated diagram for “Exponential Backoff Strategy” (Automatic Restart of Docker Containers): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-4-example-demonstration
   title: Example Demonstration
-  checks: []
+  checks:
+  - 05-docker-automatic-rest-s4-dock1
   blocks:
+  - type: checkCard
   - type: text
     md: 'You can observe Docker''s exponential backoff strategy by running a container that always restarts and prints the current time. Use the following command to create such a container:'
   - type: diagram

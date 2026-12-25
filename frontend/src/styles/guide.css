@@ -260,6 +260,22 @@
   border-bottom: none;
 }
 
+/* --- markdown inline elements (links/images inside text and lists) --- */
+.guide-prose a {
+  color: var(--c-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.md-inline-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-figure);
+}
+
 /* --- figure frame --- */
 .figure-frame {
   border: 1px solid var(--c-line);

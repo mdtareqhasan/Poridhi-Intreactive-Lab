@@ -41,8 +41,12 @@ steps:
     alt: 'Animated diagram for “Prerequisites” (Running an NGINX Web Server in a Docker Container): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-3-steps-to-run-nginx-in-a-docker-conta
   title: Steps to Run NGINX in a Docker Container
-  checks: []
+  checks:
+  - 01-docker-running-an-ngi-s3-dock1
+  - 01-docker-running-an-ngi-s3-dir2
+  - 01-docker-running-an-ngi-s3-dock3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 1. Pull the NGINX Docker Image
@@ -113,8 +117,10 @@ steps:
     alt: alt text
 - id: step-4-managing-the-nginx-container
   title: Managing the NGINX Container
-  checks: []
+  checks:
+  - 01-docker-running-an-ngi-s4-dock1
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: Stopping the Container

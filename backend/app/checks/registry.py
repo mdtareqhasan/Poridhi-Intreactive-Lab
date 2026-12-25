@@ -30,6 +30,44 @@ class CheckOutcome:
     reason: str = ""
 
 
+# --- generic check factories (fixed argv built here, never from content) -----------
+def _file_exists(path: str, title: str) -> CheckSpec:
+    return CheckSpec(argv=["test", "-f", path], expect=lambda r: (r.exit_code == 0, "file exists"), title=title)
+
+
+def _dir_exists(path: str, title: str) -> CheckSpec:
+    return CheckSpec(argv=["test", "-d", path], expect=lambda r: (r.exit_code == 0, "directory exists"), title=title)
+
+
+def _file_contains(path: str, needle: str, title: str) -> CheckSpec:
+    return CheckSpec(
+        argv=["grep", "-q", "-F", "--", needle, path],
+        expect=lambda r: (r.exit_code == 0, "file contains expected text"),
+        title=title,
+    )
+
+
+def _mode_equals(path: str, mode: str, title: str) -> CheckSpec:
+    want = mode.lstrip("0") or "0"
+    return CheckSpec(
+        argv=["stat", "-c", "%a", path],
+        expect=lambda r: (r.stdout.strip() == want, "file mode"),
+        title=title,
+    )
+
+
+def _output_contains(argv: list[str], needle: str, title: str) -> CheckSpec:
+    return CheckSpec(
+        argv=list(argv),
+        expect=lambda r: (needle in (r.stdout + r.stderr), "output contains expected text"),
+        title=title,
+    )
+
+
+def _exit0(argv: list[str], title: str) -> CheckSpec:
+    return CheckSpec(argv=list(argv), expect=lambda r: (r.exit_code == 0, "exit 0"), title=title)
+
+
 REGISTRY: dict[str, CheckSpec] = {
     # --- MVP pack: Linux beginner lab (§9.1) ---
     "now-in-tmp": CheckSpec(
@@ -90,6 +128,119 @@ REGISTRY: dict[str, CheckSpec] = {
         ),
         title="all cluster nodes are Ready",
     ),
+    # --- AUTO-WIRED LAB CHECKS BEGIN (scripts/wire_lab_checks.py) ---
+    # linux-mastering-linux-file-system-navigation step 3
+    "01-linux-mastering-linux-s3-dir1": _dir_exists("/home/student/code/lab/projects/website", "directory website exists"),
+    # linux-mastering-linux-file-system-navigation step 3
+    "01-linux-mastering-linux-s3-dir2": _dir_exists("/home/student/code/lab/documents/reports", "directory reports exists"),
+    # linux-mastering-linux-file-system-navigation step 3
+    "01-linux-mastering-linux-s3-dir3": _dir_exists("/home/student/code/lab/documents/notes", "directory notes exists"),
+    # linux-user-and-group-management step 3
+    "02-linux-user-and-group--s3-user1": _output_contains(["id", "nabil"], "(nabil)", "user nabil exists"),
+    # linux-user-and-group-management step 3
+    "02-linux-user-and-group--s3-user2": _output_contains(["id", "minhaz"], "(minhaz)", "user minhaz exists"),
+    # linux-user-and-group-management step 3
+    "02-linux-user-and-group--s3-user3": _output_contains(["id", "yasin"], "(yasin)", "user yasin exists"),
+    # linux-user-account-management-in-linux step 3
+    "03-linux-user-account-ma-s3-user1": _output_contains(["id", "joker"], "(joker)", "user joker exists"),
+    # linux-user-account-management-in-linux step 4
+    "03-linux-user-account-ma-s4-user1": _output_contains(["id", "bob"], "(bob)", "user bob exists"),
+    # linux-user-account-management-in-linux step 8
+    "03-linux-user-account-ma-s8-grou1": _output_contains(["id", "joker"], "sudo", "joker is in group sudo"),
+    # linux-user-account-management-in-linux step 8
+    "03-linux-user-account-ma-s8-dir2": _dir_exists("/home/shiyanlou", "directory shiyanlou exists"),
+    # linux-user-account-management-in-linux step 8
+    "03-linux-user-account-ma-s8-mode3": _mode_equals("/home/shiyanlou", "700", "mode of shiyanlou is 700"),
+    # linux-managing-sudo-access-for-system-administrati step 5
+    "04-linux-managing-sudo-a-s5-grou1": _exit0(["getent", "group", "superadmin"], "group superadmin exists"),
+    # linux-managing-sudo-access-for-system-administrati step 5
+    "04-linux-managing-sudo-a-s5-user2": _output_contains(["id", "serviceop"], "(serviceop)", "user serviceop exists"),
+    # linux-managing-sudo-access-for-system-administrati step 5
+    "04-linux-managing-sudo-a-s5-user3": _output_contains(["id", "rootuser"], "(rootuser)", "user rootuser exists"),
+    # linux-understanding-etc-skel-in-linux step 5
+    "05-linux-understanding-e-s5-user1": _output_contains(["id", "testuser"], "(testuser)", "user testuser exists"),
+    # linux-understanding-etc-skel-in-linux step 6
+    "05-linux-understanding-e-s6-user1": _output_contains(["id", "testuser2"], "(testuser2)", "user testuser2 exists"),
+    # linux-understanding-etc-skel-in-linux step 6
+    "05-linux-understanding-e-s6-user2": _output_contains(["id", "testuser3"], "(testuser3)", "user testuser3 exists"),
+    # linux-understanding-etc-skel-in-linux step 7
+    "05-linux-understanding-e-s7-user1": _output_contains(["id", "testuser4"], "(testuser4)", "user testuser4 exists"),
+    # linux-understanding-etc-skel-in-linux step 7
+    "05-linux-understanding-e-s7-user2": _output_contains(["id", "testuser5"], "(testuser5)", "user testuser5 exists"),
+    # linux-understanding-etc-skel-in-linux step 7
+    "05-linux-understanding-e-s7-dir3": _dir_exists("/home/testuser5", "directory testuser5 exists"),
+    # linux-user-modification step 2
+    "06-linux-user-modificati-s2-user1": _output_contains(["id", "testuser"], "(testuser)", "user testuser exists"),
+    # linux-user-modification step 2
+    "06-linux-user-modificati-s2-grou2": _exit0(["getent", "group", "testgroup"], "group testgroup exists"),
+    # linux-user-modification step 6
+    "06-linux-user-modificati-s6-user1": _output_contains(["id", "customuser"], "(customuser)", "user customuser exists"),
+    # linux-mastering-linux-file-permissions step 4
+    "07-linux-mastering-linux-s4-grou1": _exit0(["getent", "group", "dev"], "group dev exists"),
+    # linux-mastering-linux-file-permissions step 4
+    "07-linux-mastering-linux-s4-grou2": _exit0(["getent", "group", "ops"], "group ops exists"),
+    # linux-mastering-linux-file-permissions step 4
+    "07-linux-mastering-linux-s4-grou3": _exit0(["getent", "group", "qa"], "group qa exists"),
+    # linux-mastering-linux-file-permissions step 5
+    "07-linux-mastering-linux-s5-file1": _file_exists("/tmp/testfile", "file testfile exists"),
+    # linux-mastering-linux-file-permissions step 5
+    "07-linux-mastering-linux-s5-file2": _file_exists("/home/poridhian/code/projects/ProjectX/project_env.sh", "file project_env.sh exists"),
+    # linux-mastering-linux-file-permissions step 5
+    "07-linux-mastering-linux-s5-file3": _file_exists("/tmp/testfile_027", "file testfile_027 exists"),
+    # linux-mastering-linux-file-permissions step 6
+    "07-linux-mastering-linux-s6-mode1": _mode_equals("/home/poridhian/code/projects/ProjectX", "775", "mode of ProjectX is 775"),
+    # linux-mastering-linux-file-permissions step 6
+    "07-linux-mastering-linux-s6-mode2": _mode_equals("/home/poridhian/code/projects/ProjectX/src", "770", "mode of src is 770"),
+    # linux-mastering-linux-file-permissions step 6
+    "07-linux-mastering-linux-s6-mode3": _mode_equals("/home/poridhian/code/projects/ProjectX/config", "770", "mode of config is 770"),
+    # linux-mastering-linux-file-permissions step 8
+    "07-linux-mastering-linux-s8-cont1": _file_contains("/home/poridhian/code/projects/ProjectX/src/main.c", "// Main application logic", "main.c contains expected text"),
+    # linux-mastering-linux-file-permissions step 8
+    "07-linux-mastering-linux-s8-cont2": _file_contains("/home/poridhian/code/projects/ProjectX/config/app.conf", "db_host=db-01", "app.conf contains expected text"),
+    # linux-mastering-linux-file-permissions step 8
+    "07-linux-mastering-linux-s8-cont3": _file_contains("/home/poridhian/code/projects/ProjectX/docs/README.md", "# Documentation", "README.md contains expected text"),
+    # linux-system-logging-and-monitoring step 4
+    "09-linux-system-logging--s4-dir1": _dir_exists("/var/log/apptrack", "directory apptrack exists"),
+    # docker-running-an-nginx-web-server-in-a-docker-cont step 3
+    "01-docker-running-an-ngi-s3-dock1": _output_contains(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"], "nginx:latest", "image nginx:latest present"),
+    # docker-running-an-nginx-web-server-in-a-docker-cont step 3
+    "01-docker-running-an-ngi-s3-dir2": _dir_exists("/root/nginx/html", "directory html exists"),
+    # docker-running-an-nginx-web-server-in-a-docker-cont step 3
+    "01-docker-running-an-ngi-s3-dock3": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "my-nginx", "container my-nginx exists"),
+    # docker-running-an-nginx-web-server-in-a-docker-cont step 4
+    "01-docker-running-an-ngi-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "my-nginx", "container my-nginx exists"),
+    # docker-the-lifecycle-of-a-container step 2
+    "02-docker-the-lifecycle--s2-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
+    # docker-the-lifecycle-of-a-container step 4
+    "02-docker-the-lifecycle--s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
+    # docker-the-lifecycle-of-a-container step 6
+    "02-docker-the-lifecycle--s6-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
+    # docker-the-lifecycle-of-a-container step 8
+    "02-docker-the-lifecycle--s8-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "percy", "container percy exists"),
+    # docker-differentiating-docker-stop-vs-kill step 3
+    "03-docker-differentiatin-s3-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "graceful-termination", "container graceful-termination exists"),
+    # docker-differentiating-docker-stop-vs-kill step 4
+    "03-docker-differentiatin-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "force-termination", "container force-termination exists"),
+    # docker-container-restart-policies step 2
+    "04-docker-container-rest-s2-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "neversaydie", "container neversaydie exists"),
+    # docker-container-restart-policies step 3
+    "04-docker-container-rest-s3-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "always", "container always exists"),
+    # docker-container-restart-policies step 3
+    "04-docker-container-rest-s3-dock2": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "unless-stopped", "container unless-stopped exists"),
+    # docker-container-restart-policies step 4
+    "04-docker-container-rest-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "on-failure", "container on-failure exists"),
+    # docker-automatic-restart-of-docker-containers step 4
+    "05-docker-automatic-rest-s4-dock1": _output_contains(["docker", "ps", "-a", "--format", "{{.Names}}"], "backoff-detector", "container backoff-detector exists"),
+    # --- AUTO-WIRED LAB CHECKS END ---
+    # --- manual packs: compose deployments + performance basics ---
+    "compose-intro-web-up": _output_contains(
+        ["docker", "compose", "ps", "--format", "{{.Name}}"], "web", "compose web service is running"),
+    "compose-intro-redis-up": _output_contains(
+        ["docker", "compose", "ps", "--format", "{{.Name}}"], "redis", "compose redis service is running"),
+    "compose-deploy-webfe-up": _output_contains(
+        ["docker", "compose", "ps", "--format", "{{.Name}}"], "web-fe", "compose web-fe service is running"),
+    "perf-uptime-ran": _output_contains(["uptime"], "load average", "uptime shows load average"),
+    "perf-vmstat-ran": _output_contains(["vmstat", "1", "2"], "swpd", "vmstat reports memory columns"),
 }
 
 

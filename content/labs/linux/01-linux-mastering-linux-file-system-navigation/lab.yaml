@@ -39,8 +39,12 @@ steps:
     alt: 'Animated diagram for “Prerequisites” (Mastering Linux File System Navigation): components — FILE /home/alex; FILE /etc; FILE /var/log; FILE /tmp; ACTOR You (terminal). Action: see the step text.'
 - id: step-3-lab-setup
   title: Lab Setup
-  checks: []
+  checks:
+  - 01-linux-mastering-linux-s3-dir1
+  - 01-linux-mastering-linux-s3-dir2
+  - 01-linux-mastering-linux-s3-dir3
   blocks:
+  - type: checkCard
   - type: text
     md: 'To get started, set up the practice environment by running the following commands in `Poridhi''s VSCode` terminal:'
   - type: diagram

@@ -25,7 +25,7 @@ from ..models import (
     User,
     utcnow,
 )
-from ..services import ai_context, catalog, session_manager, terminal_gateway, verification
+from ..services import ai_context, catalog, pty_manager, session_manager, terminal_gateway, verification
 from ..services.ai_provider import ProviderUnavailable, get_provider
 from ..services.profiles import UnknownProfile, get_profile
 
@@ -218,8 +218,9 @@ def ask_ai(session_id: str, body: AiIn, db: Session = Depends(get_db), user: Use
     ]
 
     last_check = verification.latest_check(db, session.id, step.id)
+    # Exhibit context = the step's diagram alt/textVersion (§8), not bare exhibit ids.
     exhibit_text = " ".join(
-        (b.exhibit or "") for b in step.blocks if b.type == "diagram"
+        (b.alt or b.exhibit or "") for b in step.blocks if b.type in {"diagram", "image"} and (b.alt or b.exhibit)
     )
 
     ctx = ai_context.build_context(
@@ -232,7 +233,9 @@ def ask_ai(session_id: str, body: AiIn, db: Session = Depends(get_db), user: Use
         step_blocks=[b.model_dump() for b in step.blocks],
         exhibit_text=exhibit_text,
         student_message=body.message,
-        terminal_tail=body.message,
+        # Real terminal tail from the persistent PTY (§8) — was incorrectly the
+        # student's own message, so Debug never saw actual terminal output.
+        terminal_tail=pty_manager.buffer_text(session.id),
         last_check=last_check,
         history=history,
     )

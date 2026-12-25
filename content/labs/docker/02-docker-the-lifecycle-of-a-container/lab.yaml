@@ -28,8 +28,10 @@ steps:
     alt: 'Animated diagram for “Introduction” (The Lifecycle of a Container): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-2-1-creating-and-starting-a-container
   title: 1. Creating and Starting a Container
-  checks: []
+  checks:
+  - 02-docker-the-lifecycle--s2-dock1
   blocks:
+  - type: checkCard
   - type: text
     md: 'To create and start a Docker container, use the `docker run` command. This example names the container "percy" and starts an interactive bash shell within an Ubuntu container:'
   - type: diagram
@@ -74,8 +76,10 @@ steps:
     alt: alt text
 - id: step-4-3-stopping-the-container
   title: 3. Stopping the Container
-  checks: []
+  checks:
+  - 02-docker-the-lifecycle--s4-dock1
   blocks:
+  - type: checkCard
   - type: text
     md: 'Press Ctrl-PQ to exit the container without killing it. To stop the container, use the `docker stop` command:'
   - type: diagram
@@ -112,8 +116,10 @@ steps:
       b92ace4338e7   ubuntu:latest   "/bin/bash"   12 minutes ago   Exited (137) 26 seconds ago             percy'
 - id: step-6-5-restarting-the-container
   title: 5. Restarting the Container
-  checks: []
+  checks:
+  - 02-docker-the-lifecycle--s6-dock1
   blocks:
+  - type: checkCard
   - type: text
     md: 'Restart the stopped container with the `docker start` command:'
   - type: diagram
@@ -164,8 +170,10 @@ steps:
     md: This demonstrates that the data persisted even after the container was stopped and restarted.
 - id: step-8-7-deleting-the-container
   title: 7. Deleting the Container
-  checks: []
+  checks:
+  - 02-docker-the-lifecycle--s8-dock1
   blocks:
+  - type: checkCard
   - type: text
     md: 'Press Ctrl-PQ to exit the container without killing it. To delete the container, first stop it if it’s running:'
   - type: diagram

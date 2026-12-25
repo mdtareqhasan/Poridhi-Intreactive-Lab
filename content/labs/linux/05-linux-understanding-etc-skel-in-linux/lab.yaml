@@ -87,8 +87,10 @@ steps:
     alt: 'Animated diagram for “**How `/etc/skel/` Works**” (Understanding `/etc/skel/` in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT NEW HOME (from /etc/skel). Action: see the step text.'
 - id: step-5-verifying-etc-skel-functionality
   title: '**Verifying `/etc/skel/` Functionality**'
-  checks: []
+  checks:
+  - 05-linux-understanding-e-s5-user1
   blocks:
+  - type: checkCard
   - type: text
     md: 'We can verify the functionality of `/etc/skel/` by:'
   - type: list
@@ -131,8 +133,11 @@ steps:
     alt: alt text
 - id: step-6-customizing-etc-skel
   title: '**Customizing `/etc/skel/`**'
-  checks: []
+  checks:
+  - 05-linux-understanding-e-s6-user1
+  - 05-linux-understanding-e-s6-user2
   blocks:
+  - type: checkCard
   - type: text
     md: You can modify `/etc/skel/` to include additional files or folders that every new user should have.
   - type: heading
@@ -231,8 +236,12 @@ steps:
     alt: alt text
 - id: step-7-example-scenarios
   title: '**Example Scenarios**'
-  checks: []
+  checks:
+  - 05-linux-understanding-e-s7-user1
+  - 05-linux-understanding-e-s7-user2
+  - 05-linux-understanding-e-s7-dir3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: '**Scenario 1: Preventing Certain Files from Being Copied**'

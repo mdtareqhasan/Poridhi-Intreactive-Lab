@@ -107,6 +107,13 @@ class _SessionPty:
         with self._lock:
             self._subscribers.discard(queue)
 
+    def buffer_text(self, limit: int = 2000) -> str:
+        """Recent terminal output as text — the AI context's terminal excerpt (§8)."""
+        with self._lock:
+            raw = bytes(self._buffer)
+        text = raw.decode("utf-8", "replace")
+        return text[-limit:] if limit else text
+
     def write(self, data: bytes) -> None:
         docker.exec_write(self.sock, data)
 
@@ -140,6 +147,13 @@ def get_or_create(session_id: str, container_ref: str, loop: asyncio.AbstractEve
         pty.start()
         _sessions[session_id] = pty
         return pty
+
+
+def buffer_text(session_id: str, limit: int = 2000) -> str:
+    """Terminal tail for AI context; empty when no PTY was ever activated."""
+    with _lock:
+        pty = _sessions.get(session_id)
+    return pty.buffer_text(limit) if pty is not None else ""
 
 
 def close_session(session_id: str) -> None:

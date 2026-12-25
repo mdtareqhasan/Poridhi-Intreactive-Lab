@@ -11,6 +11,13 @@ RUN apt-get update \
 
 RUN useradd --create-home --shell /bin/bash --uid 1000 student
 
+# Colourful interactive shell (prompt + ls/grep colours) so terminal output is
+# easy to scan: green user@host, blue working directory, coloured listings.
+COPY bashrc-color.sh /tmp/puku-bashrc-color.sh
+RUN cat /tmp/puku-bashrc-color.sh >> /etc/bash.bashrc \
+ && cat /tmp/puku-bashrc-color.sh >> /home/student/.bashrc \
+ && chown student:student /home/student/.bashrc
+
 USER student
 WORKDIR /home/student
 CMD ["sleep", "infinity"]

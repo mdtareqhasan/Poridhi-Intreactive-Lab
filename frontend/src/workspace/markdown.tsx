@@ -2,28 +2,52 @@ import type { ReactNode } from 'react';
 
 /**
  * Minimal markdown renderer for block `md`/`text` fields: inline code, bold,
- * ordered/unordered lists, paragraphs. No HTML injection — everything becomes React nodes.
+ * italic, links, inline images, ordered/unordered lists, paragraphs.
+ * No raw HTML injection — everything becomes React nodes, so source content
+ * (links/images inside lists and paragraphs) renders instead of showing raw syntax.
  */
+const INLINE =
+  /(`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]*\]\([^)\s]+\)|\*\*((?:[^*`]|`[^`]+`)*)\*\*|\*[^*\n]+\*|\b_[^_\n]+_\b)/g;
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   // Code spans win over emphasis, and emphasis may contain code — the guide's
   // `**`pwd`** — …` bold-lead list style depends on both (§2.3/§4.3).
-  const pattern = /(`[^`]+`|\*\*((?:[^*`]|`[^`]+`)*)\*\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let i = 0;
+  INLINE.lastIndex = 0;
 
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = INLINE.exec(text)) !== null) {
     if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
     const token = match[0];
     if (token.startsWith('`')) {
       nodes.push(<code key={`${keyPrefix}-c${i++}`}>{token.slice(1, -1)}</code>);
-    } else {
+    } else if (token.startsWith('![')) {
+      const m = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(token);
+      if (m) {
+        nodes.push(
+          <img key={`${keyPrefix}-i${i++}`} className="md-inline-img" src={m[2]} alt={m[1]} loading="lazy" />,
+        );
+      }
+    } else if (token.startsWith('[')) {
+      const m = /^\[([^\]]*)\]\(([^)\s]+)\)$/.exec(token);
+      if (m) {
+        nodes.push(
+          <a key={`${keyPrefix}-a${i++}`} href={m[2]} target="_blank" rel="noreferrer">
+            {renderInline(m[1], `${keyPrefix}-a${i}`)}
+          </a>,
+        );
+      }
+    } else if (token.startsWith('**')) {
       const inner = token.slice(2, -2);
       nodes.push(
         <strong key={`${keyPrefix}-b${i++}`}>{renderInline(inner, `${keyPrefix}-b${i}`)}</strong>,
       );
+    } else if (token.startsWith('*')) {
+      nodes.push(<em key={`${keyPrefix}-e${i++}`}>{renderInline(token.slice(1, -1), `${keyPrefix}-e${i}`)}</em>);
+    } else if (token.startsWith('_')) {
+      nodes.push(<em key={`${keyPrefix}-e${i++}`}>{renderInline(token.slice(1, -1), `${keyPrefix}-e${i}`)}</em>);
     }
     lastIndex = match.index + token.length;
   }

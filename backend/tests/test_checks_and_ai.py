@@ -393,6 +393,49 @@ def test_check_on_ended_session_is_409(auth_client, monkeypatch):
     assert resp.status_code == 409
 
 
+def test_ai_context_uses_real_terminal_buffer_and_step(auth_client, monkeypatch):
+    """§8: AI context carries the current step, real terminal tail, exhibit text."""
+    import asyncio as _asyncio
+
+    from app.services import pty_manager
+    from tests.test_api import FakeDocker
+
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
+    monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
+    monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "remove", fake.remove)
+
+    session = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    pty = pty_manager._SessionPty(session["id"], "fake-container", _asyncio.new_event_loop())
+    pty._buffer = bytearray(b"student:~$ pwd\r\n/home/student\r\ntoken=supersecret123\r\n")
+    pty_manager._sessions[session["id"]] = pty
+
+    captured: dict = {}
+
+    class CapturingProvider:
+        name = "capture"
+
+        def complete(self, ctx, mode):
+            captured["ctx"] = ctx
+            return ai_provider.AiResponse(mode=mode, summary="ok", nextActions=[])
+
+    monkeypatch.setattr("app.routers.sessions.get_provider", lambda: CapturingProvider())
+    try:
+        resp = auth_client.post(
+            f"/api/sessions/{session['id']}/ai",
+            json={"mode": "debug", "message": "why?", "stepId": "step-1-navigate"},
+        )
+        assert resp.status_code == 200, resp.text
+        ctx = captured["ctx"]
+        assert ctx.stepId == "step-1-navigate"
+        assert "/home/student" in ctx.terminalExcerpt
+        assert "supersecret123" not in ctx.terminalExcerpt  # redacted in context builder
+        assert "filesystem-tree" in ctx.exhibitTextVersion
+    finally:
+        pty_manager._sessions.pop(session["id"], None)
+
+
 def test_session_row_exists_for_owner(auth_client, monkeypatch):
     """Sanity: the session write path persists a row (guards against silent no-ops)."""
     from tests.test_api import FakeDocker

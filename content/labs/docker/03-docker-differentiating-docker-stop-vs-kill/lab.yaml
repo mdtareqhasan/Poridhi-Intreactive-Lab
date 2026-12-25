@@ -46,8 +46,10 @@ steps:
     alt: 'Animated diagram for “Introduction” (Differentiating Docker `stop` vs `kill`): components — ACTOR You (CLI); CONTAINER app. Action: see the step text.'
 - id: step-3-using-docker-stop
   title: Using `docker stop`
-  checks: []
+  checks:
+  - 03-docker-differentiatin-s3-dock1
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Handles SIGTERM'
@@ -122,8 +124,10 @@ steps:
     alt: alt text
 - id: step-4-using-docker-kill
   title: Using `docker kill`
-  checks: []
+  checks:
+  - 03-docker-differentiatin-s4-dock1
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Run a Container with a Process that Would Handle SIGTERM'

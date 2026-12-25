@@ -294,6 +294,9 @@ def rebuild(lab_dir: pathlib.Path, category: str, dry_run: bool) -> dict:
             blocks.insert(pos, gen)
         # keep the CURRENT step id/title when titles roughly match, else fresh
         cur = cur_steps[idx] if idx < len(cur_steps) else {}
+        # Preserve verification: steps with wired checks keep their CheckCard (§9).
+        if cur.get("checks") and not any(b.get("type") == "checkCard" for b in blocks):
+            blocks.insert(0, {"type": "checkCard"})
         new_steps.append({
             "id": cur.get("id") or fs["id"],
             "title": cur.get("title") or fs["title"],

@@ -38,8 +38,11 @@ steps:
     alt: 'Animated diagram for “Introduction” (Linux User Modification): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
 - id: step-2-part-1-creating-users-and-groups
   title: 'Part 1: Creating Users and Groups'
-  checks: []
+  checks:
+  - 06-linux-user-modificati-s2-user1
+  - 06-linux-user-modificati-s2-grou2
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: Creating a New User
@@ -333,8 +336,10 @@ steps:
       sudo groupdel testgroup'
 - id: step-6-part-5-advanced-user-management
   title: 'Part 5: Advanced User Management'
-  checks: []
+  checks:
+  - 06-linux-user-modificati-s6-user1
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: Creating Users with Custom Settings

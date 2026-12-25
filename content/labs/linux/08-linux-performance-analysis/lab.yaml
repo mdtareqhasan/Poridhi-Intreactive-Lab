@@ -28,8 +28,10 @@ steps:
     alt: 'Animated diagram for “Introduction” (Linux Performance Analysis): components — RESOURCE CPU; RESOURCE MEMORY; RESOURCE DISK I/O; PROCESS process table · top / ps. Action: see the step text.'
 - id: step-2-1-uptime-a-quick-pulse-check-on-syst
   title: 1. `uptime` - A Quick Pulse Check on System Load
-  checks: []
+  checks:
+  - perf-uptime-ran
   blocks:
+  - type: checkCard
   - type: text
     md: Imagine you want to know how busy the system is. The `uptime` command is like asking, "How's the workload been?"
   - type: diagram
@@ -66,8 +68,10 @@ steps:
     md: '**Why it matters**: Checking recent kernel messages helps you catch problems early, like memory exhaustion or driver issues, before they spiral out of control.'
 - id: step-4-3-vmstat-1-a-window-into-virtual-mem
   title: 3. `vmstat 1` - A Window into Virtual Memory
-  checks: []
+  checks:
+  - perf-vmstat-ran
   blocks:
+  - type: checkCard
   - type: text
     md: 'The `vmstat` command is like a dashboard for your system''s memory and CPU activity. By adding `1`, it refreshes every second, giving you a real-time view:'
   - type: diagram

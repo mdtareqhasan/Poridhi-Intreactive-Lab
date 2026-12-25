@@ -47,8 +47,10 @@ steps:
     alt: 'Animated diagram for “Lab Overview” (User Account Management in Linux): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /home/alex. Action: see the step text.'
 - id: step-3-part-1-creating-a-new-user
   title: 'Part 1: Creating a New User'
-  checks: []
+  checks:
+  - 03-linux-user-account-ma-s3-user1
   blocks:
+  - type: checkCard
   - type: text
     md: Let's start by creating a new user account named "joker".
   - type: diagram
@@ -81,8 +83,10 @@ steps:
     - '**Default Shell:** /bin/sh'
 - id: step-4-part-2-creating-a-user-with-a-home-d
   title: 'Part 2: Creating a User with a Home Directory'
-  checks: []
+  checks:
+  - 03-linux-user-account-ma-s4-user1
   blocks:
+  - type: checkCard
   - type: text
     md: Now, let's create another user named `bob` and give them a home directory.
   - type: diagram
@@ -200,8 +204,12 @@ steps:
     alt: alt text
 - id: step-8-part-6-adding-user-to-a-group
   title: 'Part 6: Adding User to a Group'
-  checks: []
+  checks:
+  - 03-linux-user-account-ma-s8-grou1
+  - 03-linux-user-account-ma-s8-dir2
+  - 03-linux-user-account-ma-s8-mode3
   blocks:
+  - type: checkCard
   - type: text
     md: In Linux, we use groups to organize users and manage permissions. One important group is the sudo group, which gives users administrative privileges. Let's add `joker` to the sudo group as an example.
   - type: diagram

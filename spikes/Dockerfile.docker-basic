@@ -4,6 +4,9 @@ FROM docker:27-dind
 # docker:dind already ships the compose + buildx plugins and the docker CLI.
 RUN apk add --no-cache bash curl git vim procps-ng findutils shadow util-linux || \
     apk add --no-cache bash curl git vim procps findutils shadow util-linux
+# Colourful prompt for the interactive terminal (green user@host, blue path).
+COPY bashrc-color.sh /tmp/puku-bashrc-color.sh
+RUN cat /tmp/puku-bashrc-color.sh >> /root/.bashrc
 COPY docker-basic-entrypoint.sh /usr/local/bin/puku-dind-entrypoint.sh
 RUN chmod +x /usr/local/bin/puku-dind-entrypoint.sh
 # "Activate Server" button target (fixed argv from the docker-basic profile).

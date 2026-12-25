@@ -111,8 +111,12 @@ steps:
     md: 'Think of it this way: `umask` is the factory setting, `chmod` is the manual adjustment, and `setfacl` is the fine-tuning that the basic model can''t handle.'
 - id: step-4-part-2-setting-up-the-environment
   title: 'Part 2: Setting Up the Environment'
-  checks: []
+  checks:
+  - 07-linux-mastering-linux-s4-grou1
+  - 07-linux-mastering-linux-s4-grou2
+  - 07-linux-mastering-linux-s4-grou3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Install the ACL Package'
@@ -239,8 +243,12 @@ steps:
     md: The `-p` flag creates all parent directories in one command. We now have four subdirectories, each representing a distinct area of the project with different access requirements.
 - id: step-5-part-3-default-permissions-with-umas
   title: 'Part 3: Default Permissions with `umask`'
-  checks: []
+  checks:
+  - 07-linux-mastering-linux-s5-file1
+  - 07-linux-mastering-linux-s5-file2
+  - 07-linux-mastering-linux-s5-file3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Check the Current umask'
@@ -344,8 +352,12 @@ steps:
     md: '**Why it matters**: Setting the right umask means files are born with safe defaults. Without it, every developer would need to manually `chmod` every file they create — and they won''t always remember.'
 - id: step-6-part-4-setting-base-permissions-with
   title: 'Part 4: Setting Base Permissions with `chmod`'
-  checks: []
+  checks:
+  - 07-linux-mastering-linux-s6-mode1
+  - 07-linux-mastering-linux-s6-mode2
+  - 07-linux-mastering-linux-s6-mode3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Set Project Directory Ownership'
@@ -546,8 +558,12 @@ steps:
     md: '**Why it matters**: Without ACLs you''d have to pick one group as the file''s group owner, then create nested group hierarchies or shared accounts to work around the limitation. ACLs let you express the real access model — no workarounds needed.'
 - id: step-8-part-6-create-test-files-and-verify
   title: 'Part 6: Create Test Files and Verify Access'
-  checks: []
+  checks:
+  - 07-linux-mastering-linux-s8-cont1
+  - 07-linux-mastering-linux-s8-cont2
+  - 07-linux-mastering-linux-s8-cont3
   blocks:
+  - type: checkCard
   - type: heading
     level: 3
     text: 'Step 1: Create Test Files in Each Directory'

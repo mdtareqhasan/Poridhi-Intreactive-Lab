@@ -154,8 +154,10 @@ steps:
     alt: alt text
 - id: step-4-part-2-creating-the-test-environment
   title: 'Part 2: Creating the Test Environment'
-  checks: []
+  checks:
+  - 09-linux-system-logging--s4-dir1
   blocks:
+  - type: checkCard
   - type: text
     md: Now let's set up our AppTrack scenario. We'll create the log directory, generate a realistic log file, and register a failing service so `journalctl` has something to show us.
   - type: heading

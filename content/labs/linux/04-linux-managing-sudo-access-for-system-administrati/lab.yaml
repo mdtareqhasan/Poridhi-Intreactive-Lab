@@ -72,8 +72,12 @@ steps:
     alt: 'Animated diagram for “What does the `sudo` actually do?” (Managing Sudo Access for System Administration): components — ACTOR root (admin); FILE /etc/passwd; FILE /etc/shadow; FILE /etc/group; RESULT /etc/sudoers.d/. Action: see the step t…'
 - id: step-5-step-1-creating-the-superadmin-group
   title: 'Step 1: Creating the `superadmin` Group and Users'
-  checks: []
+  checks:
+  - 04-linux-managing-sudo-a-s5-grou1
+  - 04-linux-managing-sudo-a-s5-user2
+  - 04-linux-managing-sudo-a-s5-user3
   blocks:
+  - type: checkCard
   - type: text
     md: 'First, create the superadmin group:'
   - type: diagram
