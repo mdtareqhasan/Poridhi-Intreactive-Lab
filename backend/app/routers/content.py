@@ -7,6 +7,7 @@ into the immutable spec store as a version.
 
 from __future__ import annotations
 
+import anyio
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -193,7 +194,7 @@ def validate(lab_id: str, user: User = Depends(current_user)) -> dict:
 
 
 @router.post("/admin/github/import")
-def import_from_github(
+async def import_from_github(
     body: GitHubImportIn,
     db: Session = Depends(get_db),
     user: User = Depends(require_author),
@@ -210,7 +211,7 @@ def import_from_github(
     from ..config import settings
     from ..content.github_import import GitHubImportError, import_from_github as run_import
 
-    try:
+    def _run() -> dict:
         return run_import(
             db,
             url=body.url,
@@ -228,6 +229,10 @@ def import_from_github(
             user_id=user.id,
             token=settings.github_token,
         )
+    # The importer blocks on HTTP (archive download, image fetches) and DB writes and
+    # can take a minute; running it in a worker thread keeps the event loop free.
+    try:
+        return await anyio.to_thread.run_sync(_run)
     except GitHubImportError as exc:
         status = 404 if "(404)" in str(exc) else 422
         raise HTTPException(status_code=status, detail=str(exc)) from exc

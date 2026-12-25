@@ -267,6 +267,11 @@ class TarballClient:
                     raise GitHubImportError(
                         "Repository, branch or folder not found (404) — check the URL and its visibility."
                     )
+                if response.status_code == 429:
+                    raise GitHubImportError(
+                        "GitHub is throttling anonymous archive downloads (429) — wait a minute and retry, "
+                        "or set GITHUB_TOKEN in .env to import over the API."
+                    )
                 if response.status_code >= 400:
                     raise GitHubImportError(f"GitHub error {response.status_code} while downloading the archive.")
                 buffer = bytearray()
