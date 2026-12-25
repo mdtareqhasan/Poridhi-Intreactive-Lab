@@ -8,28 +8,35 @@ import type {
   AdminModule,
   AdminSaveResult,
 } from '../api/types';
+import { Icon } from '../components/Icon';
 import './admin.css';
 
+type Tab = 'labs' | 'modules' | 'users';
+
+interface Toast {
+  kind: 'ok' | 'error';
+  text: string;
+}
+
 /** Admin panel (§4.4): authored lab content lives in the database, not on disk.
- *  Upload or paste a lab.yaml, validate it, publish a version. Author/admin role only. */
+ *  Upload a Markdown lab (+ its images/diagrams), edit the generated spec, publish a
+ *  version, and manage the module registry and user accounts. Author/admin only. */
 export function AdminPage() {
+  const [tab, setTab] = useState<Tab>('labs');
   const [docs, setDocs] = useState<AdminLabDoc[]>([]);
+  const [moduleRows, setModuleRows] = useState<AdminModule[]>([]);
+  const [users, setUsers] = useState<Array<{ id: string; email: string; role: string }>>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [yaml, setYaml] = useState('');
   const [problems, setProblems] = useState<string[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState('1.0.0');
-  const [users, setUsers] = useState<Array<{ id: string; email: string; role: string }>>([]);
-  const [resetPw, setResetPw] = useState<Record<string, string>>({});
-  const [userMessage, setUserMessage] = useState<string | null>(null);
   const [editOrder, setEditOrder] = useState('');
   const [labAssets, setLabAssets] = useState<AdminAsset[]>([]);
-  const [moduleRows, setModuleRows] = useState<AdminModule[]>([]);
-  const [newModuleTitle, setNewModuleTitle] = useState('');
-  const [newModuleCategory, setNewModuleCategory] = useState('linux');
-  const [newModuleOrder, setNewModuleOrder] = useState('');
+  const [query, setQuery] = useState('');
+  const [resetPw, setResetPw] = useState<Record<string, string>>({});
+  const [userMessage, setUserMessage] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Array<{ id: string; label: string }>>([
     { id: 'linux-basic', label: 'ubuntu 22.04 · linux-basic' },
     { id: 'docker-basic', label: 'docker-in-docker · docker-basic' },
@@ -51,22 +58,49 @@ export function AdminPage() {
   const [impBusy, setImpBusy] = useState(false);
   const [impWarnings, setImpWarnings] = useState<string[]>([]);
 
+  const [newModuleTitle, setNewModuleTitle] = useState('');
+  const [newModuleCategory, setNewModuleCategory] = useState('linux');
+  const [newModuleOrder, setNewModuleOrder] = useState('');
+
+  const ok = (text: string) => setToast({ kind: 'ok', text });
+  const fail = (text: string) => setToast({ kind: 'error', text });
+
   const categories = useMemo(() => {
     const found = [...new Set(docs.map((d) => d.category).filter(Boolean))];
-    return found.length ? found : ['linux', 'docker', 'aws', 'kubernetes'];
+    return found.length ? found.sort() : ['linux', 'docker', 'aws', 'kubernetes'];
   }, [docs]);
+
   const modules = useMemo(() => {
     const fromDocs = docs.map((d) => d.module).filter(Boolean);
     const fromRegistry = moduleRows.map((m) => m.id);
     return [...new Set([...fromRegistry, ...fromDocs])].sort();
   }, [docs, moduleRows]);
 
+  const visibleDocs = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return docs;
+    return docs.filter((d) =>
+      [d.id, d.title, d.category, d.module, d.status].some((v) => (v ?? '').toLowerCase().includes(needle)),
+    );
+  }, [docs, query]);
+
+  const stats = useMemo(
+    () => ({
+      labs: docs.length,
+      published: docs.filter((d) => d.status === 'published').length,
+      drafts: docs.filter((d) => d.status !== 'published').length,
+      modules: moduleRows.length,
+      emptyModules: moduleRows.filter((m) => m.labs === 0).length,
+    }),
+    [docs, moduleRows],
+  );
+
   async function refresh() {
     try {
       const res = await api.get<{ labs: AdminLabDoc[] }>('/admin/labs');
       setDocs(res.labs);
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 403 ? 'Author or admin role required.' : (e as Error).message);
+      fail(e instanceof ApiError && e.status === 403 ? 'Author or admin role required.' : (e as Error).message);
     }
     try {
       const res = await api.get<{ modules: AdminModule[] }>('/admin/modules');
@@ -101,37 +135,20 @@ export function AdminPage() {
     }
   }
 
-  async function resetPassword(email: string) {
-    const password = (resetPw[email] ?? '').trim();
-    if (password.length < 4) {
-      setUserMessage(`Password for ${email} needs at least 4 characters.`);
-      return;
-    }
-    try {
-      await api.post('/auth/admin/users/reset-password', { email, password });
-      setUserMessage(`Password reset for ${email} — they can sign in with the new password now.`);
-      setResetPw((p) => ({ ...p, [email]: '' }));
-    } catch (e) {
-      setUserMessage(e instanceof Error ? e.message : 'password reset failed');
-    }
-  }
-
   useEffect(() => {
     void refresh();
   }, []);
 
   async function open(id: string) {
     setSelected(id);
-    setMessage(null);
-    setError(null);
+    setProblems([]);
     try {
       const detail = await api.get<AdminLabDetail>(`/admin/labs/${id}`);
       setYaml(detail.yaml);
       setEditOrder(detail.order === undefined ? '' : String(detail.order));
-      setProblems([]);
       void refreshAssets(id);
     } catch (e) {
-      setError((e as Error).message);
+      fail((e as Error).message);
     }
   }
 
@@ -140,7 +157,7 @@ export function AdminPage() {
     if (!file) return;
     file.text().then((text) => {
       setYaml(text);
-      setMessage(`Loaded ${file.name}`);
+      ok(`Loaded ${file.name}`);
     });
   }
 
@@ -154,7 +171,7 @@ export function AdminPage() {
     setMdFile({ file, relName: file.name });
     const stem = file.name.replace(/\.[^.]+$/, '');
     if (!impLabId && stem.toLowerCase() !== 'readme') setImpLabId(stem);
-    setMessage(`Selected document ${file.name}`);
+    ok(`Selected document ${file.name}`);
   }
 
   function onFolder(event: ChangeEvent<HTMLInputElement>) {
@@ -165,14 +182,14 @@ export function AdminPage() {
       mds.find((f) => /readme/i.test(f.name)) ??
       mds.sort((a, b) => relName(a).length - relName(b).length)[0];
     if (!md) {
-      setError('That folder has no .md file — pick the lab document first.');
+      fail('That folder has no .md file — pick the lab document first.');
       return;
     }
     setMdFile({ file: md, relName: relName(md) });
     setMdAssets(files.filter((f) => f !== md).map((f) => ({ file: f, relName: relName(f) })));
     const stem = md.name.replace(/\.[^.]+$/, '');
     if (!impLabId && stem.toLowerCase() !== 'readme') setImpLabId(stem);
-    setMessage(`Folder loaded: ${md.name} + ${files.length - 1} image/diagram file(s)`);
+    ok(`Folder loaded: ${md.name} + ${files.length - 1} image/diagram file(s)`);
   }
 
   function onMdAssets(event: ChangeEvent<HTMLInputElement>) {
@@ -188,17 +205,17 @@ export function AdminPage() {
 
   async function submitImport() {
     if (!mdFile) {
-      setError('Choose a .md document (or a folder containing one) first.');
+      fail('Choose a .md document (or a folder containing one) first.');
       return;
     }
     const category = (impCategory === '__new__' ? impCategoryNew.trim() : impCategory).trim();
     const moduleName = (impModule === '__new__' ? impModuleNew.trim() : impModule).trim();
     if (!category) {
-      setError('Category is required — pick one or type a new category.');
+      fail('Category is required — pick one or type a new category.');
       return;
     }
     if (impModule === '__new__' && !moduleName) {
-      setError('New module name is required — type it, or pick an existing module.');
+      fail('New module name is required — type it, or pick an existing module.');
       return;
     }
     const wantedId = impLabId.trim().toLowerCase();
@@ -206,10 +223,8 @@ export function AdminPage() {
       if (!window.confirm(`A lab "${wantedId}" already exists. Re-importing replaces its draft — continue?`)) return;
     }
     setImpBusy(true);
-    setError(null);
-    setMessage(null);
-    setImpWarnings([]);
     setProblems([]);
+    setImpWarnings([]);
     try {
       const fd = new FormData();
       fd.append('file', mdFile.file, mdFile.relName);
@@ -225,15 +240,13 @@ export function AdminPage() {
       const res = await api.postForm<AdminImportResult>('/admin/labs/import-markdown', fd);
       setImpWarnings(res.warnings);
       setProblems(res.problems);
-      setMessage(
-        `Imported "${res.title}" (${res.id}) as a draft — ${res.steps} step(s), ${res.assets.length} image(s). Review the YAML below, then Publish.`,
-      );
+      ok(`Imported "${res.title}" (${res.id}) as a draft — ${res.steps} step(s), ${res.assets.length} image(s).`);
       setMdFile(null);
       setMdAssets([]);
       await refresh();
       await open(res.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Markdown import failed');
+      fail(e instanceof Error ? e.message : 'Markdown import failed');
     } finally {
       setImpBusy(false);
     }
@@ -246,11 +259,11 @@ export function AdminPage() {
     for (const f of files) fd.append('files', f, relName(f));
     try {
       const res = await api.postForm<{ assets: string[]; warnings: string[] }>(`/admin/labs/${selected}/assets`, fd);
-      setMessage(`Attached ${res.assets.length} image(s) to ${selected}`);
-      if (res.warnings.length) setError(res.warnings.join('; '));
+      ok(`Attached ${res.assets.length} image(s) to ${selected}`);
+      if (res.warnings.length) fail(res.warnings.join('; '));
       await refreshAssets(selected);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'image upload failed');
+      fail(e instanceof Error ? e.message : 'image upload failed');
     }
     event.target.value = '';
   }
@@ -260,72 +273,9 @@ export function AdminPage() {
     try {
       await api.delete(`/admin/labs/${selected}/assets/${encodeURIComponent(filename)}`);
       await refreshAssets(selected);
+      ok(`Removed ${filename}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'could not delete that image');
-    }
-  }
-
-  async function createModule() {
-    const title = newModuleTitle.trim();
-    if (!title) {
-      setError('Module name is required.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const order = newModuleOrder.trim() === '' ? null : Number(newModuleOrder);
-      const row = await api.post<AdminModule>('/admin/modules', {
-        name: title,
-        title,
-        category: newModuleCategory.trim() || 'linux',
-        order,
-      });
-      setMessage(`Module "${row.title}" is ready — upload a .md lab into it, or it already has a card on the grid.`);
-      setNewModuleTitle('');
-      setNewModuleOrder('');
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'could not create that module');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveModuleOrder(id: string, order: number) {
-    if (!Number.isFinite(order) || order < 0) return;
-    try {
-      await api.put(`/admin/modules/${id}/order`, { order });
-      setMessage(`Module ${id} moved to position ${order}`);
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'could not move that module');
-    }
-  }
-
-  async function removeModule(id: string, labs: number) {
-    const warn =
-      labs > 0
-        ? `Remove module "${id}" from the registry? ${labs} lab(s) still use it and stay in the catalogue.`
-        : `Remove module "${id}"?`;
-    if (!window.confirm(warn)) return;
-    try {
-      await api.delete(`/admin/modules/${id}`);
-      setMessage(`Module ${id} removed`);
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'could not remove that module');
-    }
-  }
-
-  async function moveLab(id: string, order: number) {
-    if (!Number.isFinite(order) || order < 0) return;
-    try {
-      await api.put(`/admin/labs/${id}/order`, { order });
-      setMessage(`${id} moved to position ${order}`);
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'could not move that lab');
+      fail(e instanceof Error ? e.message : 'could not delete that image');
     }
   }
 
@@ -336,23 +286,21 @@ export function AdminPage() {
 
   async function save() {
     setBusy(true);
-    setError(null);
-    setMessage(null);
     setProblems([]);
     try {
       const id = selected ?? idFromYaml(yaml);
       if (!id) {
-        setError('Could not find lab.id in the YAML — add "id:" under "lab:".');
+        fail('Could not find lab.id in the YAML — add "id:" under "lab:".');
         return;
       }
       const order = editOrder.trim() === '' ? null : Number(editOrder);
       const res = await api.put<AdminSaveResult>(`/admin/labs/${id}`, { yaml, order });
       setSelected(res.id);
       setProblems(res.problems);
-      setMessage(`Saved ${res.id} (status: ${res.status})`);
+      ok(`Saved ${res.id} (status: ${res.status})`);
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'save failed');
+      fail(e instanceof Error ? e.message : 'save failed');
     } finally {
       setBusy(false);
     }
@@ -362,17 +310,15 @@ export function AdminPage() {
     const id = selected ?? idFromYaml(yaml);
     if (!id) return;
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const res = await api.post<{ labId: string; version: string; sha256: string }>(
         `/admin/labs/${id}/publish`,
         { version },
       );
-      setMessage(`Published ${res.labId} v${res.version} (${res.sha256.slice(0, 12)}…)`);
+      ok(`Published ${res.labId} v${res.version} (${res.sha256.slice(0, 12)}…)`);
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'publish failed');
+      fail(e instanceof Error ? e.message : 'publish failed');
     } finally {
       setBusy(false);
     }
@@ -389,344 +335,520 @@ export function AdminPage() {
         setLabAssets([]);
         setEditOrder('');
       }
-      setMessage(`Deleted ${id}`);
+      ok(`Deleted ${id}`);
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'delete failed');
+      fail(e instanceof Error ? e.message : 'delete failed');
     } finally {
       setBusy(false);
     }
   }
 
+  async function createModule() {
+    const title = newModuleTitle.trim();
+    if (!title) {
+      fail('Module name is required.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const order = newModuleOrder.trim() === '' ? null : Number(newModuleOrder);
+      const row = await api.post<AdminModule>('/admin/modules', {
+        name: title,
+        title,
+        category: newModuleCategory.trim() || 'linux',
+        order,
+      });
+      ok(`Module "${row.title}" is ready — upload a .md lab into it, or it already has a card on the grid.`);
+      setNewModuleTitle('');
+      setNewModuleOrder('');
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not create that module');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveModuleOrder(id: string, order: number) {
+    if (!Number.isFinite(order) || order < 0) return;
+    try {
+      await api.put(`/admin/modules/${id}/order`, { order });
+      ok(`Module ${id} moved to position ${order}`);
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not move that module');
+    }
+  }
+
+  async function removeModule(id: string, labs: number) {
+    const warn =
+      labs > 0
+        ? `Remove module "${id}" from the registry? ${labs} lab(s) still use it and stay in the catalogue.`
+        : `Remove module "${id}"?`;
+    if (!window.confirm(warn)) return;
+    try {
+      await api.delete(`/admin/modules/${id}`);
+      ok(`Module ${id} removed`);
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not remove that module');
+    }
+  }
+
+  async function moveLab(id: string, order: number) {
+    if (!Number.isFinite(order) || order < 0) return;
+    try {
+      await api.put(`/admin/labs/${id}/order`, { order });
+      ok(`${id} moved to position ${order}`);
+      await refresh();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'could not move that lab');
+    }
+  }
+
+  async function resetPassword(email: string) {
+    const password = (resetPw[email] ?? '').trim();
+    if (password.length < 4) {
+      setUserMessage(`Password for ${email} needs at least 4 characters.`);
+      return;
+    }
+    try {
+      await api.post('/auth/admin/users/reset-password', { email, password });
+      setUserMessage(`Password reset for ${email} — they can sign in with the new password now.`);
+      setResetPw((p) => ({ ...p, [email]: '' }));
+    } catch (e) {
+      setUserMessage(e instanceof Error ? e.message : 'password reset failed');
+    }
+  }
+
   return (
     <div className="admin-page">
-      <header className="admin-head">
-        <h1>Admin · Lab content</h1>
-        <p>Documents are stored in the database. Import a Markdown lab with its images, review the generated spec, then publish a version.</p>
-      </header>
-
-      <section className="admin-import" aria-label="Import Markdown lab">
-        <h2>Upload a Markdown lab</h2>
-        <p className="admin-import-sub">
-          Pick a <strong>.md</strong> document, or a whole folder containing the .md plus its{' '}
-          <strong>images / diagrams</strong> folder. Every <code>##</code> heading becomes a step, code fences and
-          images keep their place, and images are stored with the lab so they render dynamically.
-        </p>
-        <div className="admin-import-files">
-          <label className="admin-file">
-            .md document
-            <input type="file" accept=".md,.markdown,text/markdown" onChange={onMdFile} />
-          </label>
-          <label className="admin-file">
-            Lab folder (.md + images)
-            <input
-              type="file"
-              multiple
-              {...({ webkitdirectory: '' } as Record<string, string>)}
-              onChange={onFolder}
-            />
-          </label>
-          <label className="admin-file">
-            Add images / diagrams
-            <input type="file" multiple accept="image/*,.svg" onChange={onMdAssets} />
-          </label>
-        </div>
-        {mdFile && (
-          <p className="admin-import-chosen">
-            Document: <strong>{mdFile.relName}</strong>
-            {mdAssets.length > 0 && <> · {mdAssets.length} image file(s): {mdAssets.map((a) => a.relName).join(', ')}</>}
+      <header className="admin-hero">
+        <div className="admin-hero-text">
+          <span className="admin-eyebrow">Control room</span>
+          <h1>Lab content &amp; modules</h1>
+          <p>
+            Upload a Markdown lab with its images, review the generated spec, publish a version, and keep the
+            catalogue of modules in order. Everything is stored in the database.
           </p>
-        )}
-        <div className="admin-import-fields">
-          <label className="admin-field">
-            Lab ID <span className="micro">(blank = from file/title)</span>
-            <input value={impLabId} onChange={(e) => setImpLabId(e.target.value)} placeholder="my-networking-lab" />
-          </label>
-          <label className="admin-field">
-            Title override <span className="micro">(optional)</span>
-            <input value={impTitle} onChange={(e) => setImpTitle(e.target.value)} placeholder="From # heading in the .md" />
-          </label>
-          <label className="admin-field">
-            Category
-            <select value={impCategory} onChange={(e) => setImpCategory(e.target.value)}>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-              <option value="__new__">+ New category…</option>
-            </select>
-          </label>
-          {impCategory === '__new__' && (
-            <label className="admin-field">
-              New category name
-              <input value={impCategoryNew} onChange={(e) => setImpCategoryNew(e.target.value)} placeholder="e.g. Networking" />
-            </label>
-          )}
-          <label className="admin-field">
-            Module
-            <select value={impModule} onChange={(e) => setImpModule(e.target.value)}>
-              {modules.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-              <option value="__new__">+ New module…</option>
-            </select>
-          </label>
-          {impModule === '__new__' && (
-            <label className="admin-field">
-              New module name
-              <input value={impModuleNew} onChange={(e) => setImpModuleNew(e.target.value)} placeholder="e.g. Linux Networking Basics" />
-            </label>
-          )}
-          <label className="admin-field">
-            Environment profile
-            <select value={impProfile} onChange={(e) => setImpProfile(e.target.value)}>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>{p.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className="admin-field">
-            Level
-            <select value={impLevel} onChange={(e) => setImpLevel(e.target.value)}>
-              <option value="">From document</option>
-              <option value="beginner">Beginner</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="advanced">Advanced</option>
-            </select>
-          </label>
-          <label className="admin-field">
-            Duration (minutes)
-            <input type="number" min={5} max={480} value={impDuration} onChange={(e) => setImpDuration(e.target.value)} placeholder="From document" />
-          </label>
-          <label className="admin-field">
-            Order <span className="micro">(position in catalogue; blank = 0)</span>
-            <input type="number" min={0} value={impOrder} onChange={(e) => setImpOrder(e.target.value)} placeholder="e.g. 30" />
-          </label>
         </div>
-        <div className="admin-import-actions">
-          <button type="button" className="primary" disabled={impBusy || !mdFile} onClick={() => void submitImport()}>
-            {impBusy ? 'Importing…' : 'Import Markdown lab'}
-          </button>
-          <span className="micro">
-            Creates a draft — review the generated spec, fix any warnings, then Publish from the editor.
+        <div className="admin-stats" aria-label="Catalogue summary">
+          <span className="admin-stat">
+            <strong>{stats.labs}</strong>
+            <span className="micro">labs</span>
+          </span>
+          <span className="admin-stat">
+            <strong>{stats.published}</strong>
+            <span className="micro">published</span>
+          </span>
+          <span className="admin-stat">
+            <strong>{stats.drafts}</strong>
+            <span className="micro">drafts</span>
+          </span>
+          <span className="admin-stat">
+            <strong>{stats.modules}</strong>
+            <span className="micro">modules</span>
           </span>
         </div>
-        {impWarnings.length > 0 && (
-          <ul className="admin-problems" aria-label="Import warnings">
-            {impWarnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+      </header>
 
-      <section className="admin-modules" aria-label="Modules">
-        <h2>Modules ({moduleRows.length})</h2>
-        <p className="admin-users-sub">
-          A module is a card on the lab-groups page. Open a new one here, then upload its .md labs, or reorder the
-          cards by typing a position and pressing Move.
-        </p>
-        <div className="admin-module-new">
-          <label className="admin-field">
-            New module name
-            <input
-              value={newModuleTitle}
-              onChange={(e) => setNewModuleTitle(e.target.value)}
-              placeholder="e.g. Linux Networking Basics"
-            />
-          </label>
-          <label className="admin-field">
-            Category
-            <input
-              value={newModuleCategory}
-              onChange={(e) => setNewModuleCategory(e.target.value)}
-              placeholder="linux"
-            />
-          </label>
-          <label className="admin-field">
-            Order
-            <input
-              type="number"
-              min={0}
-              value={newModuleOrder}
-              onChange={(e) => setNewModuleOrder(e.target.value)}
-              placeholder="0"
-            />
-          </label>
-          <button type="button" className="primary" disabled={busy} onClick={() => void createModule()}>
-            Open module
+      <nav className="admin-tabs" role="tablist" aria-label="Admin sections">
+        {(
+          [
+            { id: 'labs' as Tab, label: 'Labs & upload', icon: 'file' },
+            { id: 'modules' as Tab, label: 'Modules', icon: 'grid' },
+            { id: 'users' as Tab, label: 'Users', icon: 'lock' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`admin-tab${tab === item.id ? ' active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            <Icon name={item.icon} size={15} />
+            {item.label}
+            {item.id === 'labs' && <span className="admin-tab-count">{docs.length}</span>}
+            {item.id === 'modules' && <span className="admin-tab-count">{stats.modules}</span>}
+            {item.id === 'users' && <span className="admin-tab-count">{users.length}</span>}
           </button>
-        </div>
-        {moduleRows.length === 0 && <p className="admin-empty">No modules registered yet.</p>}
-        {moduleRows.map((m) => (
-          <div key={m.id} className="admin-module-row">
-            <span className="admin-module-name">
-              <strong>{m.title}</strong> <span className="micro">({m.id}) · {m.category || 'no category'} · {m.labs} lab(s)</span>
-            </span>
-            <span className="admin-user-reset">
-              <input
-                type="number"
-                min={0}
-                defaultValue={m.order}
-                aria-label={`Order for ${m.title}`}
-                onBlur={(e) => {
-                  const next = Number(e.target.value);
-                  if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
-                }}
-              />
-              <button type="button" onClick={() => void removeModule(m.id, m.labs)}>
-                Remove
-              </button>
-            </span>
-          </div>
         ))}
-      </section>
+      </nav>
 
-      <div className="admin-grid">
-        <aside className="admin-list">
-          <h2>Stored labs ({docs.length})</h2>
-          {docs.map((doc) => (
-            <div key={doc.id} className={`admin-row${selected === doc.id ? ' active' : ''}`}>
-              <button type="button" className="admin-open" onClick={() => void open(doc.id)}>
-                <strong>{doc.title || doc.id}</strong>
-                <span>
-                  {doc.category} / {doc.module} · #{doc.order ?? 0} · {doc.status}
-                  {doc.latestVersion ? ` · v${doc.latestVersion}` : ''}
-                </span>
-              </button>
-              <span className="admin-row-order">
+      {toast && (
+        <p className={`admin-toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>
+          <Icon name={toast.kind === 'error' ? 'alert' : 'check'} size={14} />
+          <span>{toast.text}</span>
+          <button type="button" aria-label="Dismiss message" onClick={() => setToast(null)}>
+            ×
+          </button>
+        </p>
+      )}
+
+      {tab === 'labs' && (
+        <div className="admin-panel" role="tabpanel" aria-label="Labs and upload">
+          <section className="admin-card admin-upload">
+            <div className="admin-card-head">
+              <h2>Upload a Markdown lab</h2>
+              <p className="admin-card-sub">
+                Pick a <strong>.md</strong> document, or the whole folder with its{' '}
+                <strong>images / diagrams</strong>. Every <code>##</code> heading becomes a step and images are
+                stored with the lab, so the guide renders them dynamically.
+              </p>
+            </div>
+
+            <div className="admin-dropzone">
+              <label className="admin-file admin-file-lg">
+                <Icon name="file" size={16} />
+                .md document
+                <input type="file" accept=".md,.markdown,text/markdown" onChange={onMdFile} />
+              </label>
+              <label className="admin-file admin-file-lg">
+                <Icon name="grid" size={16} />
+                Lab folder (.md + images)
                 <input
-                  type="number"
-                  min={0}
-                  defaultValue={doc.order ?? 0}
-                  aria-label={`Position of ${doc.id}`}
-                  onBlur={(e) => {
-                    const next = Number(e.target.value);
-                    if (Number.isFinite(next) && next !== (doc.order ?? 0)) void moveLab(doc.id, next);
-                  }}
+                  type="file"
+                  multiple
+                  {...({ webkitdirectory: '' } as Record<string, string>)}
+                  onChange={onFolder}
                 />
-              </span>
-              <button
-                type="button"
-                className="admin-del"
-                aria-label={`Delete ${doc.id}`}
-                onClick={() => void remove(doc.id)}
-              >
-                ×
+              </label>
+              <label className="admin-file admin-file-lg">
+                <Icon name="panel" size={16} />
+                Add images / diagrams
+                <input type="file" multiple accept="image/*,.svg" onChange={onMdAssets} />
+              </label>
+            </div>
+
+            {mdFile && (
+              <p className="admin-chosen">
+                <Icon name="check" size={14} />
+                <strong>{mdFile.relName}</strong>
+                {mdAssets.length > 0 && <span>· {mdAssets.length} image file(s): {mdAssets.map((a) => a.relName).join(', ')}</span>}
+              </p>
+            )}
+
+            <div className="admin-fields-grid">
+              <label className="admin-field">
+                <span>Lab ID <em>blank = from file or title</em></span>
+                <input value={impLabId} onChange={(e) => setImpLabId(e.target.value)} placeholder="my-networking-lab" />
+              </label>
+              <label className="admin-field">
+                <span>Title override <em>optional</em></span>
+                <input value={impTitle} onChange={(e) => setImpTitle(e.target.value)} placeholder="From the # heading" />
+              </label>
+              <label className="admin-field">
+                <span>Category</span>
+                <select value={impCategory} onChange={(e) => setImpCategory(e.target.value)}>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                  <option value="__new__">+ New category…</option>
+                </select>
+              </label>
+              {impCategory === '__new__' && (
+                <label className="admin-field">
+                  <span>New category name</span>
+                  <input value={impCategoryNew} onChange={(e) => setImpCategoryNew(e.target.value)} placeholder="e.g. Networking" />
+                </label>
+              )}
+              <label className="admin-field">
+                <span>Module</span>
+                <select value={impModule} onChange={(e) => setImpModule(e.target.value)}>
+                  {modules.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                  <option value="__new__">+ New module…</option>
+                </select>
+              </label>
+              {impModule === '__new__' && (
+                <label className="admin-field">
+                  <span>New module name</span>
+                  <input value={impModuleNew} onChange={(e) => setImpModuleNew(e.target.value)} placeholder="e.g. Linux Networking Basics" />
+                </label>
+              )}
+              <label className="admin-field">
+                <span>Environment profile</span>
+                <select value={impProfile} onChange={(e) => setImpProfile(e.target.value)}>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-field">
+                <span>Level</span>
+                <select value={impLevel} onChange={(e) => setImpLevel(e.target.value)}>
+                  <option value="">From document</option>
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </label>
+              <label className="admin-field">
+                <span>Duration <em>minutes</em></span>
+                <input type="number" min={5} max={480} value={impDuration} onChange={(e) => setImpDuration(e.target.value)} placeholder="From document" />
+              </label>
+              <label className="admin-field">
+                <span>Order <em>position in the catalogue</em></span>
+                <input type="number" min={0} value={impOrder} onChange={(e) => setImpOrder(e.target.value)} placeholder="e.g. 30" />
+              </label>
+            </div>
+
+            <div className="admin-actions-row">
+              <button type="button" className="btn btn-primary" disabled={impBusy || !mdFile} onClick={() => void submitImport()}>
+                {impBusy ? 'Importing…' : 'Import Markdown lab'}
+              </button>
+              <span className="micro">Creates a draft — review the spec, then publish from the editor.</span>
+            </div>
+
+            {impWarnings.length > 0 && (
+              <ul className="admin-problems" aria-label="Import warnings">
+                {impWarnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="admin-grid">
+            <aside className="admin-card admin-list">
+              <div className="admin-list-head">
+                <h3>Stored labs</h3>
+                <span className="micro">{visibleDocs.length} of {docs.length}</span>
+              </div>
+              <label className="admin-search">
+                <Icon name="search" size={14} />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search title, module, status"
+                  aria-label="Search stored labs"
+                />
+              </label>
+              <div className="admin-rows">
+                {visibleDocs.map((doc) => (
+                  <div key={doc.id} className={`admin-row${selected === doc.id ? ' active' : ''}`}>
+                    <button type="button" className="admin-open" onClick={() => void open(doc.id)}>
+                      <strong>{doc.title || doc.id}</strong>
+                      <span>
+                        {doc.category} / {doc.module}
+                        {doc.latestVersion ? ` · v${doc.latestVersion}` : ''}
+                      </span>
+                      <span className={`admin-status ${doc.status === 'published' ? 'is-published' : 'is-draft'}`}>
+                        {doc.status}
+                      </span>
+                    </button>
+                    <input
+                      className="admin-row-order"
+                      type="number"
+                      min={0}
+                      defaultValue={doc.order ?? 0}
+                      aria-label={`Position of ${doc.id}`}
+                      title="Position inside the module"
+                      onBlur={(e) => {
+                        const next = Number(e.target.value);
+                        if (Number.isFinite(next) && next !== (doc.order ?? 0)) void moveLab(doc.id, next);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="admin-del"
+                      aria-label={`Delete ${doc.id}`}
+                      onClick={() => void remove(doc.id)}
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </div>
+                ))}
+                {visibleDocs.length === 0 && <p className="admin-empty">No documents match.</p>}
+              </div>
+            </aside>
+
+            <section className="admin-card admin-editor">
+              <div className="admin-toolbar">
+                <label className="admin-file">
+                  <Icon name="file" size={14} />
+                  Upload lab.yaml
+                  <input type="file" accept=".yaml,.yml,text/yaml" onChange={onFile} />
+                </label>
+                <label className="admin-inline-field">
+                  Version
+                  <input value={version} onChange={(e) => setVersion(e.target.value)} size={8} />
+                </label>
+                <label className="admin-inline-field">
+                  Order
+                  <input
+                    type="number"
+                    min={0}
+                    value={editOrder}
+                    onChange={(e) => setEditOrder(e.target.value)}
+                    size={6}
+                    aria-label="Catalogue order for this lab"
+                    placeholder="0"
+                  />
+                </label>
+                <label className="admin-file">
+                  <Icon name="panel" size={14} />
+                  Attach images
+                  <input type="file" multiple accept="image/*,.svg" disabled={!selected} onChange={attachAssets} />
+                </label>
+                <span className="admin-toolbar-spacer" />
+                <button type="button" className="btn" disabled={busy || !yaml.trim()} onClick={() => void save()}>
+                  Save draft
+                </button>
+                <button type="button" className="btn btn-primary" disabled={busy || !yaml.trim()} onClick={() => void publish()}>
+                  Publish
+                </button>
+              </div>
+
+              {selected && (
+                <div className="admin-assets" aria-label="Uploaded images for this lab">
+                  <span className="micro">Images</span>
+                  {labAssets.length === 0 && <span className="micro">none attached</span>}
+                  {labAssets.map((a) => (
+                    <span key={a.filename} className="admin-asset-chip">
+                      <a href={a.url} target="_blank" rel="noreferrer">{a.filename}</a>
+                      <button type="button" aria-label={`Delete ${a.filename}`} onClick={() => void removeAsset(a.filename)}>
+                        <Icon name="x" size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <textarea
+                className="admin-yaml"
+                spellCheck={false}
+                value={yaml}
+                onChange={(e) => setYaml(e.target.value)}
+                placeholder="Paste a lab.yaml here, or upload a file."
+              />
+
+              {problems.length > 0 && (
+                <ul className="admin-problems" aria-label="Validation problems">
+                  {problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+
+      {tab === 'modules' && (
+        <div className="admin-panel" role="tabpanel" aria-label="Modules">
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>Modules ({moduleRows.length})</h2>
+              <p className="admin-card-sub">
+                A module is a card on the lab-groups page. Open a new one here, reorder cards by their position, and
+                drop the ones you no longer need.
+              </p>
+            </div>
+            <div className="admin-module-new">
+              <label className="admin-field">
+                <span>New module name</span>
+                <input
+                  value={newModuleTitle}
+                  onChange={(e) => setNewModuleTitle(e.target.value)}
+                  placeholder="e.g. Linux Networking Basics"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Category</span>
+                <input value={newModuleCategory} onChange={(e) => setNewModuleCategory(e.target.value)} placeholder="linux" />
+              </label>
+              <label className="admin-field">
+                <span>Order</span>
+                <input type="number" min={0} value={newModuleOrder} onChange={(e) => setNewModuleOrder(e.target.value)} placeholder="0" />
+              </label>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void createModule()}>
+                Open module
               </button>
             </div>
-          ))}
-          {docs.length === 0 && <p className="admin-empty">No documents yet.</p>}
-        </aside>
+            {moduleRows.length === 0 && <p className="admin-empty">No modules registered yet.</p>}
+            <div className="admin-table">
+              <div className="admin-table-head">
+                <span>Module</span>
+                <span>Category</span>
+                <span>Labs</span>
+                <span>Order</span>
+                <span />
+              </div>
+              {moduleRows.map((m) => (
+                <div key={m.id} className="admin-table-row">
+                  <span className="admin-table-name">
+                    <strong>{m.title}</strong>
+                    <code>{m.id}</code>
+                  </span>
+                  <span>{m.category || '—'}</span>
+                  <span>{m.labs}</span>
+                  <span>
+                    <input
+                      className="admin-order-input"
+                      type="number"
+                      min={0}
+                      defaultValue={m.order}
+                      aria-label={`Order for ${m.title}`}
+                      onBlur={(e) => {
+                        const next = Number(e.target.value);
+                        if (Number.isFinite(next) && next !== m.order) void saveModuleOrder(m.id, next);
+                      }}
+                    />
+                  </span>
+                  <span>
+                    <button type="button" className="admin-ghost-danger" onClick={() => void removeModule(m.id, m.labs)}>
+                      Remove
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
-        <section className="admin-editor">
-          <div className="admin-toolbar">
-            <label className="admin-file">
-              Upload lab.yaml
-              <input type="file" accept=".yaml,.yml,text/yaml" onChange={onFile} />
-            </label>
-            <label className="admin-version">
-              Version
-              <input value={version} onChange={(e) => setVersion(e.target.value)} size={8} />
-            </label>
-            <label className="admin-version">
-              Order
-              <input
-                type="number"
-                min={0}
-                value={editOrder}
-                onChange={(e) => setEditOrder(e.target.value)}
-                size={6}
-                aria-label="Catalogue order for this lab"
-                placeholder="0"
-              />
-            </label>
-            <label className="admin-file">
-              Attach images
-              <input type="file" multiple accept="image/*,.svg" disabled={!selected} onChange={attachAssets} />
-            </label>
-            <button type="button" disabled={busy || !yaml.trim()} onClick={() => void save()}>
-              Save draft
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !yaml.trim()}
-              onClick={() => void publish()}
-            >
-              Publish
-            </button>
-          </div>
-
-          {selected && (
-            <div className="admin-assets" aria-label="Uploaded images for this lab">
-              <span className="micro">Images:</span>
-              {labAssets.length === 0 && <span className="micro">none attached</span>}
-              {labAssets.map((a) => (
-                <span key={a.filename} className="admin-asset-chip">
-                  <a href={a.url} target="_blank" rel="noreferrer">{a.filename}</a>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${a.filename}`}
-                    onClick={() => void removeAsset(a.filename)}
-                  >
-                    ×
+      {tab === 'users' && (
+        <div className="admin-panel" role="tabpanel" aria-label="Users">
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>Users ({users.length})</h2>
+              <p className="admin-card-sub">
+                Reset a forgotten student password here — the student signs in with the new password right away.
+              </p>
+            </div>
+            {users.length === 0 && <p className="admin-empty">No users yet.</p>}
+            {users.map((u) => (
+              <div key={u.id} className="admin-user-row">
+                <span className="admin-user-email">
+                  {u.email} <span className="chip">{u.role}</span>
+                </span>
+                <span className="admin-user-reset">
+                  <input
+                    type="password"
+                    aria-label={`New password for ${u.email}`}
+                    placeholder="New password"
+                    value={resetPw[u.email] ?? ''}
+                    onChange={(e) => setResetPw((p) => ({ ...p, [u.email]: e.target.value }))}
+                  />
+                  <button type="button" className="btn" onClick={() => void resetPassword(u.email)}>
+                    Reset password
                   </button>
                 </span>
-              ))}
-            </div>
-          )}
-
-          <textarea
-            className="admin-yaml"
-            spellCheck={false}
-            value={yaml}
-            onChange={(e) => setYaml(e.target.value)}
-            placeholder="Paste a lab.yaml here, or upload a file."
-          />
-
-          {message && <p className="admin-message" role="status">{message}</p>}
-          {error && <p className="admin-error" role="alert">{error}</p>}
-          {problems.length > 0 && (
-            <ul className="admin-problems" aria-label="Validation problems">
-              {problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <section className="admin-users" aria-label="Users">
-        <h2>Users ({users.length})</h2>
-        <p className="admin-users-sub">
-          Reset a forgotten student password here — the student signs in with the new password right away.
-        </p>
-        {users.length === 0 && <p className="admin-empty">No users yet.</p>}
-        {users.map((u) => (
-          <div key={u.id} className="admin-user-row">
-            <span className="admin-user-email">
-              {u.email} <span className="chip">{u.role}</span>
-            </span>
-            <span className="admin-user-reset">
-              <input
-                type="password"
-                aria-label={`New password for ${u.email}`}
-                placeholder="New password"
-                value={resetPw[u.email] ?? ''}
-                onChange={(e) => setResetPw((p) => ({ ...p, [u.email]: e.target.value }))}
-              />
-              <button type="button" onClick={() => void resetPassword(u.email)}>
-                Reset password
-              </button>
-            </span>
-          </div>
-        ))}
-        {userMessage && (
-          <p className="admin-message" role="status">
-            {userMessage}
-          </p>
-        )}
-      </section>
+              </div>
+            ))}
+            {userMessage && (
+              <p className="admin-message" role="status">
+                {userMessage}
+              </p>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
