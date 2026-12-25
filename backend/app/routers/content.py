@@ -46,6 +46,23 @@ class LabOrderIn(BaseModel):
     order: int = Field(ge=0, le=100000)
 
 
+class GitHubImportIn(BaseModel):
+    """Import lab documents from a GitHub repository or folder."""
+
+    url: str = Field(min_length=3, max_length=500, description="repo URL, owner/repo, or /tree/<branch>/<folder>")
+    ref: str | None = Field(default=None, max_length=120, description="branch or tag (default: repo default)")
+    folder: str | None = Field(default=None, max_length=400, description="only import under this path")
+    category: str = Field(default="linux", max_length=64)
+    module: str | None = Field(default=None, max_length=64, description="module slug for imported .md labs")
+    profile: str = Field(default="linux-basic", max_length=64)
+    level: str | None = Field(default=None, max_length=32)
+    durationMin: int | None = Field(default=None, ge=1, le=480)
+    title: str | None = Field(default=None, max_length=255)
+    order: int | None = Field(default=None, ge=0, le=100000)
+    dryRun: bool = Field(default=False, description="list what would be imported without saving anything")
+    limit: int | None = Field(default=None, ge=1, le=200, description="import at most this many labs")
+
+
 def validate_lab_dir(lab_dir) -> list[str]:
     """CI gate over a directory on disk (schema + check ids + profile + exhibit/text)."""
     from ..content.loader import SpecError, load_spec
@@ -154,6 +171,47 @@ def validate(lab_id: str, user: User = Depends(current_user)) -> dict:
         db.close()
     problems = documents.validate_document(spec)
     return {"labId": lab_id, "ok": not problems, "problems": problems}
+
+
+@router.post("/admin/github/import")
+def import_from_github(
+    body: GitHubImportIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_author),
+) -> dict:
+    """Pull lab documents straight out of a GitHub repo (or one folder of it).
+
+    Each `lab.yaml` becomes a draft document exactly as written; each `.md`/README
+    is converted by the same importer as a manual upload. Images the documents
+    reference are downloaded and stored as lab assets, and the references are
+    rewritten to `/api/assets/<lab>/<file>` so the guide renders them.
+
+    `dryRun: true` reports what would be imported without writing anything.
+    """
+    from ..config import settings
+    from ..content.github_import import GitHubImportError, import_from_github as run_import
+
+    try:
+        return run_import(
+            db,
+            url=body.url,
+            ref=body.ref,
+            folder=body.folder,
+            category=body.category,
+            module=body.module,
+            profile=body.profile,
+            level=body.level,
+            duration_min=body.durationMin,
+            title=body.title,
+            order=body.order,
+            dry_run=body.dryRun,
+            limit=body.limit,
+            user_id=user.id,
+            token=settings.github_token,
+        )
+    except GitHubImportError as exc:
+        status = 404 if "(404)" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
 @router.get("/admin/modules")

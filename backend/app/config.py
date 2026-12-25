@@ -53,6 +53,9 @@ class Settings:
         self.docker_network = os.getenv("DOCKER_NETWORK", "puku-docker-net")
         self.lab_image = os.getenv("LAB_IMAGE", "puku-linux-basic:dev")
         self.docker_basic_image = os.getenv("DOCKER_BASIC_IMAGE", "puku-docker-basic:dev")
+        # Optional GitHub token for the admin panel's repo importer (raises the API
+        # rate limit from 60/h to 5000/h and lets it read private repos).
+        self.github_token = _env("GITHUB_TOKEN", "")
         # Bootstrap admin account created on startup when it does not exist yet.
         # Leave ADMIN_EMAIL empty to disable. ADMIN_PASSWORD is only used for the first seed.
         self.admin_email = os.getenv("ADMIN_EMAIL", "").strip()

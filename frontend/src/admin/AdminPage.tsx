@@ -7,6 +7,7 @@ import type {
   AdminLabDoc,
   AdminModule,
   AdminSaveResult,
+  GitHubImportResult,
 } from '../api/types';
 import { Icon } from '../components/Icon';
 import './admin.css';
@@ -61,6 +62,14 @@ export function AdminPage() {
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const [newModuleCategory, setNewModuleCategory] = useState('linux');
   const [newModuleOrder, setNewModuleOrder] = useState('');
+  const [ghUrl, setGhUrl] = useState('');
+  const [ghRef, setGhRef] = useState('');
+  const [ghFolder, setGhFolder] = useState('');
+  const [ghCategory, setGhCategory] = useState('linux');
+  const [ghModule, setGhModule] = useState('');
+  const [ghProfile, setGhProfile] = useState('linux-basic');
+  const [ghBusy, setGhBusy] = useState(false);
+  const [ghResult, setGhResult] = useState<GitHubImportResult | null>(null);
 
   const ok = (text: string) => setToast({ kind: 'ok', text });
   const fail = (text: string) => setToast({ kind: 'error', text });
@@ -407,6 +416,38 @@ export function AdminPage() {
     }
   }
 
+  async function runGitHubImport(dryRun: boolean) {
+    if (!ghUrl.trim()) {
+      fail('Paste the GitHub repository URL (or owner/repo) first.');
+      return;
+    }
+    setGhBusy(true);
+    setGhResult(null);
+    try {
+      const result = await api.post<GitHubImportResult>('/admin/github/import', {
+        url: ghUrl.trim(),
+        ref: ghRef.trim() || null,
+        folder: ghFolder.trim() || null,
+        category: ghCategory.trim() || 'linux',
+        module: ghModule.trim() || null,
+        profile: ghProfile,
+        dryRun,
+      });
+      setGhResult(result);
+      if (dryRun) {
+        ok(`Found ${result.count} lab(s) in ${result.repo}@${result.ref} — nothing saved yet.`);
+      } else {
+        const good = result.imported.filter((i) => i.ok).length;
+        ok(`Imported ${good} of ${result.count} lab(s) from ${result.repo}@${result.ref} as drafts.`);
+        await refresh();
+      }
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'GitHub import failed');
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
   async function resetPassword(email: string) {
     const password = (resetPw[email] ?? '').trim();
     if (password.length < 4) {
@@ -490,6 +531,98 @@ export function AdminPage() {
 
       {tab === 'labs' && (
         <div className="admin-panel" role="tabpanel" aria-label="Labs and upload">
+          <section className="admin-card admin-github">
+            <div className="admin-card-head">
+              <h2>Import from GitHub</h2>
+              <p className="admin-card-sub">
+                Paste a repository URL (or <code>owner/repo</code>) — the importer finds every{' '}
+                <code>lab.yaml</code> and <code>README.md</code>/<code>.md</code> lab, downloads the images
+                they reference, and stores each one as a draft you can review and publish.
+              </p>
+            </div>
+            <div className="admin-fields-grid">
+              <label className="admin-field admin-field-wide">
+                <span>Repository URL <em>or owner/repo</em></span>
+                <input
+                  value={ghUrl}
+                  onChange={(e) => setGhUrl(e.target.value)}
+                  placeholder="https://github.com/owner/repo or owner/repo"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Branch / tag <em>default branch</em></span>
+                <input value={ghRef} onChange={(e) => setGhRef(e.target.value)} placeholder="main" />
+              </label>
+              <label className="admin-field">
+                <span>Folder <em>optional subtree</em></span>
+                <input value={ghFolder} onChange={(e) => setGhFolder(e.target.value)} placeholder="labs/docker" />
+              </label>
+              <label className="admin-field">
+                <span>Category</span>
+                <input value={ghCategory} onChange={(e) => setGhCategory(e.target.value)} placeholder="linux" />
+              </label>
+              <label className="admin-field">
+                <span>Module <em>for .md labs</em></span>
+                <input value={ghModule} onChange={(e) => setGhModule(e.target.value)} placeholder="docker" />
+              </label>
+              <label className="admin-field">
+                <span>Environment profile</span>
+                <select value={ghProfile} onChange={(e) => setGhProfile(e.target.value)}>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="admin-actions-row">
+              <button type="button" className="btn" disabled={ghBusy || !ghUrl.trim()} onClick={() => void runGitHubImport(true)}>
+                {ghBusy ? 'Checking…' : 'Check repository'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={ghBusy || !ghUrl.trim()}
+                onClick={() => void runGitHubImport(false)}
+              >
+                Import labs
+              </button>
+              <span className="micro">Nothing is saved until you press Import labs.</span>
+            </div>
+            {ghResult && (
+              <div className="admin-gh-result">
+                <p className="admin-gh-summary">
+                  <Icon name={ghResult.dryRun ? 'search' : 'check'} size={14} />
+                  <strong>{ghResult.repo}</strong> @ <code>{ghResult.ref}</code>
+                  {ghResult.folder ? ` / ${ghResult.folder}` : ''} · {ghResult.count} lab(s)
+                  {ghResult.filesDownloaded ? ` · ${ghResult.filesDownloaded} file(s) read` : ''}
+                  {ghResult.dryRun ? ' · dry run' : ''}
+                </p>
+                {ghResult.imported.map((item) => (
+                  <div key={item.id} className="admin-gh-item">
+                    <span className="admin-gh-name">
+                      <strong>{item.title || item.id}</strong>
+                      <code>{item.id}</code>
+                      {item.status && <span className={`admin-status ${item.status === 'published' ? 'is-published' : 'is-draft'}`}>{item.status}</span>}
+                    </span>
+                    <span className="admin-gh-meta">
+                      {item.kind === 'yaml' ? 'lab.yaml' : 'markdown'} · {item.source}
+                      {item.images.length > 0 ? ` · ${item.images.length} image(s)` : ''}
+                    </span>
+                    {item.warnings.map((w) => (
+                      <span key={w} className="admin-gh-warn">{w}</span>
+                    ))}
+                    {item.problems.map((p) => (
+                      <span key={p} className="admin-gh-problem">{p}</span>
+                    ))}
+                  </div>
+                ))}
+                {ghResult.skipped.length > 0 && (
+                  <p className="admin-gh-skipped">Skipped: {ghResult.skipped.join('; ')}</p>
+                )}
+              </div>
+            )}
+          </section>
+
           <section className="admin-card admin-upload">
             <div className="admin-card-head">
               <h2>Upload a Markdown lab</h2>

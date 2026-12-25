@@ -199,6 +199,30 @@ export interface AdminAsset {
   url: string;
 }
 
+/** One lab produced by a GitHub repo import (or a dry-run report of it). */
+export interface GitHubImportItem {
+  id: string;
+  title: string;
+  source: string;
+  kind?: string;
+  ok: boolean;
+  problems: string[];
+  warnings: string[];
+  images: string[];
+  status?: string;
+}
+
+export interface GitHubImportResult {
+  repo: string;
+  ref: string;
+  folder: string | null;
+  dryRun: boolean;
+  count: number;
+  filesDownloaded?: number;
+  imported: GitHubImportItem[];
+  skipped: string[];
+}
+
 export interface AdminSaveResult {
   id: string;
   title: string;
