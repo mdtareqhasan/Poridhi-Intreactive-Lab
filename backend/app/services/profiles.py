@@ -32,6 +32,10 @@ class EnvironmentProfile:
     # Privileged deviation (docker-basic only, see ADR note in docs/18): DinD
     # needs a privileged container; every other profile keeps the §7.3 baseline.
     privileged: bool = False
+    # Fixed argv the "Activate Server" terminal button runs inside the container.
+    # argv lives in code, never in lab content (§9.1); a profile without a service
+    # keeps None so the button has nothing to start.
+    activate_server_argv: tuple[str, ...] | None = None
 
 
 PROFILES: dict[str, EnvironmentProfile] = {
@@ -77,6 +81,8 @@ PROFILES: dict[str, EnvironmentProfile] = {
         workspace_dir="/root",
         workdir="/root",
         privileged=True,
+        # Fixed argv for the "Activate Server" terminal button.
+        activate_server_argv=("/usr/local/bin/puku-activate-server",),
     ),
 }
 

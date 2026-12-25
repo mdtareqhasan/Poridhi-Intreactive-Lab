@@ -13,7 +13,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..models import CheckResultRow, SessionRow, StepProgress, utcnow
 from . import docker_gateway as docker
-from .profiles import get_profile
+from .profiles import UnknownProfile, get_profile
 
 log = logging.getLogger("puku.sessions")
 
@@ -140,6 +140,32 @@ def container_alive(session: SessionRow) -> bool:
         return docker.container_running(session.container_ref)
     except Exception:
         return False
+
+
+def activate_server(session: SessionRow, profile_id: str) -> tuple[bool, str]:
+    """Run the profile's fixed "Activate Server" argv inside the running container.
+
+    The argv comes from the server-side profile, never from lab content (§9.1). A
+    profile without one has nothing to start, which the caller reports as a message
+    rather than an error. Returns (ok, human-readable message).
+    """
+    try:
+        profile = get_profile(profile_id)
+    except UnknownProfile as exc:
+        return False, str(exc)
+    argv = profile.activate_server_argv
+    if not argv:
+        return True, "This lab has no service to activate — the shell is ready."
+    if not session.container_ref:
+        return False, "This session has no container — start the lab again."
+
+    result = docker.exec_argv(session.container_ref, list(argv), timeout=60)
+    if result.exit_code == 0:
+        return True, (result.stdout.strip() or "server active")
+    detail = (result.stderr or result.stdout or "").strip()
+    if result.timed_out:
+        detail = "timed out waiting for the service"
+    return False, detail[:300] or "the server did not start"
 
 
 def release_stale_sessions(db: Session, min_age_min: int) -> list[SessionRow]:

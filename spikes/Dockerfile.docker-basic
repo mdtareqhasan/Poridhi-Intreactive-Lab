@@ -1,0 +1,14 @@
+# Lab environment for the simple Docker labs: Docker-in-Docker (privileged profile).
+# Build: docker build -t puku-docker-basic:dev -f spikes/Dockerfile.docker-basic spikes
+FROM docker:27-dind
+# docker:dind already ships the compose + buildx plugins and the docker CLI.
+RUN apk add --no-cache bash curl git vim procps-ng findutils shadow util-linux || \
+    apk add --no-cache bash curl git vim procps findutils shadow util-linux
+COPY docker-basic-entrypoint.sh /usr/local/bin/puku-dind-entrypoint.sh
+RUN chmod +x /usr/local/bin/puku-dind-entrypoint.sh
+# "Activate Server" button target (fixed argv from the docker-basic profile).
+COPY puku-activate-server.sh /usr/local/bin/puku-activate-server
+RUN chmod +x /usr/local/bin/puku-activate-server
+WORKDIR /root
+ENTRYPOINT ["/usr/local/bin/puku-dind-entrypoint.sh"]
+CMD ["sleep", "infinity"]

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -12,6 +12,12 @@ interface Props {
   running: boolean;
   onWsState?: (state: WsState) => void;
   onTicketError?: (message: string) => void;
+  /**
+   * Starts the lab's service inside the container (e.g. `service docker start`).
+   * Without it the button is not rendered. Returns a short message to show the
+   * student, or null when it already succeeded.
+   */
+  onActivateServer?: () => Promise<string | null>;
 }
 
 /**
@@ -39,8 +45,10 @@ function xtermTheme(theme: string) {
       };
 }
 
-export function TerminalPane({ sessionId, running, onWsState, onTicketError }: Props) {
+export function TerminalPane({ sessionId, running, onWsState, onTicketError, onActivateServer }: Props) {
   const { theme } = useTheme();
+  const [activating, setActivating] = useState(false);
+  const [activated, setActivated] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -250,5 +258,44 @@ export function TerminalPane({ sessionId, running, onWsState, onTicketError }: P
     };
   }, [sessionId, running]);
 
-  return <div className="terminal-surface" ref={hostRef} />;
+  async function activate() {
+    if (!onActivateServer || activating) return;
+    setActivating(true);
+    try {
+      const problem = await onActivateServer();
+      if (!problem) {
+        setActivated(true);
+        window.setTimeout(() => setActivated(false), 4000);
+      }
+    } finally {
+      setActivating(false);
+    }
+  }
+
+  return (
+    <div className="terminal-wrap">
+      {onActivateServer && (
+        <div className="terminal-bar">
+          <button
+            className={`btn btn-primary terminal-activate ${activated ? 'is-done' : ''}`}
+            onClick={() => void activate()}
+            disabled={!running || activating}
+            title={
+              running
+                ? 'Start the lab service inside your container (for example the Docker daemon)'
+                : 'Start the lab first'
+            }
+          >
+            {activating ? 'Activating…' : activated ? 'Server active ✓' : 'Activate Server'}
+          </button>
+          <span className="terminal-bar-note">
+            {running
+              ? 'Starts the service this lab needs before you run commands.'
+              : 'Waiting for the environment…'}
+          </span>
+        </div>
+      )}
+      <div className="terminal-surface" ref={hostRef} />
+    </div>
+  );
 }

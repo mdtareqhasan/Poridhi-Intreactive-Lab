@@ -104,21 +104,47 @@ def _upsert_lab_row(db: Session, spec: LabSpec, order: int | None = None) -> Lab
     row.module = spec.lab.module
     row.level = spec.lab.level
     row.duration_min = spec.lab.durationMin
+    if order is not None:
+        row.order_hint = order
     return row
 
 
 def seed_documents(db: Session) -> int:
-    """Import `content/labs/**` into the DB for labs that are not stored yet."""
+    """Import `content/labs/**` into the DB and sync seeded rows with disk.
+
+    Seeded documents (`updated_by is None`) track the files: changed YAML refreshes
+    the document, and a lab removed from disk is removed from the catalogue too.
+    Panel-authored documents (`updated_by` set) are never overwritten or deleted.
+    """
     imported = 0
+    discovered: set[str] = set()
     for order, lab_dir in enumerate(discover_lab_dirs(settings.content_root)):
         spec = load_spec(lab_dir / "lab.yaml")
-        if db.get(LabDocument, spec.lab.id) is None:
+        discovered.add(spec.lab.id)
+        doc = db.get(LabDocument, spec.lab.id)
+        if doc is None:
             _seed_one(db, lab_dir, order)
             imported += 1
         else:
-            # keep the catalogue row in sync even when the document already exists
             _upsert_lab_row(db, spec, order)
+            if doc.updated_by is None:
+                yaml_text = (lab_dir / "lab.yaml").read_text(encoding="utf-8")
+                digest = sha256_of(yaml_text.encode("utf-8"))
+                if digest != doc.sha256:
+                    doc.title = spec.lab.title
+                    doc.category = spec.lab.category
+                    doc.module = spec.lab.module
+                    doc.yaml_text = yaml_text
+                    doc.sha256 = digest
+    # Remove seeded labs that no longer exist on disk (e.g. retired from the catalogue).
+    for doc in db.scalars(select(LabDocument).where(LabDocument.updated_by.is_(None))).all():
+        if doc.id not in discovered:
+            row = db.get(Lab, doc.id)
+            if row is not None:
+                db.delete(row)
+            db.delete(doc)
     db.commit()
+    _invalidate_listing()
     return imported
 
 

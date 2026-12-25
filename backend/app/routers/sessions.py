@@ -165,6 +165,27 @@ def terminal_ticket(session_id: str, db: Session = Depends(get_db), user: User =
     return terminal_gateway.issue_ticket(session.id, user.id)
 
 
+@router.post("/sessions/{session_id}/activate-server")
+def activate_server(session_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    """Terminal button: run the profile's fixed service-start argv in the container.
+
+    The command comes from the server-side profile (argv in code, never content) and
+    only ever touches the student's own container. A lab whose profile has no service
+    answers `ok` with an explanatory message instead of an error.
+    """
+    session = owned_session(db, session_id, user)
+    _release_if_container_gone(db, session)
+    if session.state not in {"running", "reconnecting"}:
+        raise HTTPException(status_code=409, detail=f"session is {session.state}")
+    try:
+        spec = catalog.resolve_spec(session.lab_id, None)
+        profile_id = spec.lab.environment.profile
+    except Exception:
+        raise HTTPException(status_code=404, detail="lab not found")
+    ok, message = session_manager.activate_server(session, profile_id)
+    return {"ok": ok, "message": message}
+
+
 @router.post("/sessions/{session_id}/checks")
 def run_checks(session_id: str, body: CheckIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
     session = owned_session(db, session_id, user)

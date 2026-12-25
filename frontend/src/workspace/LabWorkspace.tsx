@@ -130,6 +130,29 @@ export function LabWorkspace() {
     terminalBridge.setRunning(Boolean(running));
   }, [running]);
 
+  // "Activate Server": starts the lab's service inside the container (the Docker
+  // daemon for the docker profile). The button lives in the terminal pane.
+  const activateServer = useCallback(async (): Promise<string | null> => {
+    if (!session) return 'No lab session yet — start the lab first.';
+    try {
+      const res = await api.post<{ ok: boolean; message?: string }>(
+        `/sessions/${session.id}/activate-server`,
+        {},
+      );
+      if (res.ok) {
+        toast('Lab server activated — try your command now', 'ok');
+        return null;
+      }
+      const message = res.message ?? 'The lab server did not start';
+      toast(message, 'bad');
+      return message;
+    } catch (e) {
+      const message = (e as Error).message;
+      toast(message, 'bad');
+      return message;
+    }
+  }, [session, toast]);
+
   const onVerify = useCallback(
     async (stepId: string) => {
       if (!session) return;
@@ -343,6 +366,7 @@ export function LabWorkspace() {
                 running={running}
                 onWsState={setWsState}
                 onTicketError={handleTicketError}
+                onActivateServer={activateServer}
               />
             ) : (
               <EditorPane sessionId={session?.id ?? null} />

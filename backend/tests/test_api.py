@@ -15,6 +15,7 @@ class FakeDocker:
     def __init__(self) -> None:
         self.created: list[tuple[str, dict]] = []
         self.removed: list[str] = []
+        self.execs: list[tuple[str, list[str]]] = []
         self.counter = 0
 
     def create_lab_container(self, profile, labels):
@@ -38,6 +39,12 @@ class FakeDocker:
     def container_running(self, ref):
         return ref not in self.removed
 
+    def exec_argv(self, ref, argv, timeout=10, workdir=None):
+        from app.services.docker_gateway import ExecResult
+
+        self.execs.append((ref, list(argv)))
+        return ExecResult(argv=list(argv), exit_code=0, stdout="server active", stderr="", duration_ms=1)
+
 
 @pytest.fixture()
 def fake_docker(monkeypatch):
@@ -48,6 +55,7 @@ def fake_docker(monkeypatch):
     monkeypatch.setattr(docker_gateway, "remove", fake.remove)
     monkeypatch.setattr(docker_gateway, "list_managed_containers", fake.list_managed_containers)
     monkeypatch.setattr(docker_gateway, "container_running", fake.container_running)
+    monkeypatch.setattr(docker_gateway, "exec_argv", fake.exec_argv)
     return fake
 
 
@@ -140,6 +148,39 @@ def test_terminal_ticket_requires_running_session(auth_client, fake_docker):
 
     auth_client.post(f"/api/sessions/{created['id']}/end")
     assert auth_client.post(f"/api/sessions/{created['id']}/terminal-ticket").status_code == 409
+
+
+def test_activate_server_runs_the_profile_argv(auth_client, fake_docker):
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    res = auth_client.post(f"/api/sessions/{created['id']}/activate-server")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    # linux-basic has no service: the button still answers, it just explains.
+    assert body["ok"] is True and "service" in body["message"].lower()
+    # Nothing is executed for a profile without an argv.
+    assert fake_docker.execs == []
+
+    auth_client.post(f"/api/sessions/{created['id']}/end")
+    assert auth_client.post(f"/api/sessions/{created['id']}/activate-server").status_code == 409
+
+
+def test_activate_server_argv_comes_from_the_profile_not_the_request(auth_client, fake_docker, monkeypatch):
+    from app.services import profiles as profiles_module
+
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+    base = profiles_module.PROFILES["linux-basic"]
+    patched = profiles_module.EnvironmentProfile(
+        **{**base.__dict__, "activate_server_argv": ("/usr/local/bin/puku-activate-server",)}
+    )
+    monkeypatch.setitem(profiles_module.PROFILES, "linux-basic", patched)
+
+    # A body trying to smuggle its own command must be ignored.
+    res = auth_client.post(
+        f"/api/sessions/{created['id']}/activate-server",
+        json={"argv": ["sh", "-c", "rm -rf /"]},
+    )
+    assert res.status_code == 200, res.text
+    assert fake_docker.execs == [("ctr-1", ["/usr/local/bin/puku-activate-server"])]
 
 
 def test_report_reports_steps_and_missing_concept_score(auth_client, fake_docker):

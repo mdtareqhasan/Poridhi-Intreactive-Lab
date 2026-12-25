@@ -72,9 +72,12 @@ def _run_kwargs(profile: EnvironmentProfile) -> dict:
     if profile.privileged:
         # docker-basic (DinD) deviation: the inner daemon needs full caps and mounts;
         # cap_drop/no-new-privileges would break dockerd. Still: no host mounts/ports.
+        # Explicit public DNS: nested pulls fail against the embedded 127.0.0.11
+        # resolver from inside DinD ("server misbehaving" on registry lookup).
         kwargs["privileged"] = True
         kwargs["cap_drop"] = []
         kwargs["security_opt"] = []
+        kwargs["dns"] = ["1.1.1.1", "8.8.8.8"]
     return kwargs
 
 
