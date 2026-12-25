@@ -138,7 +138,9 @@ def test_linux_basic_profile_is_approved_and_carries_hardening():
     profile = get_profile("linux-basic")
     assert profile.read_only_rootfs is True
     assert profile.mem_limit_mb <= 1024
-    assert profile.network == "puku-net"
+    # The default must be the internal lab network — never the backend's egress network.
+    assert profile.network == "puku-lab-net"
+    assert profile.network != "puku-net"
     assert profile.user != "0:0"
 
 
@@ -343,6 +345,63 @@ def test_check_step_records_attempts_and_passes(auth_client, monkeypatch):
         assert row.status == "passed" and row.attempts == 2
     finally:
         db.close()
+
+
+
+def test_guide_only_step_never_blocks_the_lab(auth_client, monkeypatch):
+    """A step with no registered checks stays in_progress and reports `manual`.
+
+    Uses a seeded lab rather than an admin-uploaded one: the student client cannot write
+    to `/api/admin/**`, and the point here is the verification contract, not authoring.
+    """
+    from tests.test_api import FakeDocker
+
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_gateway, "create_lab_container", fake.create_lab_container)
+    monkeypatch.setattr(docker_gateway, "wait_ready", fake.wait_ready)
+    monkeypatch.setattr(docker_gateway, "container_ip", fake.container_ip)
+    monkeypatch.setattr(docker_gateway, "remove", fake.remove)
+
+    # linux-user-and-group-management: step-1-introduction has no checks,
+    # step-3-lab-tasks has three.
+    lab_id = "linux-user-and-group-management"
+    session = auth_client.post("/api/sessions", json={"labId": lab_id}).json()
+    body = auth_client.post(
+        f"/api/sessions/{session['id']}/checks", json={"stepId": "step-1-introduction"}
+    ).json()
+    assert body["passed"] is False
+    assert body["manual"] is True
+    assert body["results"] == []
+
+    db = SessionLocal()
+    try:
+        row = (
+            db.query(StepProgress)
+            .filter(
+                StepProgress.session_id == session["id"],
+                StepProgress.step_id == "step-1-introduction",
+            )
+            .first()
+        )
+        assert row.status == "in_progress"
+    finally:
+        db.close()
+
+    # The checkable step still passes, so a reading step never blocks the lab.
+    # Its three checks look for `id <user>` output, so the fake returns all three.
+    monkeypatch.setattr(
+        docker_gateway,
+        "exec_argv",
+        lambda ref, argv, timeout=10, workdir=None: _fake_result(
+            argv, 0, "uid=1001(nabil)\nuid=1002(minhaz)\nuid=1003(yasin)\n"
+        ),
+    )
+    assert (
+        auth_client.post(
+            f"/api/sessions/{session['id']}/checks", json={"stepId": "step-3-lab-tasks"}
+        ).json()["passed"]
+        is True
+    )
 
 
 def test_ai_endpoint_works_without_an_external_provider(auth_client, monkeypatch):

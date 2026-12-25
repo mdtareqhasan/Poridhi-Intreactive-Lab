@@ -17,17 +17,28 @@ pytestmark = pytest.mark.live
 
 
 def _docker_ready() -> bool:
+    """Daemon up, lab image present, and the profile's lab network exists.
+
+    The network matters as much as the image: creating a container on a missing network
+    fails at start with a 404 that looks like a code bug, so skip instead of reporting a
+    misleading failure on a machine that simply never ran the deployment steps.
+    """
     try:
         client = docker_gateway._docker()
         client.ping()
         client.images.get("puku-linux-basic:dev")
+        client.networks.get(get_profile("linux-basic").network)
         return True
     except Exception:
         return False
 
 
 requires_docker = pytest.mark.skipif(
-    not _docker_ready(), reason="needs a Docker daemon with the puku-linux-basic:dev image"
+    not _docker_ready(),
+    reason=(
+        "needs a Docker daemon, the puku-linux-basic:dev image and the "
+        f"{get_profile('linux-basic').network} network"
+    ),
 )
 
 

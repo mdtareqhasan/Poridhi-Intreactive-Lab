@@ -209,6 +209,35 @@ def test_expired_session_is_reaped(auth_client, fake_docker):
 
 
 
+def test_stale_session_releases_the_single_slot(auth_client, fake_docker):
+    """A tab closed mid-lab must not hold the only concurrency slot hostage."""
+    from app.services import session_manager
+
+    created = auth_client.post("/api/sessions", json={"labId": "linux-files-and-directories"}).json()
+
+    db = SessionLocal()
+    try:
+        row = db.get(SessionRow, created["id"])
+        row.last_seen_at = datetime.now(timezone.utc) - timedelta(minutes=30)
+        row.started_at = datetime.now(timezone.utc) - timedelta(minutes=30)
+        row.created_at = datetime.now(timezone.utc) - timedelta(minutes=30)
+        db.commit()
+    finally:
+        db.close()
+
+    # A different lab now activates instead of answering 409.
+    second = auth_client.post("/api/sessions", json={"labId": "linux-user-and-group-management"})
+    assert second.status_code in (200, 201), second.text
+
+    db = SessionLocal()
+    try:
+        first = db.get(SessionRow, created["id"])
+        assert first.state in {"ended", "expired"}
+        assert first.container_ref is None
+    finally:
+        db.close()
+
+
 def test_terminal_heartbeat_keeps_a_working_session_out_of_the_reaper(auth_client, fake_docker):
     """An open terminal must count as activity — typing never wrote `last_seen_at`."""
     from app.routers import ws as ws_router
@@ -581,6 +610,34 @@ def test_module_cascade_delete_removes_its_labs_and_the_module_card(client, auth
     assert "linux-extra" not in {g["module"] for g in groups}
     assert author_client.get("/api/labs/extra-lab-one/spec").status_code == 404
 
+
+
+def test_listing_cache_is_invalidated_by_every_admin_write(client, author_client):
+    """The 60 s grid cache must never serve a stale module list after a write."""
+    from app.services import catalog
+
+    db = SessionLocal()
+    try:
+        before = {g["module"] for g in catalog.group_listing(db)}
+        # A second call inside the TTL must come from the cache, not re-query.
+        cached = {g["module"] for g in catalog.group_listing(db)}
+    finally:
+        db.close()
+    assert before == cached
+
+    created = author_client.post(
+        "/api/admin/modules",
+        json={"name": "Cache Probe", "title": "Cache Probe", "category": "linux", "order": 7200},
+    )
+    assert created.status_code == 201, created.text
+
+    # Without invalidation this would still be the cached list.
+    after = {g["module"] for g in author_client.get("/api/lab-groups").json()["groups"]}
+    assert "cache-probe" in after
+
+    assert author_client.delete("/api/admin/modules/cache-probe").status_code == 200
+    gone = {g["module"] for g in author_client.get("/api/lab-groups").json()["groups"]}
+    assert "cache-probe" not in gone
 
 def test_module_admin_endpoints_require_author(client, auth_client):
     assert client.get("/api/admin/modules").status_code in {401, 403}

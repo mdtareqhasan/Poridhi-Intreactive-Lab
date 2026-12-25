@@ -47,9 +47,12 @@ class Settings:
         # student pipelines; 256 exhausts quickly and bash then answers
         # "fork: retry: Resource temporarily unavailable" instead of a prompt.
         self.lab_pids_limit = int(os.getenv("LAB_PIDS_LIMIT", "512"))
-        self.lab_network = os.getenv("LAB_NETWORK", "puku-net")
+        # Linux lab containers. MUST be an internal network: this is what denies them
+        # outbound egress. `puku-net` (frontend <-> backend) is deliberately NOT internal
+        # so the backend keeps GitHub import and AI provider access.
+        self.lab_network = os.getenv("LAB_NETWORK", "puku-lab-net")
         # docker-basic labs attach here instead: nested pulls need egress, which the
-        # internal puku-net denies by design. Created non-internal on the host.
+        # internal lab network denies by design. Created non-internal on the host.
         self.docker_network = os.getenv("DOCKER_NETWORK", "puku-docker-net")
         self.lab_image = os.getenv("LAB_IMAGE", "puku-linux-basic:dev")
         self.docker_basic_image = os.getenv("DOCKER_BASIC_IMAGE", "puku-docker-basic:dev")
