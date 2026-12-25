@@ -185,6 +185,42 @@ def test_import_yaml_lab_keeps_the_spec_and_its_images(client):
         db.close()
 
 
+def test_human_category_and_module_labels_become_schema_slugs(client):
+    """A repo (or the panel) may say "Agent Security"; the schema only takes slugs."""
+    from app.db import SessionLocal
+    from app.services import documents
+
+    yaml_lab = YAML_LAB.replace("category: linux", "category: Agent Security").replace(
+        "module: linux", "module: Agent Security Basics"
+    )
+    files = {
+        "labs/networking/README.md": MARKDOWN.encode(),
+        "labs/networking/diagrams/addr.png": PNG,
+        "labs/yaml-lab/lab.yaml": yaml_lab.encode(),
+        "labs/yaml-lab/assets/flow.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+    }
+    db = SessionLocal()
+    try:
+        result = github_import.import_from_github(
+            db,
+            url="acme/labs",
+            category="Agent Security",
+            module="Agent Security Basics",
+            user_id="author-1",
+            client=FakeGitHub(files),
+        )
+        assert result["count"] == 2
+        for item in result["imported"]:
+            assert item["ok"] is True, item["problems"]
+
+        assert documents.parse_spec(documents.get_document(db, "networking").yaml_text).lab.category == "agent-security"
+        yaml_spec = documents.parse_spec(documents.get_document(db, "repo-yaml-lab").yaml_text)
+        assert yaml_spec.lab.category == "agent-security"
+        assert yaml_spec.lab.module == "agent-security-basics"
+    finally:
+        db.close()
+
+
 def test_missing_image_is_reported_and_flagged_in_validation(client):
     from app.db import SessionLocal
 

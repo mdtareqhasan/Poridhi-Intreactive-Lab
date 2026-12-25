@@ -528,6 +528,33 @@ CONTENT_TYPES = {
 }
 
 
+def _normalise_yaml_slugs(yaml_text: str) -> str:
+    """Make a repo's `lab.category` / `lab.module` schema slugs.
+
+    Authors write human labels ("Agent Security") and the schema only accepts
+    `^[a-z0-9][a-z0-9-]{0,63}$`, which failed the whole import. A slug already valid is
+    left untouched; a field the repo does not declare is not invented here.
+    """
+    try:
+        document = yaml.safe_load(yaml_text)
+    except yaml.YAMLError:
+        return yaml_text
+    if not isinstance(document, dict):
+        return yaml_text
+    lab = document.get("lab")
+    if not isinstance(lab, dict):
+        return yaml_text
+    changed = False
+    for field_name in ("category", "module"):
+        value = lab.get(field_name)
+        if isinstance(value, str) and value.strip():
+            slug = slugify(value, 64)
+            if slug != value:
+                lab[field_name] = slug
+                changed = True
+    return yaml.safe_dump(document, sort_keys=False, allow_unicode=True) if changed else yaml_text
+
+
 def import_from_github(
     db: Any,
     *,
@@ -651,6 +678,7 @@ def _import_one(
         yaml_text = text
         targets = _yaml_image_targets(text)
         kind = "yaml"
+        yaml_text = _normalise_yaml_slugs(yaml_text)
     else:
         lab_id = slugify(candidate.slug)
         spec_dict = import_readme(text, lab_id=lab_id, category=category, module=module or None, profile=profile)

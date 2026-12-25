@@ -212,8 +212,10 @@ def import_readme(
         "lab": {
             "id": lab_id,
             "title": title,
-            "category": category,
-            "module": slugify(module or meta.get("module") or f"{category}-basics", 48),
+            # `category`/`module` are schema slugs, so a human label typed in the panel
+            # ("Agent Security") has to become "agent-security" before validation.
+            "category": slugify(category, 64),
+            "module": slugify(module or meta.get("module") or f"{slugify(category, 64)}-basics", 48),
             "level": level,
             "durationMin": duration,
             "environment": {"profile": profile},
